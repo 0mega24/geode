@@ -19,6 +19,9 @@ class SoulCounts(private val file: ProfileFile = ProfileFile("souls.json")) {
     /** Without the guide souls from before Geode are missing here, and nothing could say so. */
     val isGuideSeen get() = told.size() > 0 || file.json.keySet().any { isComplete(it) }
 
+    /** On all islands; null until the guide said it. */
+    val sum: Long? get() = told.entrySet().ifEmpty { null }?.sumOf { it.value.asLong }
+
     fun of(map: String): Set<String> = (file.json[map] as? JsonArray)?.map { it.asString }?.toSet().orEmpty()
 
     fun isComplete(map: String) = ALL in of(map)

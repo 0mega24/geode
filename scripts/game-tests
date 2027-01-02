@@ -34,7 +34,7 @@ KEPT_S = 3 * 24 * 3600
 TOOL = "is a tool and checks nothing"
 # No tests of this command, and why.
 OTHERS = {
-    **dict.fromkeys(("Bench", "TestClock", "Studio", "Shared", "TooltipFilm", "RecordTest"), TOOL),
+    **dict.fromkeys(("Bench", "TestClock", "Studio", "Shared", "TooltipFilm", "TrimSpeed", "RecordTest"), TOOL),
     "TwoGamesTest": "needs a server and a second game: scripts/two-games",
     "SpeedTest": "needs the PC alone: make LOWPRIO=0 test game ARGS=-Ponly=SpeedTest",
 }

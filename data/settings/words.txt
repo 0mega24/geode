@@ -316,6 +316,7 @@ info.looks = fps ping clock size scale background corners style appearance
 info.ping = latency ms milliseconds lag delay connection internet network wifi server response counter
 info.tps = ticks tickrate tick server lag performance rate counter delay slow timer overlay
 itemlook = rarity background star stars overlay slot icon glow stacksize number color upgrades
+itemlook.moves = animated animation animate gradient rainbow frames mcmeta still stop armor color
 itemlook.glint = shimmer shine sparkle glow purple foil effect animation enchanted flashing hide disable optifine cit
 keys = keybind hotkey keyboard inventory gui shortcut button press bind command alias keys inside
 keys.pages = hotkeys keybinds binds arrows next previous scroll storage backpack enderchest wardrobe flip turn

@@ -57,6 +57,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PickedOthersTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipOptionsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipFilm" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.TrimSpeed" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PathTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SafetyTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.WheelTest" },
@@ -79,6 +80,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.EditorTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.StorageTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.OpeningTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.ModApiTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.HookTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.LiveTest" }
     ]

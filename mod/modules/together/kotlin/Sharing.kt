@@ -9,7 +9,10 @@ import dev.omega24.geode.together.PartyRun
 import dev.omega24.geode.together.PcKeys
 import dev.omega24.geode.together.ServerConnection
 import dev.omega24.geode.together.SharedGoals
+import net.hypixel.data.type.GameType
+import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
 import java.net.URI
+import java.util.UUID
 
 /** What you share, and with whom. Nobody gives nothing, and takes nothing either. */
 data class Choices(val hasSecrets: Boolean, val hasPings: Boolean, val hasGoals: Boolean) {
@@ -17,6 +20,10 @@ data class Choices(val hasSecrets: Boolean, val hasPings: Boolean, val hasGoals:
     val tellsParty get() = hasSecrets || hasPings
     val isNothing get() = !tellsParty && !hasGoals
 }
+
+/** Null outside of SkyBlock. */
+fun runAt(told: ClientboundLocationPacket, party: Set<UUID>) =
+    PartyRun(told.serverName, party.map { "$it" }.toSet()).takeIf { told.serverType.orElse(null) == GameType.SKYBLOCK }
 
 /** All that runs with one [server] between your yes and the stop. */
 class Sharing(val server: URI, private val kept: Kept, mojang: Mojang, val choices: Choices) : AutoCloseable {

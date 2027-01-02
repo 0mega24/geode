@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
 import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.Calculator
+import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.GoalKind
@@ -133,9 +134,12 @@ class GoalsScreen(private val parent: Screen?) :
             val asked = typed.takeIf { kind.find(it.item).isNotEmpty() } ?: Goals.numberLast(search.value) ?: typed
             return kind.find(asked.item).map { goal(it, kind, asked.amount) }.filter(Goals::canReach)
         }
-        val items = SkyItems.catalog?.run { find(typed.item, MOST).map { goal(nameOf(it), GoalKind.ITEM) } }.orEmpty()
-        val (collections, others) = GoalKind.entries.partition { it == GoalKind.COLLECTION }
-        return others.flatMap(::known) + items + collections.flatMap(::known) + Goal(search.value.trim(), 0)
+        val items = SkyItems.catalog
+            ?.run { find(typed.item, MOST).map { goal(nameOf(it), GoalKind.ITEM) } }
+            .orEmpty()
+            .filter { it.kind == GoalKind.ITEM }
+        val (many, few) = GoalKind.entries.partition { it in MANY }
+        return few.flatMap(::known) + items + many.flatMap { known(it).take(MOST) } + Goal(search.value.trim(), 0)
     }
 
     private fun StyledComponents.hits() = rows(
@@ -150,7 +154,14 @@ class GoalsScreen(private val parent: Screen?) :
             ends(row("§7Removed: §f$goal"), button("Undo") { undo(at, goal) })
         }
         val all = Goals.all.map { line(it, it == now) }.ifEmpty { listOf(text("§7You have no goals yet")) }
-        return rows(listOfNotNull(undo) + all)
+        return groups(rows(listOfNotNull(undo) + all), list("What can be a goal", EXAMPLES.map { family(it) }))
+    }
+
+    /** A press writes the example, so you see what it finds and can change it. */
+    private fun StyledComponents.family(family: Pair<String, String>): Box {
+        val (title, example) = family
+        val picture = Goals.read(example)?.let(::picture)
+        return line(picture, LineText(title, note = example), press = Press { search.value = example })
     }
 
     private fun StyledComponents.line(goal: Goal, isChosen: Boolean): Box {
@@ -182,5 +193,11 @@ class GoalsScreen(private val parent: Screen?) :
         const val LIST = 260
         const val DETAILS = 200
         const val MOST = 12
+
+        /** They have the names of items and monsters in theirs, so they stand below the items. */
+        val MANY = setOf(GoalKind.ESSENCE, GoalKind.TROPHY_FISH, GoalKind.BESTIARY, GoalKind.COLLECTION)
+
+        /** All that can be a goal, each with one. */
+        val EXAMPLES by HypixelValues.rows("counts.examples", columns = 2) { (title, example) -> title to example }
     }
 }

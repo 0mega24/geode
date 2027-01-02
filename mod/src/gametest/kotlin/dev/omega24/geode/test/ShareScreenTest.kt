@@ -44,9 +44,9 @@ class ShareScreenTest : FabricClientGameTest {
     }
 
     private fun asks(server: String) {
+        context.on { GameEvents.hypixel.send(ClientboundLocationPacket("mini1A", GameType.SKYBLOCK, null, null, null)) }
         context.command("together on")
         context.command("together address http://$server")
-        context.on { GameEvents.hypixel.send(ClientboundLocationPacket("mini1A", GameType.SKYBLOCK, null, null, null)) }
         sees(QUESTION, server)
         context.takeScreenshot("share-question")
         context.input.pressKey(InputConstants.KEY_ESCAPE)
@@ -59,7 +59,6 @@ class ShareScreenTest : FabricClientGameTest {
         check(calls.get() == 0) { "${calls.get()} calls before a yes" }
 
         context.command("together on")
-        context.on { GameEvents.hypixel.send(ClientboundLocationPacket("mini1A", GameType.SKYBLOCK, null, null, null)) }
         sees(QUESTION, server)
         click("Yes, share")
         waitFor(context, { "nobody calls after the yes" }) { calls.get() > 0 }

@@ -47,7 +47,7 @@ object Pointed {
     /** The next level or step of something that Hypixel counts; null for a slayer that has all levels. */
     fun counted(menu: String, name: String, lore: List<String>): Pair<String, Long>? {
         val shown = MenuCounts.read(menu, name, lore) ?: return null
-        val goal = Goal(shown.name, shown.next ?: Goals.start(shown.name, GoalKind.COLLECTION))
+        val goal = Goal(shown.name, shown.next ?: Goals.start(shown.name, GoalKind.of(shown.name, 1)))
         return (goal.item to goal.amount).takeIf { Goals.canReach(goal) }
     }
 

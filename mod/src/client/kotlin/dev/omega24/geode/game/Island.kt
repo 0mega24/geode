@@ -1,7 +1,7 @@
-package dev.omega24.geode.module.waypoints
+package dev.omega24.geode.game
 
 /** An island: how the tab list calls it, how Hypixel calls it inside, and how Odin does (Island of Odin, BSD-3). */
-internal enum class Island(val title: String, val id: String, val odin: String?) {
+enum class Island(val title: String, val id: String, val odin: String?) {
     PRIVATE("Private Island", "dynamic", "PrivateIsland"),
     GARDEN("Garden", "garden", "Garden"),
     HUB("Hub", "hub", "Hub"),
@@ -23,10 +23,15 @@ internal enum class Island(val title: String, val id: String, val odin: String?)
     DUNGEON_HUB("Dungeon Hub", "dungeon_hub", "DungeonHub"),
     WINTER("Jerry's Workshop", "winter", "JerryWorkshop"),
     RIFT("The Rift", "rift", "Rift"),
+    DUNGEON("Catacombs", "dungeon", "Dungeon"),
+    KUUDRA("Kuudra", "kuudra", "Kuudra"),
+    AUCTION("Dark Auction", "dark_auction", "DarkAuction"),
     ;
 
     companion object {
         fun of(title: String) = entries.firstOrNull { it.title == title }
+
+        fun ofId(id: String) = entries.firstOrNull { it.id == id }
 
         /** By any of its names, such as `The Farming Islands`, `farming_1`, `the_farming_islands` or `FarmingIsland`. */
         fun find(name: String): Island? {

@@ -7,6 +7,7 @@ import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.LookedAt
@@ -17,9 +18,6 @@ import dev.omega24.geode.game.Waypoints.waypoints
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.together.Finds
 import dev.omega24.geode.together.Ping
-import net.hypixel.modapi.HypixelModAPI
-import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
-import net.hypixel.modapi.packet.impl.serverbound.ServerboundPartyInfoPacket
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.BlockPos
@@ -48,7 +46,6 @@ class Main : Module() {
     private var pings = emptyList<Ping>()
     private var points = emptyList<Waypoint>()
 
-    val place = Place("${game.user.profileId}")
     var server: URI? = null
         private set
 
@@ -72,15 +69,7 @@ class Main : Module() {
         val ping by setting("ping", "", Kind.Key)
         isNew = true
         mayAsk = game.player != null
-        HypixelModAPI.getInstance().subscribeToEventPacket(ClientboundLocationPacket::class.java)
-        GameEvents.hypixel.listen {
-            place.hear(it)
-            sharing?.enter(place.run)
-        }
-        GameEvents.world.listen {
-            if (it == null) place.leave()
-            sharing?.enter(place.run)
-        }
+        GameEvents.world.listen { if (it == null) sharing?.enter(null) }
         GameEvents.tick.listen {
             if (game.player == null) return@listen
             val hasItems = SkyItems.catalog != null
@@ -113,7 +102,6 @@ class Main : Module() {
         pings = emptyList()
         answer = emptyList()
         names.clear()
-        place.leave()
     }
 
     private fun page(parent: Screen?): Screen =
@@ -136,7 +124,7 @@ class Main : Module() {
         sharing?.close()
         sharing = null
         val (server, kept) = (server ?: return) to (kept?.takeIf { it.isAllowed } ?: return)
-        if (!choices.isNothing) sharing = Sharing(server, kept, Mojang(game), choices).apply { enter(place.run) }
+        if (!choices.isNothing) sharing = Sharing(server, kept, Mojang(game), choices)
     }
 
     private fun ask() {
@@ -150,7 +138,8 @@ class Main : Module() {
             game.gui.setScreen(page(null))
         }
         val sharing = sharing ?: return
-        place.look(Party.names) { HypixelModAPI.getInstance().sendPacket(ServerboundPartyInfoPacket()) }
+        // Between two servers Hypixel has not said the new one yet, and the line need not end for that.
+        Boards.told?.let { sharing.enter(runAt(it, Party.accounts)) }
         sharing.tick()
         val now = if (sharing.choices.hasPings) sharing.line.facts.pings else emptyList()
         if (now == pings) return

@@ -90,7 +90,9 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.loader.api.FabricLoader
+import net.hypixel.modapi.HypixelModAPI
 import net.hypixel.modapi.fabric.event.HypixelModAPICallback
+import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -146,9 +148,7 @@ class Geode : MixinCalls {
         SwappableListener.of(ClientPlayConnectionEvents.DISCONNECT).register { _, game ->
             game.execute { GameEvents.world.send(null) }
         }
-        SwappableListener.of(HypixelModAPICallback.EVENT).register { packet ->
-            Minecraft.getInstance().execute { GameEvents.hypixel.send(packet) }
-        }
+        hearHypixel()
         // The chat closes itself after the command, and would take the screen with it.
         Commands.open = { Minecraft.getInstance().let { it.schedule { it.gui.setScreen(SettingsScreen()) } } }
         Commands.add("edit", "move HUD parts") {
@@ -178,7 +178,7 @@ class Geode : MixinCalls {
         InventoryChanges.start(core)
         Kills.start(core)
         Session.start(core)
-        Party.start(core, Minecraft.getInstance().user.name)
+        Party.start(core, Minecraft.getInstance().user)
         Ability.start(core)
         Keys.start(core)
 
@@ -221,6 +221,7 @@ class Geode : MixinCalls {
         if (isSwap) {
             GeodeTextures.onResourceManagerReload(game.resourceManager)
             GameEvents.world.send(game.level)
+            (keptAcrossReload.remove("place") as? ClientboundLocationPacket)?.let(Boards::hear)
             GameEvents.tick.send(game)
             (keptAcrossReload.remove("actionBar") as? Component)?.let(ScreenTextReader::again)
             (keptAcrossReload.remove("said") as? List<*>)?.let(OpenTabs.heard::again)
@@ -235,8 +236,17 @@ class Geode : MixinCalls {
         }
     }
 
+    /** New code asks for the place again, which does nothing the second time. */
+    private fun hearHypixel() {
+        HypixelModAPI.getInstance().subscribeToEventPacket(ClientboundLocationPacket::class.java)
+        SwappableListener.of(HypixelModAPICallback.EVENT).register { packet ->
+            Minecraft.getInstance().execute { GameEvents.hypixel.send(packet) }
+        }
+    }
+
     override fun stop(keptAcrossReload: MutableMap<String, Any>) {
         val game = Minecraft.getInstance()
+        Boards.told?.let { keptAcrossReload["place"] = it }
         GameEvents.world.send(null)
         Modules.close()
         core.stop()

@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Coordinates
+import dev.omega24.geode.game.Island
 import net.minecraft.core.BlockPos
 import org.brotli.dec.BrotliInputStream
 import java.io.DataInputStream

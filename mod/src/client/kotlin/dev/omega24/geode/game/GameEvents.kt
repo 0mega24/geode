@@ -21,7 +21,7 @@ object GameEvents {
     /** Each packet from the server, after the game has used it. Who wants only some kinds listens to [PacketListeners]. */
     val packet = Signal<Packet<*>>()
 
-    /** What Hypixel says to mods: the server you are on, or who is in your party. */
+    /** What Hypixel tells mods by its own Mod API. On another server nothing comes. */
     val hypixel = Signal<ClientboundHypixelPacket>()
 
     /**

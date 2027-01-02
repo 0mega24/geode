@@ -4,14 +4,13 @@ import com.google.gson.JsonPrimitive
 import dev.omega24.geode.data.Amount
 import dev.omega24.geode.module.together.Kept
 import dev.omega24.geode.module.together.OwnData
-import dev.omega24.geode.module.together.Place
 import dev.omega24.geode.module.together.Portions
+import dev.omega24.geode.module.together.runAt
 import dev.omega24.geode.module.together.serverOf
 import dev.omega24.geode.together.PartyRun
 import net.hypixel.data.type.GameType
 import net.hypixel.data.type.LobbyType
 import net.hypixel.data.type.ServerType
-import net.hypixel.modapi.packet.impl.clientbound.ClientboundPartyInfoPacket
 import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.io.TempDir
@@ -31,9 +30,6 @@ import kotlin.test.assertTrue
 class ShareTest {
     @TempDir
     lateinit var folder: Path
-
-    private val one = "00000000-0000-4000-8000-000000000001"
-    private val two = "00000000-0000-4000-8000-000000000002"
 
     @TestFactory
     fun `a server as you write it`() = table(
@@ -85,56 +81,13 @@ class ShareTest {
         assertFalse(Kept(folder, URI("https://one.example")).isAllowed)
     }
 
-    private fun at(server: String, type: ServerType?) = ClientboundLocationPacket(server, type, null, null, null)
-
-    private fun party(vararg who: String) = ClientboundPartyInfoPacket(
-        2,
-        who.isNotEmpty(),
-        who.map(UUID::fromString).associateWith {
-            ClientboundPartyInfoPacket.PartyMember(it, ClientboundPartyInfoPacket.PartyRole.MEMBER)
-        },
-    )
-
     @Test
-    fun `only SkyBlock is a place, and I am not in my own party`() {
-        val place = Place(one) { 0 }
-        assertEquals(null, place.run)
-        place.hear(at("mini1A", GameType.SKYBLOCK))
-        assertEquals(PartyRun("mini1A", setOf()), place.run)
-        place.hear(party(one, two))
-        assertEquals(PartyRun("mini1A", setOf(two)), place.run)
-        place.hear(party())
-        assertEquals(PartyRun("mini1A", setOf()), place.run)
-        for (other in listOf(GameType.BEDWARS, LobbyType.MAIN, null)) {
-            place.hear(at("lobby1", other))
-            assertEquals(null, place.run, "$other")
-        }
-    }
+    fun `only SkyBlock is a place to share at`() {
+        val two = UUID(0, 2)
 
-    @Test
-    fun `Hypixel is asked for the party when it may be another one`() {
-        var now = 100_000L
-        var asked: Int
-        val place = Place(one) { now }
-
-        fun after(seconds: Int, vararg chat: String): Int {
-            now += seconds * 1000
-            asked = 0
-            place.look(chat.toSet()) {
-                asked++
-                true
-            }
-            return asked
-        }
-        assertEquals(0, after(10), "nowhere")
-        place.hear(at("mini1A", GameType.SKYBLOCK))
-        assertEquals(1, after(0), "a new place")
-        assertEquals(0, after(10), "nothing new")
-        assertEquals(1, after(0, "Friend"), "a new name")
-        assertEquals(0, after(1, "Friend", "Other"), "too soon after the last")
-        assertEquals(1, after(4, "Friend", "Other"), "now it may")
-        assertEquals(0, after(59, "Friend", "Other"), "nothing new again")
-        assertEquals(1, after(1, "Friend", "Other"), "a minute later all the same")
+        fun at(type: ServerType?) = runAt(ClientboundLocationPacket("mini1A", type, null, null, null), setOf(two))
+        assertEquals(PartyRun("mini1A", setOf("$two")), at(GameType.SKYBLOCK))
+        for (other in listOf(GameType.BEDWARS, LobbyType.MAIN, null)) assertEquals(null, at(other), "$other")
     }
 
     @Test

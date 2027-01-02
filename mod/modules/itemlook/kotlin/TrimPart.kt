@@ -32,7 +32,15 @@ class TrimPart(private val page: PageWheel, private val stack: () -> ItemStack) 
             now = { look.trimColors?.singleOrNull() },
             usual = { material.color },
             set = { color -> color?.let { paint(listOf(it)) } },
-            blend = Blended(set = ::paint, isNow = { it == look.trimColors }),
+            blend = Blended(
+                set = ::paint,
+                isNow = { it == look.trimColors },
+                moves = Moves(
+                    isOn = { look.trimMoves == true },
+                    turn = { wear { copy(trim = "$pattern ${material.id}", trimMoves = it.takeIf { it }) } },
+                    told = "Colors run through the trim",
+                ),
+            ),
         ),
     )
 

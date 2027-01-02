@@ -20,7 +20,6 @@
     "minecraft": "~${minecraft}",
     "java": ">=25",
     "fabric-api": "*",
-    "fabric-language-kotlin": "*",
-    "hypixel-mod-api": ">=1.0.3"
+    "fabric-language-kotlin": "*"
   }
 }

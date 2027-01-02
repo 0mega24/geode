@@ -10,7 +10,9 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.FilledMenu
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.Progress
 import dev.omega24.geode.game.Routes
+import dev.omega24.geode.game.SeenCounts
 import dev.omega24.geode.game.Waypoint
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.Waypoints.waypoints
@@ -81,6 +83,7 @@ class Main : Module() {
             missing = emptyList()
             goal = null
             isPaused = false
+            count()
         }
         Menus.filled.listen(::read)
         GameEvents.tick.listen { game ->
@@ -142,9 +145,16 @@ class Main : Module() {
     private fun read(menu: FilledMenu) {
         val entries = Guide.entries(menu)
         for (found in Guide.fairies(menu.title, entries)) counts.read(found.island, found.have, found.most)
+        count()
         val known = Guide.enigmas(menu.title, entries).ifEmpty { return }
         val (have, missing) = enigmas.filter { it.name in known }.partition { known.getValue(it.name) }
         counts.save(RIFT, counts.of(RIFT) + have.map { it.key } - missing.map { it.key }.toSet())
+    }
+
+    /** For a goal. */
+    private fun count() {
+        val sum = counts.sum ?: return
+        if (SeenCounts.of(Progress.SOULS)?.count != sum) SeenCounts.see(Progress.SOULS, sum)
     }
 
     /** After a command the chat closes first, and would take the page with it. */
@@ -162,6 +172,7 @@ class Main : Module() {
         val soul = all().minByOrNull { it.at.distToCenterSqr(here) } ?: return
         if (!soul.at.closerToCenterThan(here, souls.reach)) return
         counts.take(map, soul.key, isNew)
+        count()
         missing = missing.filter { it !== soul }
         if (Waypoints.goal?.at == soul.at) Waypoints.clear()
     }

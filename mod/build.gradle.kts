@@ -9,6 +9,7 @@ plugins {
 }
 
 val minecraft = property("minecraft_version") as String
+val hypixelApi = property("hypixel_mod_api_version") as String
 // Same limits as the Prism instance, so memory numbers mean something.
 val gameLimits = listOf("-Xmx4G", "-XX:+UseZGC")
 
@@ -87,18 +88,19 @@ dependencies {
     "clientImplementation"("org.brotli:dec:0.1.2")
     include("org.brotli:dec:0.1.2")
 
+    // Place and party as Hypixel says them (MIT, the licence is in the jar).
+    "clientImplementation"("maven.modrinth:hypixel-mod-api:$hypixelApi")
+    include("maven.modrinth:hypixel-mod-api:$hypixelApi")
+    // Its packets are a jar inside that jar: the game finds them there, the compiler does not.
+    for (use in listOf("clientCompileOnly", "gametestCompileOnly", "testImplementation")) {
+        use("net.hypixel:mod-api:${hypixelApi.substringBefore('+')}")
+    }
+
     // The keys of shared goals (Apache-2.0), and what it needs of Google's messages (BSD-3). Gson is in the game.
     for (library in listOf("com.google.crypto.tink:tink:1.24.0", "com.google.protobuf:protobuf-java:4.33.6")) {
         "clientImplementation"(library) { isTransitive = false }
         testImplementation(library) { isTransitive = false }
         include(library)
-    }
-
-    // Hypixel's own messages say which server you are on and who is in your party (MIT). The game takes the second from the first.
-    "clientImplementation"("maven.modrinth:hypixel-mod-api:1.0.3+build.1+mc26.1")
-    include("maven.modrinth:hypixel-mod-api:1.0.3+build.1+mc26.1")
-    for (set in listOf("clientCompileOnly", "gametestCompileOnly", "testImplementation")) {
-        set("net.hypixel:mod-api:1.0.3") { isTransitive = false }
     }
 
     // The same files as in the pack. The mod also runs without them.

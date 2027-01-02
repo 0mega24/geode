@@ -57,6 +57,11 @@ enum class GoalKind(
         { Slayers.all.asSequence().map { it.name } },
     ),
     SLAYER_BOSS("Slayer boss", GoalSource.EVENTS, 10, known = { Slayers.all.asSequence().map { it.boss } }),
+    LEVEL("Level", GoalSource.SEEN, 1, isLevel = true, known = { Progress.levels }),
+    PROGRESS("Progress", GoalSource.SEEN, 10, known = { Progress.others }),
+    ESSENCE("Essence", GoalSource.SEEN, 1_000, known = { Progress.essences }),
+    TROPHY_FISH("Trophy fish", GoalSource.SEEN, 10, "the Trophy Fish menu", known = { Progress.trophies }),
+    BESTIARY("Bestiary", GoalSource.SEEN, 1, "its page in the Bestiary", isLevel = true, { Progress.bestiary }),
     COLLECTION("Collection", GoalSource.SEEN, 10_000, known = { MenuCounts.collections }),
     NOTE("Note", GoalSource.NONE, 0),
     ;
@@ -64,11 +69,11 @@ enum class GoalKind(
     val names get() = known()
 
     /**
-     * [name] as it is written in the game; null when it is not of this kind. There are many collections, and all have
-     * that word, so no other name is looked for among them.
+     * [name] as it is written in the game; null when it is not of this kind. Of some kinds there are many, and all have
+     * one word, so no other name is looked for among them.
      */
     fun named(name: String): String? {
-        if (this == COLLECTION && !name.endsWith(MenuCounts.COLLECTION, ignoreCase = true)) return null
+        if (!name.endsWith(WORDS[this].orEmpty(), ignoreCase = true)) return null
         return names.firstOrNull { it.equals(name, ignoreCase = true) }
     }
 
@@ -80,6 +85,8 @@ enum class GoalKind(
         }.toList()
 
     companion object {
+        private val WORDS = mapOf(COLLECTION to MenuCounts.COLLECTION, BESTIARY to Progress.BESTIARY)
+
         fun of(name: String, amount: Long) =
             if (amount == 0L) NOTE else entries.firstOrNull { it.named(name) != null } ?: ITEM
     }

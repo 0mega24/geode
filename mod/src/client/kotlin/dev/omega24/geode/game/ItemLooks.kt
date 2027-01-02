@@ -20,7 +20,8 @@ import java.util.Optional
 
 /**
  * How you alone see one item. What is null stays as the server sent it. With [trimColors] the material of the [trim] is
- * the nearest one, which the picture in a slot shows. A [trimFile] of the [TrimFolder] takes the place of its pattern.
+ * the nearest one, which the picture in a slot shows. A [trimFile] of the [TrimFolder] takes the place of its pattern. Its
+ * colors run through it with [trimMoves].
  */
 data class ItemLook(
     val name: List<NameLetter>? = null,
@@ -30,6 +31,7 @@ data class ItemLook(
     val model: String? = null,
     val trimColors: List<Int>? = null,
     val trimFile: String? = null,
+    val trimMoves: Boolean? = null,
 ) {
     @Transient private var built: ArmorTrim? = null
 
@@ -64,6 +66,9 @@ object ItemLooks {
 
     /** Whether items shine as the server says; false for never. */
     var hasGlint = true
+
+    /** Whether names and trims may move; else each stands still as it begins. */
+    var hasMoves = true
 
     fun of(stack: ItemStack): ItemLook? {
         if (!isUsed || looks.isEmpty()) return null

@@ -77,7 +77,7 @@ sacks | sacks.key=Sacks key | sacks.low=Low sack warning at | sacks.next=Take ne
 recipes | recipes.key=Crafting helper key | recipes.table=Supercraft and recipe book buttons | recipes.listLook=Item list in Geode style | menu.itemList=Item list beside
 # Items | sword | Rarity, item locks, wiki
 ## Item display
-slots | itemlook=Item appearance | slots.rarity=Item rarity background | slots.strength=Rarity background opacity | slots.texts=Item levels and tiers | itemlook.glint=Enchantment glint
+slots | itemlook=Item appearance | slots.rarity=Item rarity background | slots.strength=Rarity background opacity | slots.texts=Item levels and tiers | itemlook.glint=Enchantment glint | itemlook.moves=Moving names and trims
 > Hotbar and inventory | Name, icon and rarity
 ## Item and slot locking
 protect | protect.itemKey=Lock item key | protect.slotKey=Lock slot key | protect.pairKey=Bind slots key

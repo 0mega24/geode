@@ -469,8 +469,8 @@ class CompactTest {
         ),
         Case(
             "compact",
-            List(2) { "§bCOMPACT! §fYou found an §aEnchanted Hard Stone§f!" } +
-                "§bCOMPACT! §fYou found an §9Enchanted Mithril§f!",
+            List(2) { "§b§lCOMPACT! §fYou found an §aEnchanted Hard Stone§f!" } +
+                "§b§lCOMPACT! §fYou found an §9Enchanted Mithril§f!",
             listOf("§bCompact §7x3§8: §9Enchanted Mithril§8, §aEnchanted Hard Stone §7x2"),
         ),
         Case(
@@ -512,9 +512,9 @@ class CompactTest {
             ),
             listOf("§dWow§8: §aRusty Coin §7x3§8, §aBusted Belt Buckle§8, §aOld Leather Boot"),
         ),
-        same("a portal", "§bWOW! §aYou found a §bGlacite Mineshaft §aportal!"),
+        same("a portal", "§b§lWOW! §aYou found a §bGlacite Mineshaft §aportal!"),
         same("a drop", "§6§lRARE DROP! §9Goblin Omelette §b(+212% ✯ Magic Find)"),
-        same("a charm", "§bCHARM! §7You charmed the §cGlacite Walker §7and received §a1 §9Glacite Walker Shard§7!"),
+        same("a charm", "§b§lCHARM! §7You charmed the §cGlacite Walker §7and received §a1 §9Glacite Walker Shard§7!"),
         same("a gift of another", "§f§lCOMMON! §6+2,000 Coins §egift with §7Somebody§e!"),
         same("a loot share without a thing", "§e§lLOOT SHARE §fYou received loot for assisting §bSomebody§f!"),
         same("a person", "§8[§b201§8] §b[MVP§c+§b] Stranger§f: PRISTINE! You found Flawed Ruby Gemstone x11!"),
@@ -741,7 +741,7 @@ class CompactTest {
 
     @Test
     fun `a kind that you want whole or gone is not added up`() {
-        val compact = "§bCOMPACT! §fYou found an §aEnchanted Hard Stone§f!"
+        val compact = "§b§lCOMPACT! §fYou found an §aEnchanted Hard Stone§f!"
         assertEquals(null, Compact({ true }) { Show.FULL }.read(compact))
         assertEquals(HIDE, said(Compact({ true }) { Show.HIDDEN }.read(compact)))
         assertEquals(

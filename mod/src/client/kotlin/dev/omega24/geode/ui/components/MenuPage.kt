@@ -42,8 +42,8 @@ class PageFit(
     /** In pixels of the game. What is higher scrolls. */
     val most: Int? = null,
     /**
-     * The widths are those of the card with its rail, in pixels of the game also where it is drawn smaller. So pages of
-     * one screen stand in one place, whatever is on them.
+     * The widths are those of the card with its rail, in pixels of the game also where it is drawn smaller, and only the
+     * window says how large the letters are. So pages of one screen stand in one place, whatever is on them.
      */
     val isSteady: Boolean = false,
 ) {
@@ -304,7 +304,8 @@ class MenuPage(
         val y = (margin + (high - fit.high(tall, unit)) / 2) / unit * unit
         val placed =
             beside.zip(listOf(x - first, x + wide + gap)) { one, start -> one?.moved(start, y) }.filterNotNull()
-        val fits = wide >= minOf(wish, maxOf(LEAST * unit, inside.least + 2 * edge)) && tall <= high
+        val least = if (fit.isSteady) STEADY * unit else minOf(wish, maxOf(LEAST * unit, inside.least + 2 * edge))
+        val fits = wide >= least && tall <= high
         return Whole(unit, left?.moved(x - before, y)?.marks.orEmpty(), card.moved(x, y), placed) to fits
     }
 
@@ -315,6 +316,9 @@ class MenuPage(
     private companion object {
         /** The narrowest card that is worth having one beside it. */
         const val LEAST = 160
+
+        /** The same for a page that stands in one place: its lines have room in it. */
+        const val STEADY = 340
         const val NOTCH = 20
         const val FADE = 10
     }

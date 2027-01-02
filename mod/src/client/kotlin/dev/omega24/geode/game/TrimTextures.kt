@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
 import net.minecraft.util.Util
 import java.io.IOException
+import java.nio.file.Path
 import kotlin.io.path.inputStream
 
 /**
@@ -67,14 +68,20 @@ object TrimTextures {
         val isMoving = look.trimMoves == true
         if (colors == null && look.trimFile == null && !isMoving) return null
         val trim = look.trim() ?: return null
-        if (TrimFolder.OWN.changes != seen) {
-            while (made.isNotEmpty()) dropOldest()
-            seen = TrimFolder.OWN.changes
-        }
+        forgetOld()
         val (pattern, material) = trim.pattern.value().assetId to trim.material.value().paletteId
         val dress = Dress(pattern, look.trimFile, layer, colors, material, isMoving)
         if (dress !in made) made[dress] = make(dress)
         return made[dress]?.at(if (ItemLooks.hasMoves) Util.getMillis() else 0)
+    }
+
+    /** What was made of files that are others now. */
+    private fun forgetOld() {
+        if (TrimFolder.OWN.changes == seen) return
+        while (made.isNotEmpty()) dropOldest()
+        areGray.clear()
+        last = null
+        seen = TrimFolder.OWN.changes
     }
 
     private fun dropOldest() {
@@ -83,16 +90,28 @@ object TrimTextures {
         names.addLast(film.name)
     }
 
+    private val areGray = HashMap<String, Boolean>()
+
     /** Whether the file of [name] is in the grays of the game, so that it takes a color. */
-    fun isGray(name: String): Boolean = try {
-        val grays = palette(BASE)
-        TrimFolder.OWN.files(name).all { file ->
-            file.inputStream().use(NativeImage::read).use { TrimPaint(it, grays).isGray }
+    fun isGray(name: String): Boolean {
+        forgetOld()
+        return areGray.getOrPut(name) {
+            try {
+                val grays = palette(BASE)
+                TrimFolder.OWN.files(name).all { TrimPaint(read(it), grays).isGray }
+            } catch (e: IOException) {
+                log.warn("Could not read the trim {}", name, e)
+                false
+            }
         }
-    } catch (e: IOException) {
-        log.warn("Could not read the trim {}", name, e)
-        false
     }
+
+    private fun read(file: Path) = file.inputStream().use(NativeImage::read).use(TrimPaint::Pixels)
+
+    /** The last file, so that the wheel does not read it again for each color. */
+    private class LastFile(val path: Path, val paint: TrimPaint, val frames: TrimFrames)
+
+    private var last: LastFile? = null
 
     private fun make(dress: Dress): Film? = try {
         if (dress.file == null) ofGame(dress) else ofFile(dress.file, dress)
@@ -109,36 +128,31 @@ object TrimTextures {
             .getSection(PaletteMetadataSection.TYPE)
             .orElse(null)
             ?.basePalette
-        return file.open().use(NativeImage::read).use {
-            film(it, gray?.let(::palette).orEmpty(), dress, TrimFrames.STILL)
-        }
+        val pixels = file.open().use(NativeImage::read).use(TrimPaint::Pixels)
+        return film(TrimPaint(pixels, gray?.let(::palette).orEmpty()), dress, TrimFrames.STILL)
     }
 
     /** Nothing of it is seen on the part of the body that has no file, or one that is wrong. */
-    private fun ofFile(own: String, dress: Dress): Film? {
-        val file = TrimFolder.OWN.file(own, dress.layer)?.takeIf { TrimFolder.fault(it) == null }
-            ?: return NativeImage(1, 1, true).use { film(it, emptyList(), dress, TrimFrames.STILL) }
-        val grays = if (isGray(own)) palette(BASE) else emptyList()
-        return file.inputStream().use(NativeImage::read).use {
-            film(it, grays, dress, TrimFrames.of(file, it.width, it.height))
+    private fun ofFile(own: String, dress: Dress): Film {
+        val file = TrimFolder.OWN.file(own, dress.layer)?.takeIf { it == last?.path || TrimFolder.fault(it) == null }
+            ?: return film(TrimPaint(TrimPaint.Pixels(1, 1, IntArray(1)), emptyList()), dress, TrimFrames.STILL)
+        val its = last?.takeIf { it.path == file } ?: read(file).let {
+            val grays = if (isGray(own)) palette(BASE) else emptyList()
+            LastFile(file, TrimPaint(it, grays), TrimFrames.of(file, it.wide, it.high))
         }
+        last = its
+        return film(its.paint, dress, its.frames)
     }
 
-    private fun film(picture: NativeImage, grays: List<Int>, dress: Dress, frames: TrimFrames): Film {
-        val paint = TrimPaint(picture, grays)
+    private fun film(paint: TrimPaint, dress: Dress, frames: TrimFrames): Film {
         val colors = when (dress.colors?.size) {
             null -> palette(dress.material)
-            1 -> TrimColors.shades(dress.colors[0], grays.size)
+            1 -> TrimColors.shades(dress.colors[0], paint.isThere.size)
             else -> dress.colors
         }
-        val size = picture.width * picture.height
-        val steps = if (dress.isMoving &&
-            grays.isNotEmpty()
-        ) {
-            minOf(STEPS, WIDEST / picture.width, MOST_PIXELS / size)
-        } else {
-            1
-        }
+        val size = paint.pixels.run { wide * high }
+        val isMoving = dress.isMoving && paint.isThere.isNotEmpty()
+        val steps = if (isMoving) minOf(STEPS, WIDEST / paint.pixels.wide, MOST_PIXELS / size) else 1
         val isSpread = dress.isMoving || dress.colors.orEmpty().size > 1
         val all = paint.inColors(
             List(steps) { if (isSpread) TrimColors.spread(colors, paint.isThere, it / steps.toDouble()) else colors },

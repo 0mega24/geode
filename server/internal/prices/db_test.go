@@ -7,17 +7,18 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/pgtest"
 	"github.com/0mega24/geode/server/internal/q"
 )
 
-func service(t *testing.T) (*pgxpool.Pool, *Service) {
+func service(t *testing.T) (*pgxpool.Pool, *Fetcher) {
 	t.Helper()
-	pool := pgtest.New(t)
-	return pool, New(q.New(pool))
+	address := pgtest.New(t)
+	return pgtest.As(t, address, ""), NewFetcher(q.New(pgtest.As(t, address, pg.Jobs)))
 }
 
-func save(t *testing.T, s *Service, offers map[string]offer) {
+func save(t *testing.T, s *Fetcher, offers map[string]offer) {
 	t.Helper()
 	ctx := context.Background()
 	if err := s.saveBazaar(ctx, offers); err != nil {
@@ -73,16 +74,22 @@ func TestOldHoursBecomeDays(t *testing.T) {
 }
 
 func TestItemWithoutOffersHasItsAge(t *testing.T) {
-	_, s := service(t)
+	pool, s := service(t)
+	board := NewBoard(q.New(pool))
+	s.Changed = func() {
+		if err := board.Read(t.Context()); err != nil {
+			t.Error(err)
+		}
+	}
 	save(t, s, map[string]offer{"LEATHER": {Sell: 2}, "APPLE": {Sell: 1}})
 	save(t, s, map[string]offer{"APPLE": {Sell: 1}})
 	var got struct {
 		Prices map[string]struct{ Since int64 }
 	}
-	if err := json.Unmarshal(s.List().Body, &got); err != nil {
+	if err := json.Unmarshal(board.List().Body, &got); err != nil {
 		t.Fatal(err)
 	}
 	if got.Prices["LEATHER"].Since == 0 || got.Prices["APPLE"].Since != 0 {
-		t.Fatal(string(s.List().Body))
+		t.Fatal(string(board.List().Body))
 	}
 }

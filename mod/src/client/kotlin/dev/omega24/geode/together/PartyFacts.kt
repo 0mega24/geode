@@ -1,20 +1,29 @@
 package dev.omega24.geode.together
 
+import dev.omega24.geode.core.Dates
+
 /** Where I am and whom I name, both as Hypixel says it: its name for the server, and the accounts of the party. */
 data class PartyRun(val server: String, val party: Set<String>)
 
-/** One message to the server. Without facts it says only where I am and whom I name. */
+/** What I have to say about this [run]. */
 data class Say(val run: PartyRun, val facts: List<Fact>)
+
+/** A block that somebody points at, and when that came, in milliseconds since 1970. */
+data class Ping(val from: String, val x: Int, val y: Int, val z: Int, val at: Long)
 
 /**
  * What is done in this run, in two lists: what I [saw] and what I was told. So a wrong or dishonest member can be
  * switched off, and my own list stays right. The threads of the [ServerConnection] write here while the game reads.
+ *
+ * A ping is no fact: it is over after two minutes. [now] is the date in milliseconds.
  */
-class PartyFacts(private val me: String) {
+class PartyFacts(private val me: String, private val now: () -> Long = Dates::now) {
     private val own = LinkedHashMap<Fact, Int>()
     private val others = HashMap<String, HashMap<Fact, Int>>()
     private val unsaid = LinkedHashSet<Fact>()
     private val off = HashSet<String>()
+    private val told = ArrayDeque<Ping>()
+    private val pointed = ArrayDeque<Ping>()
 
     @get:Synchronized
     var run: PartyRun? = null
@@ -29,6 +38,8 @@ class PartyFacts(private val me: String) {
             own.clear()
             others.clear()
             unsaid.clear()
+            told.clear()
+            pointed.clear()
         }
         run = next
     }
@@ -44,12 +55,39 @@ class PartyFacts(private val me: String) {
     /** Takes it only from the party and for this run. What I said before my game started anew comes back this way too. */
     @Synchronized
     fun take(told: Told) {
-        val now = run ?: return
-        if (told.server != now.server) return
-        if (told.from != me && told.from !in now.party) return
+        if (!isHere(told.server, told.from)) return
         val list = others.getOrPut(told.from, ::HashMap)
         told.facts.filter { it.isKnown }.forEach { list.raise(it) }
     }
+
+    private fun isHere(server: String, from: String) =
+        run?.let { server == it.server && (from == me || from in it.party) } == true
+
+    /** Shows a block to the party. Who is not there now does not hear of it. */
+    @Synchronized
+    fun point(x: Int, y: Int, z: Int) {
+        if (run == null) return
+        val ping = Ping(me, x, y, z, now())
+        pointed += ping
+        keep(ping)
+    }
+
+    @Synchronized
+    fun take(server: String, ping: Ping) {
+        if (isHere(server, ping.from)) keep(ping.copy(at = now()))
+    }
+
+    private fun keep(ping: Ping) {
+        told += ping
+        if (told.size > MOST_PINGS) told.removeFirst()
+    }
+
+    /** What the party points at now, the newest last. */
+    val pings: List<Ping>
+        @Synchronized get() = told.filter { it.from !in off && now() - it.at < PING_LASTS }
+
+    @Synchronized
+    fun nextPing(): Ping? = pointed.removeFirstOrNull()
 
     /** The highest that I or a member said, 0 when nobody did. The value of [fact] itself does not matter. */
     @Synchronized
@@ -63,10 +101,11 @@ class PartyFacts(private val me: String) {
         if (yes) off -= member else off += member
     }
 
-    /** The server may have started anew and know nothing. */
+    /** The server may have started anew and know nothing. What I pointed at without a line is over. */
     @Synchronized
     fun sayAllAgain() {
         unsaid += own.keys
+        pointed.clear()
     }
 
     @Synchronized
@@ -87,4 +126,9 @@ class PartyFacts(private val me: String) {
     }
 
     private val Fact.place get() = copy(value = 0)
+
+    private companion object {
+        const val PING_LASTS = 2 * 60 * 1000L
+        const val MOST_PINGS = 32
+    }
 }

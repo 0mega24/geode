@@ -9,11 +9,9 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"testing/fstest"
 
+	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/pgtest"
-	"github.com/0mega24/geode/server/internal/prices"
-	"github.com/0mega24/geode/server/internal/q"
 )
 
 // Every good sample goes in once, however often it is sent, and what the server does not know is not kept.
@@ -28,9 +26,9 @@ func TestSamplesInTheDatabase(t *testing.T) {
 	if err := json.Unmarshal(text, &samples); err != nil {
 		t.Fatal(err)
 	}
-	pool := pgtest.New(t)
-	db := q.New(pool)
-	h := (&API{Pool: pool, DB: db, Prices: prices.New(db), Token: token, Web: fstest.MapFS{}}).Handler()
+	address := pgtest.New(t)
+	pool := pgtest.As(t, address, "")
+	h := homeOf(pgtest.As(t, address, pg.Owner)).Handler()
 	var events []string
 	for _, one := range samples.Event.Good {
 		events = append(events, string(one))
@@ -69,9 +67,8 @@ func TestTheTokenIsInNoLog(t *testing.T) {
 	before := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(&log, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	t.Cleanup(func() { slog.SetDefault(before) })
-	pool := pgtest.New(t)
-	db := q.New(pool)
-	h := (&API{Pool: pool, DB: db, Prices: prices.New(db), Token: token, Web: fstest.MapFS{}}).Handler()
+	pool := pgtest.As(t, pgtest.New(t), pg.Owner)
+	h := homeOf(pool).Handler()
 	good := batch()
 	send := func(path, auth, body string) string {
 		r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))

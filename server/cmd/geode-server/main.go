@@ -1,5 +1,5 @@
-// Command geode-server takes events from the mod, pulls prices and the owner's profile, and answers the mod, the
-// web page and Grafana. All settings are environment variables; secrets are files named by them.
+// Command geode-server is where players meet, and the home server of its owner. `geode-server jobs` is the child that it
+// starts for prices and the owner's profile. All settings are environment variables; secrets are files named by them.
 package main
 
 import (
@@ -9,35 +9,43 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 
 	"github.com/0mega24/geode/server/internal/api"
-	"github.com/0mega24/geode/server/internal/ingest"
+	"github.com/0mega24/geode/server/internal/bus"
 	"github.com/0mega24/geode/server/internal/login"
 	"github.com/0mega24/geode/server/internal/party"
+	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/prices"
-	"github.com/0mega24/geode/server/internal/profile"
 	"github.com/0mega24/geode/server/internal/q"
 	"github.com/0mega24/geode/server/internal/shared"
-	"github.com/0mega24/geode/server/migrations"
+	"github.com/0mega24/geode/server/internal/watch"
 	"github.com/0mega24/geode/server/web"
 )
 
 const shortestToken = 32
 
+// The child writes more often than this, unless a job hangs. The longest fetch ends after 30 seconds.
+var silent = 90 * time.Second
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	err := run(ctx)
+	do := run
+	if slices.Equal(os.Args[1:], []string{"jobs"}) {
+		do = runJobs
+	}
+	err := do(ctx)
 	stop()
 	if err != nil {
 		slog.Error("stopped", "err", err)
@@ -53,63 +61,107 @@ func run(ctx context.Context) error {
 	if len(token) < shortestToken {
 		return fmt.Errorf("GEODE_TOKEN_FILE must hold a token of %d characters or more", shortestToken)
 	}
-	key, err := secret("GEODE_HYPIXEL_KEY_FILE")
-	if err != nil {
-		return err
-	}
-
-	// An empty GEODE_DB leaves it to the PG* variables of libpq.
-	pool, err := pgxpool.New(ctx, os.Getenv("GEODE_DB"))
-	if err != nil {
-		return err
-	}
-	defer pool.Close()
-	if err := migrate(ctx, pool); err != nil {
-		return err
-	}
-	db := q.New(pool)
 	page, err := fs.Sub(web.FS, "dist")
 	if err != nil {
 		return err
 	}
+	// An empty GEODE_DB leaves it to the PG* variables of libpq.
+	database := os.Getenv("GEODE_DB")
+	if err := pg.Migrate(ctx, database); err != nil {
+		return err
+	}
+	// Two pools, so that slow pages of the owner never take the connections of players.
+	owner, err := pg.Open(ctx, database, pg.Owner, 4)
+	if err != nil {
+		return err
+	}
+	defer owner.Close()
+	players, err := pg.Open(ctx, database, pg.Players, 16)
+	if err != nil {
+		return err
+	}
+	defer players.Close()
 
-	// The loops end with the server too, not only with a signal, so the pool is not closed under them.
-	loops, end := context.WithCancel(ctx)
+	// The rest ends with the server too, not only with a signal, so the pools are not closed under it.
+	ctx, end := context.WithCancel(ctx)
 	var wait sync.WaitGroup
 	defer wait.Wait()
 	defer end()
-	a := &api.API{Pool: pool, DB: db, Prices: prices.New(db), Token: token, Web: page}
-	wait.Go(func() { a.Prices.Run(loops) })
-	wait.Go(func() { clean(loops, db, a.Prices) })
-	if player := os.Getenv("GEODE_PLAYER_UUID"); key != "" && player != "" {
-		a.Profile = profile.New(db, key, player)
-		wait.Go(func() { a.Profile.Run(loops) })
-	} else {
-		slog.Info("no profile pulls: GEODE_HYPIXEL_KEY_FILE and GEODE_PLAYER_UUID are not both set")
-	}
+	words := make(chan string, 1)
+	board := prices.NewBoard(q.New(owner))
+	readPrices(ctx, board)
+	child := watch.Child{Args: []string{"jobs"}, Silent: silent, Pause: time.Second, Words: words, Heard: func(line string) {
+		if line == newPrices {
+			readPrices(ctx, board)
+		}
+	}}
+	wait.Go(func() { child.Run(ctx) })
 
-	if address, players := os.Getenv("GEODE_ADDRESS"), os.Getenv("GEODE_PLAYERS"); address != "" && players != "" {
-		// Only the test of the mod's own client sets GEODE_MOJANG.
-		mojang := cmp.Or(os.Getenv("GEODE_MOJANG"), login.Mojang)
-		a.Login = login.New(db, address, mojang, strings.Fields(players))
-		a.Party = party.New()
-		a.Shared = &shared.Service{Pool: pool, Plays: a.Login.Plays}
-		a.Closing = loops
+	home := &api.Home{Pool: owner, Prices: board, Token: token, Web: page, Words: words}
+	homeAt := cmp.Or(os.Getenv("GEODE_LISTEN_HOME"), "127.0.0.1:8077")
+	servers := []*http.Server{listener(homeAt, home.Handler())}
+	if address, accounts := os.Getenv("GEODE_ADDRESS"), os.Getenv("GEODE_PLAYERS"); address != "" && accounts != "" {
+		open, err := forPlayers(ctx, players, address, strings.Fields(accounts))
+		if err != nil {
+			return err
+		}
+		servers = append(servers, listener(cmp.Or(os.Getenv("GEODE_LISTEN_PLAYERS"), "127.0.0.1:8078"), open.Handler()))
 	} else {
 		slog.Info("no players together: GEODE_ADDRESS and GEODE_PLAYERS are not both set")
 	}
+	return serve(ctx, servers)
+}
 
-	listen := os.Getenv("GEODE_LISTEN")
-	if listen == "" {
-		listen = "127.0.0.1:8077"
+func forPlayers(ctx context.Context, pool *pgxpool.Pool, address string, accounts []string) (*api.Players, error) {
+	db := q.New(pool)
+	key, err := login.Key(ctx, db)
+	if err != nil {
+		return nil, err
 	}
-	server := &http.Server{
-		Addr: listen, Handler: a.Handler(),
+	// Only the test of the mod's own client sets GEODE_MOJANG.
+	mojang := cmp.Or(os.Getenv("GEODE_MOJANG"), login.Mojang)
+	in := login.New(db, key, address, mojang, accounts)
+	proxies := strings.Fields(os.Getenv("GEODE_PROXIES"))
+	for _, proxy := range proxies {
+		if _, err := netip.ParsePrefix(proxy); err != nil {
+			return nil, fmt.Errorf("GEODE_PROXIES: %w", err)
+		}
+	}
+	lines := bus.New()
+	return &api.Players{
+		Pool: pool, Proxies: proxies, Login: in, Bus: lines, Party: party.New(lines.Wake),
+		Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: ctx,
+	}, nil
+}
+
+func readPrices(ctx context.Context, board *prices.Board) {
+	ctx, stop := context.WithTimeout(ctx, 10*time.Second)
+	defer stop()
+	if err := board.Read(ctx); err != nil {
+		slog.Error("no saved prices", "err", err)
+	}
+}
+
+func listener(address string, h http.Handler) *http.Server {
+	return &http.Server{
+		Addr: address, Handler: h,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second,
 	}
-	failed := make(chan error, 1)
-	go func() { failed <- server.ListenAndServe() }()
-	slog.Info("listening", "address", listen)
+}
+
+// serve ends all servers when ctx ends or one of them fails.
+func serve(ctx context.Context, servers []*http.Server) error {
+	failed := make(chan error, len(servers))
+	for _, s := range servers {
+		l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", s.Addr)
+		if err != nil {
+			return err
+		}
+		go func() { failed <- s.Serve(l) }()
+		slog.Info("listening", "address", s.Addr)
+	}
+	notify("READY=1")
+	go watchdog(ctx, servers[0].Addr)
 	select {
 	case err := <-failed:
 		return err
@@ -117,37 +169,13 @@ func run(ctx context.Context) error {
 	}
 	last, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
-	if err := server.Shutdown(last); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return nil
-}
-
-// clean drops and thins old data, at the start and then each hour.
-func clean(ctx context.Context, db *q.Queries, p *prices.Service) {
-	tick := time.NewTicker(time.Hour)
-	defer tick.Stop()
-	for {
-		if err := errors.Join(ingest.Clean(ctx, db), p.Thin(ctx)); err != nil {
-			slog.Error("old data not cleaned", "err", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
+	var all error
+	for _, s := range servers {
+		if err := s.Shutdown(last); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			all = errors.Join(all, err)
 		}
 	}
-}
-
-func migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	db := stdlib.OpenDBFromPool(pool)
-	defer db.Close()
-	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
-	if err != nil {
-		return err
-	}
-	_, err = p.Up(ctx)
-	return err
+	return all
 }
 
 // secret reads the file that the variable names; empty when the variable is not set.

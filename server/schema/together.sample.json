@@ -47,70 +47,28 @@
         "short": {"token": "x", "until": 1798700000000}
       }
     },
-    "say": {
+    "here": {
       "good": {
         "plain": {
-          "schema": 1,
           "server": "m12AB",
-          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
         },
-        "only here": {
-          "schema": 1,
-          "server": "m12AB",
-          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
-          "facts": []
-        },
-        "alone": {
-          "schema": 1,
-          "server": "m12AB",
-          "party": [],
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
-        },
+        "alone": {"server": "m12AB", "party": []},
         "a field of later": {
-          "schema": 1,
           "server": "m12AB",
           "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}],
           "later": 1
         }
       },
       "bad": {
-        "other version": {
-          "schema": 2,
-          "server": "m12AB",
-          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
-        },
-        "no server": {
-          "schema": 1,
-          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
-        },
+        "no server": {"party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]},
         "server with a space": {
-          "schema": 1,
           "server": "m12 AB",
-          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
-        },
-        "a name for an account": {
-          "schema": 1,
-          "server": "m12AB",
-          "party": ["Anna"],
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
-        },
-        "no party": {
-          "schema": 1,
-          "server": "m12AB",
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
-        },
-        "no facts": {
-          "schema": 1,
-          "server": "m12AB",
           "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
         },
+        "a name for an account": {"server": "m12AB", "party": ["Anna"]},
+        "no party": {"server": "m12AB"},
         "33 members": {
-          "schema": 1,
           "server": "m12AB",
           "party": [
             "00000000-0000-4000-8000-00000000000a",
@@ -146,13 +104,22 @@
             "00000000-0000-4000-8000-00000000000a",
             "00000000-0000-4000-8000-00000000000a",
             "00000000-0000-4000-8000-00000000000a"
-          ],
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
-        },
+          ]
+        }
+      }
+    },
+    "seen": {
+      "good": {
+        "plain": {"facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]},
+        "a field of later": {
+          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}],
+          "later": 1
+        }
+      },
+      "bad": {
+        "nothing": {"facts": []},
+        "no facts": {},
         "21 facts": {
-          "schema": 1,
-          "server": "m12AB",
-          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
           "facts": [
             {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
             {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
@@ -176,169 +143,221 @@
             {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1},
             {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}
           ]
-        },
-        "value as text": {
-          "schema": 1,
-          "server": "m12AB",
-          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": "1"}]
-        },
-        "half a value": {
-          "schema": 1,
-          "server": "m12AB",
-          "party": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
-          "facts": [{"scope": "dungeon", "kind": "found", "key": "Deathmite", "value": 1.5}]
         }
+      }
+    },
+    "place": {
+      "good": {"plain": {"x": -120, "y": 69, "z": 34}},
+      "bad": {
+        "outside of the world": {"x": 30000001, "y": 69, "z": 34},
+        "half a block": {"x": 0.5, "y": 69, "z": 34},
+        "as text": {"x": "1", "y": 69, "z": 34}
       }
     },
     "told": {
       "good": {
         "plain": {
-          "server": "m12AB",
-          "from": "00000000-0000-4000-8000-00000000000a",
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+          "v": 1,
+          "topic": "party",
+          "kind": "fact",
+          "from": "00000000-0000-4000-8000-00000000000b",
+          "at": 1798700000000,
+          "data": {
+            "server": "m12AB",
+            "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+          }
         },
-        "nothing new": {"server": "m12AB", "from": "00000000-0000-4000-8000-00000000000a", "facts": []}
+        "a field of later": {
+          "v": 1,
+          "topic": "party",
+          "kind": "fact",
+          "from": "00000000-0000-4000-8000-00000000000b",
+          "at": 1798700000000,
+          "data": {
+            "server": "m12AB",
+            "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}],
+            "later": 1
+          },
+          "later": 1
+        }
       },
       "bad": {
         "nobody": {
-          "server": "m12AB",
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+          "v": 1,
+          "topic": "party",
+          "kind": "fact",
+          "at": 1798700000000,
+          "data": {
+            "server": "m12AB",
+            "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+          }
         },
         "no server": {
-          "from": "00000000-0000-4000-8000-00000000000a",
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+          "v": 1,
+          "topic": "party",
+          "kind": "fact",
+          "from": "00000000-0000-4000-8000-00000000000b",
+          "at": 1798700000000,
+          "data": {"facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]}
         },
         "value as text": {
-          "server": "m12AB",
-          "from": "00000000-0000-4000-8000-00000000000a",
-          "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": "1"}]
+          "v": 1,
+          "topic": "party",
+          "kind": "fact",
+          "from": "00000000-0000-4000-8000-00000000000b",
+          "at": 1798700000000,
+          "data": {
+            "server": "m12AB",
+            "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": "1"}]
+          }
+        },
+        "other version": {
+          "v": 2,
+          "topic": "party",
+          "kind": "fact",
+          "from": "00000000-0000-4000-8000-00000000000b",
+          "at": 1798700000000,
+          "data": {
+            "server": "m12AB",
+            "facts": [{"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 1}]
+          }
+        }
+      }
+    },
+    "ping": {
+      "good": {
+        "plain": {
+          "v": 1,
+          "topic": "party",
+          "kind": "ping",
+          "from": "00000000-0000-4000-8000-00000000000b",
+          "at": 1798700000000,
+          "data": {"server": "m12AB", "x": -120, "y": 69, "z": 34}
+        }
+      },
+      "bad": {
+        "nobody": {
+          "v": 1,
+          "topic": "party",
+          "kind": "ping",
+          "at": 1798700000000,
+          "data": {"server": "m12AB", "x": -120, "y": 69, "z": 34}
+        },
+        "outside of the world": {
+          "v": 1,
+          "topic": "party",
+          "kind": "ping",
+          "from": "00000000-0000-4000-8000-00000000000b",
+          "at": 1798700000000,
+          "data": {"server": "m12AB", "x": 30000001, "y": 69, "z": 34}
+        },
+        "no server": {
+          "v": 1,
+          "topic": "party",
+          "kind": "ping",
+          "from": "00000000-0000-4000-8000-00000000000b",
+          "at": 1798700000000,
+          "data": {"x": -120, "y": 69, "z": 34}
         }
       }
     },
     "setGoal": {
       "good": {
         "plain": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {"ENCHANTED_TITANIUM": 512},
+          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
-        "for me alone": {"schema": 1, "counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}, "invite": []},
+        "for me alone": {"wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}}, "invite": []},
         "what we own": {
-          "schema": 1,
-          "counts": "owned",
-          "items": {"ENCHANTED_TITANIUM": 512},
+          "wanted": {"counts": "owned", "items": {"ENCHANTED_TITANIUM": 512}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
         "an id with a number behind it": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {"INK_SACK:4": 64},
+          "wanted": {"counts": "gained", "items": {"INK_SACK:4": 64}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
         "a field of later": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {"ENCHANTED_TITANIUM": 512},
+          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
           "invite": ["00000000-0000-4000-8000-00000000000b"],
           "later": 1
         }
       },
       "bad": {
-        "other version": {
-          "schema": 2,
-          "counts": "gained",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
         "with a text": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {"Come to my island": 1},
+          "wanted": {"counts": "gained", "items": {"Come to my island": 1}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
         "small letters": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {"titanium": 1},
+          "wanted": {"counts": "gained", "items": {"titanium": 1}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
         "no items": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {},
+          "wanted": {"counts": "gained", "items": {}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
         "33 items": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {
-            "ITEM_0": 1,
-            "ITEM_1": 1,
-            "ITEM_2": 1,
-            "ITEM_3": 1,
-            "ITEM_4": 1,
-            "ITEM_5": 1,
-            "ITEM_6": 1,
-            "ITEM_7": 1,
-            "ITEM_8": 1,
-            "ITEM_9": 1,
-            "ITEM_10": 1,
-            "ITEM_11": 1,
-            "ITEM_12": 1,
-            "ITEM_13": 1,
-            "ITEM_14": 1,
-            "ITEM_15": 1,
-            "ITEM_16": 1,
-            "ITEM_17": 1,
-            "ITEM_18": 1,
-            "ITEM_19": 1,
-            "ITEM_20": 1,
-            "ITEM_21": 1,
-            "ITEM_22": 1,
-            "ITEM_23": 1,
-            "ITEM_24": 1,
-            "ITEM_25": 1,
-            "ITEM_26": 1,
-            "ITEM_27": 1,
-            "ITEM_28": 1,
-            "ITEM_29": 1,
-            "ITEM_30": 1,
-            "ITEM_31": 1,
-            "ITEM_32": 1
+          "wanted": {
+            "counts": "gained",
+            "items": {
+              "ITEM_0": 1,
+              "ITEM_1": 1,
+              "ITEM_2": 1,
+              "ITEM_3": 1,
+              "ITEM_4": 1,
+              "ITEM_5": 1,
+              "ITEM_6": 1,
+              "ITEM_7": 1,
+              "ITEM_8": 1,
+              "ITEM_9": 1,
+              "ITEM_10": 1,
+              "ITEM_11": 1,
+              "ITEM_12": 1,
+              "ITEM_13": 1,
+              "ITEM_14": 1,
+              "ITEM_15": 1,
+              "ITEM_16": 1,
+              "ITEM_17": 1,
+              "ITEM_18": 1,
+              "ITEM_19": 1,
+              "ITEM_20": 1,
+              "ITEM_21": 1,
+              "ITEM_22": 1,
+              "ITEM_23": 1,
+              "ITEM_24": 1,
+              "ITEM_25": 1,
+              "ITEM_26": 1,
+              "ITEM_27": 1,
+              "ITEM_28": 1,
+              "ITEM_29": 1,
+              "ITEM_30": 1,
+              "ITEM_31": 1,
+              "ITEM_32": 1
+            }
           },
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
         "0 of it": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {"ENCHANTED_TITANIUM": 0},
+          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 0}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
         "half of one": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {"ENCHANTED_TITANIUM": 1.5},
+          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 1.5}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
         "too much": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {"ENCHANTED_TITANIUM": 1000000000001},
+          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 1000000000001}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
         "counts nothing": {
-          "schema": 1,
-          "counts": "stolen",
-          "items": {"ENCHANTED_TITANIUM": 512},
+          "wanted": {"counts": "stolen", "items": {"ENCHANTED_TITANIUM": 512}},
           "invite": ["00000000-0000-4000-8000-00000000000b"]
         },
-        "a name for an account": {"schema": 1, "counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}, "invite": ["Anna"]},
+        "a name for an account": {
+          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+          "invite": ["Anna"]
+        },
         "8 invited": {
-          "schema": 1,
-          "counts": "gained",
-          "items": {"ENCHANTED_TITANIUM": 512},
+          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
           "invite": [
             "00000000-0000-4000-8000-00000000000b",
             "00000000-0000-4000-8000-00000000000b",
@@ -350,28 +369,25 @@
             "00000000-0000-4000-8000-00000000000b"
           ]
         },
-        "nobody is said": {"schema": 1, "counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}}
+        "nobody is said": {"wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}}}
       }
     },
     "report": {
       "good": {
         "plain": {
-          "schema": 1,
           "at": 1798700000000,
           "totals": {"ENCHANTED_TITANIUM": 140},
           "chests": {
             "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
           }
         },
-        "gained": {"schema": 1, "at": 0, "totals": {"ENCHANTED_TITANIUM": 140}, "chests": {}},
+        "gained": {"at": 0, "totals": {"ENCHANTED_TITANIUM": 140}, "chests": {}},
         "an empty chest": {
-          "schema": 1,
           "at": 1798700000000,
           "totals": {"ENCHANTED_TITANIUM": 140},
           "chests": {"cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {}}}
         },
         "nothing yet": {
-          "schema": 1,
           "at": 1798700000000,
           "totals": {},
           "chests": {
@@ -380,16 +396,7 @@
         }
       },
       "bad": {
-        "other version": {
-          "schema": 2,
-          "at": 1798700000000,
-          "totals": {"ENCHANTED_TITANIUM": 140},
-          "chests": {
-            "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
-          }
-        },
         "less than nothing": {
-          "schema": 1,
           "at": 1798700000000,
           "totals": {"ENCHANTED_TITANIUM": -1},
           "chests": {
@@ -397,7 +404,6 @@
           }
         },
         "total as text": {
-          "schema": 1,
           "at": 1798700000000,
           "totals": {"ENCHANTED_TITANIUM": "140"},
           "chests": {
@@ -405,33 +411,28 @@
           }
         },
         "no totals": {
-          "schema": 1,
           "at": 1798700000000,
           "chests": {
             "cccccccccccccccccccccccccccccccc": {"read": 1798600000000, "items": {"ENCHANTED_TITANIUM": 64}}
           }
         },
-        "no chests": {"schema": 1, "at": 1798700000000, "totals": {"ENCHANTED_TITANIUM": 140}},
+        "no chests": {"at": 1798700000000, "totals": {"ENCHANTED_TITANIUM": 140}},
         "a chest by its place": {
-          "schema": 1,
           "at": 1798700000000,
           "totals": {"ENCHANTED_TITANIUM": 140},
           "chests": {"12_100_-7": {"read": 1, "items": {}}}
         },
         "a chest without a time": {
-          "schema": 1,
           "at": 1798700000000,
           "totals": {"ENCHANTED_TITANIUM": 140},
           "chests": {"cccccccccccccccccccccccccccccccc": {"items": {}}}
         },
         "a chest with a text": {
-          "schema": 1,
           "at": 1798700000000,
           "totals": {"ENCHANTED_TITANIUM": 140},
           "chests": {"cccccccccccccccccccccccccccccccc": {"read": 1, "items": {"hello you": 1}}}
         },
         "33 items": {
-          "schema": 1,
           "at": 1798700000000,
           "totals": {
             "ITEM_0": 1,
@@ -473,7 +474,6 @@
           }
         },
         "before 1970": {
-          "schema": 1,
           "at": -1,
           "totals": {"ENCHANTED_TITANIUM": 140},
           "chests": {
@@ -482,195 +482,397 @@
         }
       }
     },
-    "shared": {
+    "goal": {
       "good": {
         "plain": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {
+                "state": "joined",
+                "report": {
+                  "at": 1798700000000,
+                  "totals": {"ENCHANTED_TITANIUM": 140},
+                  "chests": {
+                    "cccccccccccccccccccccccccccccccc": {
+                      "read": 1798600000000,
+                      "items": {"ENCHANTED_TITANIUM": 64}
+                    }
+                  }
+                }
+              },
+              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+            }
+          }
         },
         "invited": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "invited",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {},
-          "mine": {},
-          "members": []
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "invited",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {}
+          }
         }
       },
       "bad": {
         "no id": {
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+          "v": 1,
+          "topic": "goal/",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {
+                "state": "joined",
+                "report": {
+                  "at": 1798700000000,
+                  "totals": {"ENCHANTED_TITANIUM": 140},
+                  "chests": {
+                    "cccccccccccccccccccccccccccccccc": {
+                      "read": 1798600000000,
+                      "items": {"ENCHANTED_TITANIUM": 64}
+                    }
+                  }
+                }
+              },
+              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+            }
+          }
         },
         "a text for an id": {
-          "id": "Titanium",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+          "v": 1,
+          "topic": "goal/BUY AT MY SHOP",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {
+                "state": "joined",
+                "report": {
+                  "at": 1798700000000,
+                  "totals": {"ENCHANTED_TITANIUM": 140},
+                  "chests": {
+                    "cccccccccccccccccccccccccccccccc": {
+                      "read": 1798600000000,
+                      "items": {"ENCHANTED_TITANIUM": 64}
+                    }
+                  }
+                }
+              },
+              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+            }
+          }
         },
         "maker by name": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "Anna",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "Anna",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {
+                "state": "joined",
+                "report": {
+                  "at": 1798700000000,
+                  "totals": {"ENCHANTED_TITANIUM": 140},
+                  "chests": {
+                    "cccccccccccccccccccccccccccccccc": {
+                      "read": 1798600000000,
+                      "items": {"ENCHANTED_TITANIUM": 64}
+                    }
+                  }
+                }
+              },
+              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+            }
+          }
         },
         "unknown state": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "owner",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "king",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {
+                "state": "joined",
+                "report": {
+                  "at": 1798700000000,
+                  "totals": {"ENCHANTED_TITANIUM": 140},
+                  "chests": {
+                    "cccccccccccccccccccccccccccccccc": {
+                      "read": 1798600000000,
+                      "items": {"ENCHANTED_TITANIUM": 64}
+                    }
+                  }
+                }
+              },
+              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+            }
+          }
         },
         "counts nothing": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "stolen",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "all", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {
+                "state": "joined",
+                "report": {
+                  "at": 1798700000000,
+                  "totals": {"ENCHANTED_TITANIUM": 140},
+                  "chests": {
+                    "cccccccccccccccccccccccccccccccc": {
+                      "read": 1798600000000,
+                      "items": {"ENCHANTED_TITANIUM": 64}
+                    }
+                  }
+                }
+              },
+              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+            }
+          }
         },
         "with a text": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"Come to my island": 1},
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "gained", "items": {"buy at my shop": 1}},
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {
+                "state": "joined",
+                "report": {
+                  "at": 1798700000000,
+                  "totals": {"ENCHANTED_TITANIUM": 140},
+                  "chests": {
+                    "cccccccccccccccccccccccccccccccc": {
+                      "read": 1798600000000,
+                      "items": {"ENCHANTED_TITANIUM": 64}
+                    }
+                  }
+                }
+              },
+              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+            }
+          }
         },
         "33 items": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {
-            "ITEM_0": 1,
-            "ITEM_1": 1,
-            "ITEM_2": 1,
-            "ITEM_3": 1,
-            "ITEM_4": 1,
-            "ITEM_5": 1,
-            "ITEM_6": 1,
-            "ITEM_7": 1,
-            "ITEM_8": 1,
-            "ITEM_9": 1,
-            "ITEM_10": 1,
-            "ITEM_11": 1,
-            "ITEM_12": 1,
-            "ITEM_13": 1,
-            "ITEM_14": 1,
-            "ITEM_15": 1,
-            "ITEM_16": 1,
-            "ITEM_17": 1,
-            "ITEM_18": 1,
-            "ITEM_19": 1,
-            "ITEM_20": 1,
-            "ITEM_21": 1,
-            "ITEM_22": 1,
-            "ITEM_23": 1,
-            "ITEM_24": 1,
-            "ITEM_25": 1,
-            "ITEM_26": 1,
-            "ITEM_27": 1,
-            "ITEM_28": 1,
-            "ITEM_29": 1,
-            "ITEM_30": 1,
-            "ITEM_31": 1,
-            "ITEM_32": 1
-          },
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {
+              "counts": "gained",
+              "items": {
+                "ITEM_0": 1,
+                "ITEM_1": 1,
+                "ITEM_2": 1,
+                "ITEM_3": 1,
+                "ITEM_4": 1,
+                "ITEM_5": 1,
+                "ITEM_6": 1,
+                "ITEM_7": 1,
+                "ITEM_8": 1,
+                "ITEM_9": 1,
+                "ITEM_10": 1,
+                "ITEM_11": 1,
+                "ITEM_12": 1,
+                "ITEM_13": 1,
+                "ITEM_14": 1,
+                "ITEM_15": 1,
+                "ITEM_16": 1,
+                "ITEM_17": 1,
+                "ITEM_18": 1,
+                "ITEM_19": 1,
+                "ITEM_20": 1,
+                "ITEM_21": 1,
+                "ITEM_22": 1,
+                "ITEM_23": 1,
+                "ITEM_24": 1,
+                "ITEM_25": 1,
+                "ITEM_26": 1,
+                "ITEM_27": 1,
+                "ITEM_28": 1,
+                "ITEM_29": 1,
+                "ITEM_30": 1,
+                "ITEM_31": 1,
+                "ITEM_32": 1
+              }
+            },
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {
+                "state": "joined",
+                "report": {
+                  "at": 1798700000000,
+                  "totals": {"ENCHANTED_TITANIUM": 140},
+                  "chests": {
+                    "cccccccccccccccccccccccccccccccc": {
+                      "read": 1798600000000,
+                      "items": {"ENCHANTED_TITANIUM": 64}
+                    }
+                  }
+                }
+              },
+              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+            }
+          }
         },
-        "sum as text": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {"ENCHANTED_TITANIUM": "312"},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
-        },
-        "less than nothing": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": -1},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
-        },
-        "no sum": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        "no members": {
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}}
+          }
         },
         "9 members": {
-          "id": "00000000-0000-4000-8000-0000000000f1",
-          "maker": "00000000-0000-4000-8000-00000000000a",
-          "counts": "gained",
-          "started": 1798600000000,
-          "state": "joined",
-          "items": {"ENCHANTED_TITANIUM": 512},
-          "have": {"ENCHANTED_TITANIUM": 312},
-          "mine": {"ENCHANTED_TITANIUM": 140},
-          "members": [
-            "00000000-0000-4000-8000-00000000000a",
-            "00000000-0000-4000-8000-00000000000a",
-            "00000000-0000-4000-8000-00000000000a",
-            "00000000-0000-4000-8000-00000000000a",
-            "00000000-0000-4000-8000-00000000000a",
-            "00000000-0000-4000-8000-00000000000a",
-            "00000000-0000-4000-8000-00000000000a",
-            "00000000-0000-4000-8000-00000000000a",
-            "00000000-0000-4000-8000-00000000000a"
-          ]
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {
+              "00000000-0000-4000-8000-000000000000": {"state": "joined"},
+              "00000000-0000-4000-8000-000000000001": {"state": "joined"},
+              "00000000-0000-4000-8000-000000000002": {"state": "joined"},
+              "00000000-0000-4000-8000-000000000003": {"state": "joined"},
+              "00000000-0000-4000-8000-000000000004": {"state": "joined"},
+              "00000000-0000-4000-8000-000000000005": {"state": "joined"},
+              "00000000-0000-4000-8000-000000000006": {"state": "joined"},
+              "00000000-0000-4000-8000-000000000007": {"state": "joined"},
+              "00000000-0000-4000-8000-000000000008": {"state": "joined"}
+            }
+          }
+        },
+        "a member by name": {
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {"Anna": {"state": "joined"}}
+          }
+        },
+        "a report with a text": {
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798600000000,
+            "state": "joined",
+            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {
+                "state": "joined",
+                "report": {
+                  "at": 1798700000000,
+                  "totals": {"buy at my shop": 1},
+                  "chests": {
+                    "cccccccccccccccccccccccccccccccc": {
+                      "read": 1798600000000,
+                      "items": {"ENCHANTED_TITANIUM": 64}
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
+      }
+    },
+    "goals": {
+      "good": {
+        "plain": {
+          "v": 1,
+          "topic": "me",
+          "kind": "goals",
+          "at": 1798700000000,
+          "data": {"ids": ["00000000-0000-4000-8000-0000000000f1"]}
+        },
+        "none": {"v": 1, "topic": "me", "kind": "goals", "at": 1798700000000, "data": {"ids": []}}
+      },
+      "bad": {
+        "a text": {
+          "v": 1,
+          "topic": "me",
+          "kind": "goals",
+          "at": 1798700000000,
+          "data": {"ids": ["BUY AT MY SHOP"]}
+        },
+        "no list": {"v": 1, "topic": "me", "kind": "goals", "at": 1798700000000, "data": {}}
+      }
+    },
+    "answer": {
+      "good": {
+        "done": {"v": 1, "topic": "me", "kind": "done", "at": 1798700000000, "data": {"id": "1"}},
+        "refused": {
+          "v": 1,
+          "topic": "me",
+          "kind": "refused",
+          "at": 1798700000000,
+          "data": {"id": "1", "why": "no such goal"}
+        }
+      },
+      "bad": {
+        "to what": {"v": 1, "topic": "me", "kind": "done", "at": 1798700000000, "data": {}},
+        "nothing": {"v": 1, "topic": "me", "kind": "done"}
       }
     }
   },
@@ -688,7 +890,12 @@
       "secret 99": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/99", "value": 1},
       "secret 03": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/03", "value": 1},
       "no number": {"scope": "dungeon", "kind": "secret", "key": "Deathmite", "value": 1},
-      "a text behind it": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3 https://example.com", "value": 1},
+      "a text behind it": {
+        "scope": "dungeon",
+        "kind": "secret",
+        "key": "Deathmite/3 https://example.com",
+        "value": 1
+      },
       "taken twice": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 2},
       "not taken": {"scope": "dungeon", "kind": "secret", "key": "Deathmite/3", "value": 0},
       "found too many": {"scope": "dungeon", "kind": "found", "key": "Deathmite", "value": 99},

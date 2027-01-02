@@ -1,0 +1,326 @@
+package api
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/0mega24/geode/server/internal/bus"
+	"github.com/0mega24/geode/server/internal/login"
+	"github.com/0mega24/geode/server/internal/party"
+	"github.com/0mega24/geode/server/internal/shared"
+)
+
+const (
+	mostLine = 128 << 10 // bytes of one message; a report of a goal is the largest
+	slowest  = 10 * time.Second
+	heavy    = 10 // a message that costs the server or the others as much as so many facts
+	aGoal    = "goal/"
+)
+
+// The tests have less time.
+var (
+	keepalive = 20 * time.Second
+	silence   = 50 * time.Second // the game is gone then
+)
+
+// The topics that are no goal.
+const (
+	topicHere  = "here"
+	topicParty = "party"
+	topicMe    = "me"
+)
+
+var (
+	errDead     = errors.New("the game does not answer")
+	errNonsense = errors.New("this is no message")
+)
+
+// line is one WebSocket of one player, from its first byte to its last.
+type line struct {
+	p     *Players
+	conn  *websocket.Conn
+	on    *bus.Line
+	id    string
+	token string
+	heard atomic.Int64 // when, in milliseconds since 1970
+	party party.Hearing
+	goals map[string]map[string][sha256.Size]byte // what the game knows of each goal: the reports by account
+}
+
+func (p *Players) line(w http.ResponseWriter, r *http.Request, id string) {
+	ctx, on, err := p.Bus.Open(r.Context(), id)
+	if err != nil {
+		w.Header().Set("Retry-After", "60")
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
+	defer p.Bus.Close(id, on)
+	l := &line{
+		p: p, on: on, id: id, token: bearer(r), party: party.Hearing{ID: id},
+		goals: map[string]map[string][sha256.Size]byte{},
+	}
+	alive := func() { l.heard.Store(time.Now().UnixMilli()) }
+	alive()
+	l.conn, err = websocket.Accept(w, r, &websocket.AcceptOptions{
+		OnPongReceived: func(context.Context, []byte) { alive() },
+	})
+	if err != nil {
+		return // it has told the caller
+	}
+	defer func() { _ = l.conn.CloseNow() }()
+	l.conn.SetReadLimit(mostLine)
+	ctx, stop := context.WithCancelCause(ctx)
+	defer stop(nil)
+	defer context.AfterFunc(p.Closing, func() { stop(p.Closing.Err()) })() //nolint:contextcheck // the end of the server ends each line
+	go func() { stop(l.hear(ctx)) }()
+	err = l.tell(ctx)
+	slog.Debug("a line ended", "err", err)
+}
+
+// hear reads until the line ends. Only who sends no message at all loses the line for it.
+func (l *line) hear(ctx context.Context) error {
+	for {
+		_, text, err := l.conn.Read(ctx)
+		if err != nil {
+			return err
+		}
+		l.heard.Store(time.Now().UnixMilli())
+		var e bus.Event
+		if json.Unmarshal(text, &e) != nil || e.V != bus.Version {
+			_ = l.conn.Close(websocket.StatusPolicyViolation, errNonsense.Error())
+			return errNonsense
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(l.p.Bus.Spend(l.id, cost(e))):
+		}
+		l.answer(e, l.take(ctx, e))
+	}
+}
+
+func cost(e bus.Event) int {
+	if e.Topic != topicParty || e.Kind != "fact" {
+		return heavy
+	}
+	var s party.Seen
+	_ = json.Unmarshal(e.Data, &s) // what is wrong with it is said later
+	return max(1, len(s.Facts))
+}
+
+// answer tells the game only what it has to know: that one with an id is done, or what will never be.
+func (l *line) answer(e bus.Event, err error) {
+	said := struct {
+		ID  string `json:"id"`
+		Why string `json:"why,omitempty"`
+	}{ID: e.ID}
+	kind := "done"
+	switch {
+	case err == nil && e.ID == "":
+		return
+	case err == nil:
+	case shared.Refused(err) || errors.Is(err, errBadData) || refused(err):
+		kind, said.Why = "refused", err.Error()
+	default:
+		slog.Error("a message failed", "topic", topicOf(e), "kind", e.Kind, "err", err)
+		kind = "later"
+	}
+	l.p.Bus.Tell(l.id, event(topicMe, kind, "", said))
+}
+
+func topicOf(e bus.Event) string { topic, _, _ := strings.Cut(e.Topic, "/"); return topic }
+
+var errBadData = errors.New("bad data")
+
+// take does what a message says. One that this version does not know is left out, as the game may be newer.
+func (l *line) take(ctx context.Context, e bus.Event) error {
+	switch topic := topicOf(e); {
+	case topic == topicHere && e.Kind == "party":
+		return with(e, func(h party.Here) error { return bad(l.p.Party.Enter(l.id, h)) })
+	case topic == topicParty && e.Kind == "fact":
+		return with(e, func(s party.Seen) error { return bad(l.p.Party.See(l.id, s)) })
+	case topic == topicParty && e.Kind == "ping":
+		return with(e, l.ping)
+	case topic+"/" == aGoal:
+		return l.goal(ctx, strings.TrimPrefix(e.Topic, aGoal), e)
+	}
+	return nil
+}
+
+func with[T any](e bus.Event, do func(T) error) error {
+	var data T
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		return bad(err)
+	}
+	return do(data)
+}
+
+func bad(err error) error {
+	if err == nil {
+		return nil
+	}
+	return errors.Join(errBadData, err)
+}
+
+func (l *line) ping(at party.Ping) error {
+	if err := at.Check(); err != nil {
+		return bad(err)
+	}
+	var others []string
+	at.Server, others = l.p.Party.Hearers(l.id)
+	e := event(topicParty, "ping", l.id, at)
+	for _, other := range others {
+		l.p.Bus.Tell(other, e)
+	}
+	return nil
+}
+
+func (l *line) goal(ctx context.Context, id string, e bus.Event) error {
+	ctx, stop := context.WithTimeout(ctx, slowest)
+	defer stop()
+	var concerns []string
+	var err error
+	goals := l.p.Shared
+	switch e.Kind {
+	case "set":
+		err = with(e, func(g shared.Goal) (err error) { concerns, err = goals.Put(ctx, id, l.id, g); return err })
+	case "join":
+		concerns, err = goals.Join(ctx, id, l.id)
+	case "leave":
+		err = with(e, func(how struct{ Forget bool }) (err error) {
+			concerns, err = goals.Leave(ctx, id, l.id, how.Forget)
+			return err
+		})
+	case "end":
+		concerns, err = goals.End(ctx, id, l.id)
+	case "report":
+		concerns, err = goals.Report(ctx, id, l.id, e.Data)
+	}
+	if err != nil {
+		return err
+	}
+	for _, account := range concerns {
+		l.p.Bus.Changed(account, aGoal+id)
+	}
+	return nil
+}
+
+// tell is the only one that writes. All that stays true is told first, and then what is new, until the line ends.
+func (l *line) tell(ctx context.Context) error {
+	ids, err := l.p.Shared.Mine(ctx, l.id)
+	if err != nil {
+		return err
+	}
+	// A goal that is not in the list has ended while the game was away.
+	if err := l.send(ctx, event(topicMe, "goals", "", map[string][]string{"ids": ids})); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		l.p.Bus.Changed(l.id, aGoal+id)
+	}
+	tick := time.NewTicker(keepalive)
+	defer tick.Stop()
+	for {
+		if err := l.news(ctx); err != nil {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return context.Cause(ctx)
+		case <-l.on.Wake:
+		case <-tick.C:
+			// A token can be taken back while its player has a line. A lost database takes nobody's line.
+			if _, err := l.p.Login.Account(ctx, l.token); errors.Is(err, login.ErrNo) {
+				return errors.Join(err, l.send(ctx, event(topicMe, "ended", "", nil)))
+			}
+			if time.Since(time.UnixMilli(l.heard.Load())) > silence {
+				return errDead
+			}
+			go func() {
+				ctx, done := context.WithTimeout(ctx, keepalive)
+				defer done()
+				_ = l.conn.Ping(ctx) // heard knows whether it came back
+			}()
+		}
+	}
+}
+
+func (l *line) news(ctx context.Context) error {
+	for _, told := range l.p.Party.News(&l.party) {
+		if err := l.send(ctx, event(topicParty, "fact", told.From, told)); err != nil {
+			return err
+		}
+	}
+	changed, moments := l.p.Bus.Take(l.on)
+	for _, e := range moments {
+		if err := l.send(ctx, e); err != nil {
+			return err
+		}
+	}
+	for _, topic := range changed {
+		e, err := l.goalNow(ctx, topic)
+		if err != nil {
+			// The next look at the token comes in 20 seconds, and by then the database may be back.
+			slog.Error("a goal is not told", "err", err)
+			time.AfterFunc(keepalive, func() { l.p.Bus.Changed(l.id, topic) })
+			continue
+		}
+		if err := l.send(ctx, e); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// goalNow is a goal as this player may see it, with the reports that the game does not have yet. Its own it gets only the
+// first time: the game may have started anew, or be on another PC.
+func (l *line) goalNow(ctx context.Context, topic string) (bus.Event, error) {
+	ctx, stop := context.WithTimeout(ctx, slowest)
+	defer stop()
+	v, err := l.p.Shared.See(ctx, strings.TrimPrefix(topic, aGoal), l.id)
+	if errors.Is(err, shared.ErrNo) {
+		delete(l.goals, topic)
+		return event(topic, "end", "", nil), nil
+	}
+	if err != nil {
+		return bus.Event{}, err
+	}
+	before, now := l.goals[topic], map[string][sha256.Size]byte{}
+	for account, m := range v.Members {
+		now[account] = sha256.Sum256(m.Report)
+		old, known := before[account]
+		if known && (account == l.id || old == now[account]) {
+			m.Report = nil
+			v.Members[account] = m
+		}
+	}
+	l.goals[topic] = now
+	return event(topic, "goal", "", v), nil
+}
+
+func (l *line) send(ctx context.Context, e bus.Event) error {
+	text, err := json.Marshal(e)
+	if err != nil {
+		return err
+	}
+	ctx, stop := context.WithTimeout(ctx, slowest)
+	defer stop()
+	return l.conn.Write(ctx, websocket.MessageText, text)
+}
+
+func event(topic, kind, from string, data any) bus.Event {
+	text, err := json.Marshal(data)
+	if err != nil {
+		slog.Error("no message", "topic", topic, "kind", kind, "err", err)
+	}
+	return bus.Event{V: bus.Version, Topic: topic, Kind: kind, From: from, At: time.Now().UnixMilli(), Data: text}
+}

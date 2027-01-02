@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/0mega24/geode/server/internal/q"
 )
 
 // gauges writes the text format of Prometheus. Numbers that only go up here come from the database, so a restart
@@ -30,10 +32,11 @@ func (g *gauges) add(name, help string, value float64, labels ...string) {
 	fmt.Fprintf(g, "%s{%s} %g\n", name, strings.Join(pairs, ","), value)
 }
 
-func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
+func (h *Home) metrics(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	db := q.New(h.Pool)
 	var g gauges
-	on, err := a.DB.IsOn(ctx)
+	on, err := db.IsOn(ctx)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -43,7 +46,7 @@ func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
 		playing = 1
 	}
 	g.add("geode_session_on", "1 while the game runs with the link", playing)
-	states, err := a.DB.LastState(ctx)
+	states, err := db.LastState(ctx)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -54,7 +57,7 @@ func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
 	for _, s := range states {
 		g.add("geode_bits", "Bits", s.Bits, "profile", s.Profile)
 	}
-	rates, err := a.DB.LiveRates(ctx)
+	rates, err := db.LiveRates(ctx)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -63,7 +66,7 @@ func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
 		g.add("geode_rate_per_hour", "What came in the last 15 minutes, for an hour", x.PerHour,
 			"profile", x.Profile, "what", x.What, "name", x.Name, "area", x.Area)
 	}
-	progress, err := a.DB.LastProgress(ctx)
+	progress, err := db.LastProgress(ctx)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -80,7 +83,7 @@ func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
 		g.add("geode_progress", "XP and other numbers of the profile at the last pull", p.Value,
 			"profile", p.Profile, "group", group, "name", name)
 	}
-	if l := a.Prices.List(); l != nil {
+	if l := h.Prices.List(); l != nil {
 		g.add("geode_prices_age_seconds", "Age of the prices", time.Since(l.At).Seconds())
 	}
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")

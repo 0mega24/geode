@@ -134,10 +134,6 @@ WHERE p.hour < date_trunc('day', now() - interval '14 days') AND EXISTS (
 -- name: Prices :many
 SELECT item, buy, sell, bin, npc, gone_at FROM prices ORDER BY item;
 
--- name: PriceHistory :many
-SELECT hour, buy, sell, bin FROM price_hours
-WHERE item = @item AND hour > now() - make_interval(days => @days::integer) ORDER BY hour;
-
 -- name: SetProfile :exec
 INSERT INTO profile_latest (profile, taken_at, member, museum) VALUES (@profile, @taken_at, @member, @museum)
 ON CONFLICT (profile) DO UPDATE SET taken_at = excluded.taken_at, member = excluded.member,
@@ -180,27 +176,38 @@ SELECT account::text FROM tokens WHERE hash = @hash AND until > now();
 -- name: EndToken :exec
 DELETE FROM tokens WHERE account = @account::text::uuid;
 
+-- name: AddLoginKey :exec
+INSERT INTO login_key (key) VALUES (@key) ON CONFLICT DO NOTHING;
+
+-- name: LoginKey :one
+SELECT key FROM login_key;
+
+-- name: UseWord :execrows
+INSERT INTO login_words (word, until) VALUES (@word, @until) ON CONFLICT DO NOTHING;
+
+-- name: DropOldWords :exec
+DELETE FROM login_words WHERE until < now();
+
 -- name: SharedGoals :many
-SELECT g.id::text AS id, g.maker::text AS maker, g.owned, g.items, g.started_at
-FROM shared_goals g JOIN shared_goal_members m ON m.goal = g.id
-WHERE m.account = @account::text::uuid ORDER BY g.started_at, g.id;
+SELECT goal::text FROM shared_goal_members WHERE account = @account::text::uuid ORDER BY goal;
+
+-- name: SharedGoal :one
+SELECT id::text AS id, maker::text AS maker, wanted, started_at FROM shared_goals WHERE id = @id::text::uuid;
 
 -- name: LockSharedGoal :one
-SELECT id::text AS id, maker::text AS maker, owned, items, started_at FROM shared_goals
-WHERE id = @id::text::uuid FOR UPDATE;
+SELECT maker::text FROM shared_goals WHERE id = @id::text::uuid FOR UPDATE;
 
 -- name: SharedGoalMembers :many
-SELECT goal::text AS goal, account::text AS account, state, report FROM shared_goal_members
-WHERE goal = ANY (@goals::text[]::uuid[]) ORDER BY goal, account;
+SELECT account::text AS account, state, report FROM shared_goal_members
+WHERE goal = @goal::text::uuid ORDER BY account;
 
 -- name: CountJoinedGoals :one
 SELECT count(*) FROM shared_goal_members WHERE account = @account::text::uuid AND state = 'joined';
 
 -- name: SetSharedGoal :execrows
--- Only its maker changes a goal, and what it counts stays, as the totals mean something else otherwise.
-INSERT INTO shared_goals (id, maker, owned, items) VALUES (@id::text::uuid, @maker::text::uuid, @owned, @items)
-ON CONFLICT (id) DO UPDATE SET items = excluded.items
-WHERE shared_goals.maker = excluded.maker AND shared_goals.owned = excluded.owned;
+-- Only its maker changes a goal.
+INSERT INTO shared_goals (id, maker, wanted) VALUES (@id::text::uuid, @maker::text::uuid, @wanted)
+ON CONFLICT (id) DO UPDATE SET wanted = excluded.wanted WHERE shared_goals.maker = excluded.maker;
 
 -- name: AddSharedGoalMember :exec
 INSERT INTO shared_goal_members (goal, account, state) VALUES (@goal::text::uuid, @account::text::uuid, @state)

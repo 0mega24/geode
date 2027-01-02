@@ -11,7 +11,7 @@ buildGoModule (finalAttrs: {
   pname = "geode-server";
   version = "0-unstable";
   src = lib.cleanSource ./..;
-  vendorHash = "sha256-qDPcP9c/iuRsXDMKUQ+DTaTXSy0lNoiTfQielS1zONc=";
+  vendorHash = "sha256-EwinXnq/oghj8hAcS5bDioDIOTHK1to7ap1EhptC0iU=";
   subPackages = [ "cmd/geode-server" ];
 
   pnpmRoot = "web";

@@ -14,8 +14,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.entity.state.ArmorStandRenderState
+import net.minecraft.client.renderer.entity.state.EntityRenderState
 import net.minecraft.util.ARGB
 import net.minecraft.world.item.Items
+import net.minecraft.world.phys.Vec3
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.math.abs
@@ -213,24 +216,28 @@ class PetLevelMenuTest : FabricClientGameTest {
 
     /** Your pet has its level behind a wall too, and the first one is not yours when it stays behind. */
     private fun follow(world: TestSingleplayerContext) {
-        fun shows(why: String, vararg wanted: String) =
-            waitFor(context, { "$why: the lines over the pets are ${tags()}" }) { tags() == wanted.toList() }
+        fun shows(
+            why: String,
+            isNew: (EntityRenderState) -> Boolean,
+        ) = waitFor(context, { "$why: the lines over the pets are ${tags()}" }) {
+            WorldTexts.names.any(isNew) && tags() == listOf("[Lv147] Bal", "[Lv100] Bal")
+        }
         context.command("menu petLevel ${PetInfo.TRUE}")
-        shows("in sight", "[Lv147] Bal", "[Lv100] Bal")
+        shows("in sight") { it is ArmorStandRenderState }
         WorldTexts.isCulled = true
-        shows("behind a wall", "[Lv147] Bal", "[Lv100] Bal")
+        shows("behind a wall") { it !is ArmorStandRenderState }
         WorldTexts.isCulled = false
         world.server.runCommand(
             "execute at @p rotated as @p as @e[type=armor_stand,sort=nearest,limit=1] run tp @s ^ ^1 ^30",
         )
-        shows("the first stays behind", "[Lv147] Bal", "[Lv100] Bal")
+        shows("the first stays behind") { distance(it) > FAR }
     }
 
+    private fun distance(state: EntityRenderState) =
+        checkNotNull(Minecraft.getInstance().player).position().distanceTo(Vec3(state.x, state.y, state.z))
+
     /** What stands over each pet, the nearest first. */
-    private fun tags(): List<String?> {
-        val here = checkNotNull(Minecraft.getInstance().player).position()
-        return WorldTexts.names.sortedBy { here.distanceToSqr(it.x, it.y, it.z) }.map { it.nameTag?.string }
-    }
+    private fun tags() = WorldTexts.names.sortedBy(::distance).map { it.nameTag?.string }
 
     private fun texts(picture: String): List<String> {
         context.settle()
@@ -258,6 +265,7 @@ class PetLevelMenuTest : FabricClientGameTest {
         const val BAL = 10
         const val SCALE = 3
         const val STRENGTH = 40
+        const val FAR = 20
 
         /** The names stand at the left of the button, so their middles are not the same. */
         const val WIDEST = 20

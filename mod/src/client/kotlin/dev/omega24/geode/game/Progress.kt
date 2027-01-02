@@ -30,6 +30,7 @@ object Progress {
     private val MILESTONE_UP by HypixelValues.pattern("counts.milestone_up")
     private val BESTIARY_MENU by HypixelValues.pattern("counts.bestiary_menu")
     private val ENTRY by HypixelValues.pattern("counts.bestiary_entry")
+    private val FIRST by HypixelValues.pattern("counts.bestiary_first")
     private val KILLS by HypixelValues.pattern("counts.bestiary_kills")
     private val BESTIARY_TAB by HypixelValues.pattern("counts.bestiary_tab")
     private val BESTIARY_UP by HypixelValues.pattern("counts.bestiary_up")
@@ -91,9 +92,17 @@ object Progress {
         ?.let { TROPHY + it }
 
     fun shown(tab: TabList): List<Pair<String, Long>> {
-        val own = tab.section("Profile")?.lines.orEmpty().firstNotNullOfOrNull { LEVEL_TAB.find(it.plain) }
+        val own = tab
+            .section("Profile")
+            ?.lines
+            .orEmpty()
+            .firstNotNullOfOrNull { LEVEL_TAB.find(it.plain) }
         val garden = GARDEN_TAB.find(tab.info(GARDEN))?.let { roman(it.groupValues[1]) }
-        val families = tab.section("Bestiary")?.lines.orEmpty().mapNotNull { BESTIARY_TAB.find(it.plain) }
+        val families = tab
+            .section("Bestiary")
+            ?.lines
+            .orEmpty()
+            .mapNotNull { BESTIARY_TAB.find(it.plain) }
         return listOfNotNull(own?.let { LEVEL to it.groupValues[1].toLong() }, garden?.let { GARDEN to it.toLong() }) +
             families.map { it.groupValues[1] + BESTIARY to it.groupValues[2].toLong() }
     }
@@ -106,7 +115,7 @@ object Progress {
             MUSEUM.matches(title) -> museum(name, lines)
             ESSENCE_MENU.matches(title) -> essence(title, name, lines)
             FISH_MENU.matches(title) -> fish(name, lines)
-            BESTIARY_MENU.matches(title) && lines.any(KILLS::matches) -> family(name, families)
+            BESTIARY_MENU.matches(title) && lines.any(KILLS::matches) -> family(name, lines)
             else -> null
         }
     }
@@ -145,11 +154,12 @@ object Progress {
         return Shown(TROPHY + name, tiers.sumOf { number(it.groupValues[1]) ?: 0 }, null)
     }
 
-    /** One without a tier has no level behind its name, and some names end like a level. */
-    fun family(text: String, known: Set<String>): Shown? {
+    /** Before the first tier no level stands behind the name, and some names end like a level. */
+    private fun family(text: String, lore: List<String>): Shown? {
         val (name, tier) = ENTRY.find(text)?.destructured ?: return null
-        val level = if (text in known) 0 else roman(tier) ?: 0
-        return Shown((if (text in known) text else name) + BESTIARY, level.toLong(), level + 1L)
+        val isNew = lore.any(FIRST::containsMatchIn)
+        val level = if (isNew) 0 else roman(tier) ?: 0
+        return Shown((if (isNew) text else name) + BESTIARY, level.toLong(), level + 1L)
     }
 
     private fun number(text: String) = readNumber(text)?.toLong()

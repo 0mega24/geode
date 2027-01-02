@@ -50,9 +50,10 @@ class Catalog(
     /** The colours of each dye by its id, as `0xRRGGBB`: one, or all that it runs through. */
     val dyes: Map<String, List<Int>> = emptyMap(),
     val pets: PetLevels? = null,
-    /** The families of the bestiary by their names. */
-    val bestiary: Set<String> = emptySet(),
 ) {
+    /** The families by their names. */
+    var bestiary: Set<String> = emptySet()
+        private set
     private val made = HashMap<String, MutableList<Recipe>>()
     private val used = HashMap<String, MutableList<Recipe>>()
     private val shards = items.values
@@ -202,12 +203,11 @@ class Catalog(
                     items,
                     constants("parents", ::groups).orEmpty(),
                     recipes + stars.filterKeys(items::contains).flatMap { (id, costs) -> costs.recipes(id) },
-                    constants("museum", ::museum).orEmpty(),
+                    constants("museum", NameLists::museum).orEmpty(),
                     constants("gemstones", ::gems).orEmpty(),
                     constants("dyes", ::dyes).orEmpty(),
                     constants("pets", ::PetLevels),
-                    constants("bestiary", ::families).orEmpty(),
-                )
+                ).apply { bestiary = constants("bestiary", NameLists::bestiary).orEmpty() }
             }
 
         /** One thing in a form that we do not know must not cost all the others. */
@@ -246,25 +246,6 @@ class Catalog(
             fun colors(value: JsonElement) = (if (value.isJsonArray) value.asJsonArray.toList() else listOf(value))
                 .map { it.asString.removePrefix("#").toInt(16) }
             return each(json.getAsJsonObject("static"), ::colors) + each(json.getAsJsonObject("animated"), ::colors)
-        }
-
-        /** Each island has a list, and some have parts with a list of their own. */
-        private fun families(json: JsonObject): Set<String> = json
-            .entrySet()
-            .filter { it.value.isJsonObject }
-            .flatMapTo(LinkedHashSet()) { (_, value) ->
-                val part = value.asJsonObject
-                part.list("mobs").map { it.asJsonObject.text("name").plain } + families(part)
-            }
-
-        private fun museum(json: JsonObject): Set<String> {
-            val sets = json.getAsJsonObject("sets_to_items") ?: return emptySet()
-            val all = json
-                .getAsJsonObject("items")
-                .entrySet()
-                .flatMap { it.value.asJsonArray }
-                .map { it.asString }
-            return all.flatMapTo(HashSet()) { sets.getAsJsonArray(it)?.map(JsonElement::getAsString) ?: listOf(it) }
         }
 
         private fun JsonObject.text(key: String) = get(key)?.takeIf(JsonElement::isJsonPrimitive)?.asString.orEmpty()

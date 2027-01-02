@@ -248,7 +248,7 @@
     ]
   },
   "level_now": {
-    "match": "^Progress to Level ",
+    "match": "^Progress to Level [IVXLC\\d]+:",
     "yes": [
       "Progress to Level XV: 85.2%"
     ],
@@ -302,6 +302,17 @@
     ],
     "no": [
       "[Lv40] Endermite"
+    ]
+  },
+  "bestiary_first": {
+    "match": "^Progress to Tier [I1]:",
+    "yes": [
+      "Progress to Tier I: 26%",
+      "Progress to Tier 1: 26%"
+    ],
+    "no": [
+      "Progress to Tier II: 26%",
+      "Progress to Tier 14: 26%"
     ]
   },
   "bestiary_kills": {

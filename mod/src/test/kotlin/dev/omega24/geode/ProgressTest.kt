@@ -2,6 +2,7 @@ package dev.omega24.geode
 
 import com.google.gson.JsonParser
 import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.data.NameLists
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.GoalKind
 import dev.omega24.geode.game.Goals
@@ -62,11 +63,20 @@ class ProgressTest {
     ) { MenuCounts.read(it.menu, it.name, it.lore.toList()) }
 
     @TestFactory
-    fun `a family is not its tier`() = table(
-        "Cave Spider" gives Shown("Cave Spider Bestiary", 0, 1),
-        "Barbarian Duke X" gives Shown("Barbarian Duke X Bestiary", 0, 1),
-        "Barbarian Duke X XII" gives Shown("Barbarian Duke X Bestiary", 12, 13),
-    ) { Progress.family(it, setOf("Cave Spider", "Barbarian Duke X")) }
+    fun `a name that ends like a tier`() = table(
+        ("Cave Spider" to "I") gives Shown("Cave Spider Bestiary", 0, 1),
+        ("Barbarian Duke X" to "I") gives Shown("Barbarian Duke X Bestiary", 0, 1),
+        ("Barbarian Duke X XII" to "XIII") gives Shown("Barbarian Duke X Bestiary", 12, 13),
+    ) { (name, next) ->
+        Progress.read("Bestiary ➜ Crimson Isle", name, listOf("Kills: 5", "Progress to Tier $next: 5%"))
+    }
+
+    @Test
+    fun `the item data names the families, also those of a part`() {
+        val fish = """{"lake":{"mobs":[{"name":"§aYeti"}]}}"""
+        val data = """{"brackets":{"1":[1]},"end":{"mobs":[{"name":"§aZealot"}]},"fish":$fish}"""
+        assertEquals(setOf("Zealot", "Yeti"), NameLists.bestiary(JsonParser.parseString(data).asJsonObject))
+    }
 
     @TestFactory
     fun `a line in chat`() = table(
@@ -112,19 +122,15 @@ class ProgressTest {
     /** The list under the goals is where a player learns what there is. The bestiary comes with the item data. */
     @Test
     fun `each kind has an example, and that is a goal of it`() {
-        val shown = values("examples").map { Goals.read(it.substringAfter(", "))?.kind }.toSet()
-        assertEquals(GoalKind.entries.toSet() - GoalKind.BESTIARY, shown - null)
+        val examples by HypixelValues.rows("counts.examples", columns = 2) { (_, example) -> example }
+        val kinds = examples.filter { "Bestiary" !in it }.map { Goals.read(it)?.kind }.toSet()
+        assertEquals(GoalKind.entries.toSet() - GoalKind.BESTIARY, kinds)
     }
 
     @Test
     fun `each slayer and each skill has a picture`() {
-        val pictures = values("icons").map { it.substringBefore(", ") }
-        val missing = Slayers.all.map { it.name } + GoalKind.SKILL.names + GoalKind.DUNGEON.names + GoalKind.LEVEL.names
-        assertEquals(emptyList(), missing - pictures.toSet())
-    }
-
-    private fun values(key: String): List<String> {
-        val file = HypixelValues::class.java.getResourceAsStream("/values/counts.json")!!.bufferedReader()
-        return file.use(JsonParser::parseReader).asJsonObject.getAsJsonArray(key).map { it.asString }
+        val icons by HypixelValues.rows("counts.icons", columns = 2) { (name, _) -> name }
+        val names = Slayers.all.map { it.name } + GoalKind.SKILL.names + GoalKind.DUNGEON.names + GoalKind.LEVEL.names
+        assertEquals(emptyList(), names - icons.toSet())
     }
 }

@@ -53,9 +53,8 @@ internal fun picture(goal: Goal): ItemStack = when (goal.kind) {
     GoalKind.BESTIARY -> ItemStack(Items.ENDER_EYE)
     GoalKind.TROPHY_FISH -> named("${goal.item.substringAfter(' ')} BRONZE") ?: ItemStack(Items.TROPICAL_FISH)
     GoalKind.COLLECTION -> collected(goal.item)
-    GoalKind.ESSENCE, GoalKind.ITEM, GoalKind.NOTE -> named(goal.item)
-        ?: Goals.id(goal)?.takeIf { goal.kind == GoalKind.ITEM }?.let(SkyItems::stack)
-        ?: ItemStack(Items.PAPER)
+    GoalKind.ITEM -> Goals.id(goal)?.let(SkyItems::stack) ?: ItemStack(Items.PAPER)
+    GoalKind.ESSENCE, GoalKind.NOTE -> named(goal.item) ?: ItemStack(Items.PAPER)
 }
 
 private fun named(item: String) = SkyItems.catalog?.idOf(item)?.let(SkyItems::stack)

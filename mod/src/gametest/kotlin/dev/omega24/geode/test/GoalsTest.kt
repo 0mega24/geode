@@ -198,6 +198,8 @@ class GoalsTest : FabricClientGameTest {
 
     /** Levels that are no skill, the bestiary, essence and the museum: from a menu, a line and the tab list. */
     private fun others() {
+        val before = context.on { Goals.all }
+        context.on { Goals.change { emptyList() } }
         val goals = listOf("heart of the mountain 8", "zealot bestiary 10", "1k gold essence", "200 museum items")
         goals.forEach { context.command("goals add $it") }
         have("Zealot Bestiary", null)
@@ -213,7 +215,8 @@ class GoalsTest : FabricClientGameTest {
         val museum = item(Items.PLAYER_HEAD, "", "§9Museum", "§7Items Donated: §e18.9%", "§2§l§m      §f §e123§6/§e647")
         fake.menu("Your Museum", mapOf(4 to museum))
         have("Museum Items", 123)
-        val zealot = item(Items.ENDER_PEARL, "", "§aZealot VII", "§7Kills: §a1,234", "", "§7Progress to Tier VIII: §b9%")
+        val zealot =
+            item(Items.ENDER_PEARL, "", "§aZealot VII", "§7Kills: §a1,234", "", "§7Progress to Tier VIII: §b9%")
         fake.menu("Bestiary ➜ The End", mapOf(10 to zealot))
         have("Zealot Bestiary", 7)
         press(10)
@@ -226,6 +229,7 @@ class GoalsTest : FabricClientGameTest {
         click("Heart of the Mountain")
         picture("goals-others")
         context.setScreen { null }
+        context.on { Goals.change { before } }
     }
 
     /** What can be a goal stands on the page while you look for nothing, and a press writes the example. */
@@ -239,7 +243,7 @@ class GoalsTest : FabricClientGameTest {
         check(Fits.says(context, "What can be a goal", wanted = false)) { "the examples are still there" }
         picture("goals-example-pressed")
         click("Wolf Slayer 7")
-        check(context.on { Goals.all } == listOf(Goal("Wolf Slayer", 7, isReached = true))) { "added ${Goals.all}" }
+        check(context.on { "${Goals.all}" } == "[Wolf Slayer 7]") { "added ${Goals.all}" }
         context.setScreen { null }
         context.on { Goals.change { before } }
     }

@@ -96,6 +96,13 @@ dependencies {
         use("net.hypixel:mod-api:${hypixelApi.substringBefore('+')}")
     }
 
+    // The keys of shared goals (Apache-2.0), and what it needs of Google's messages (BSD-3). Gson is in the game.
+    for (library in listOf("com.google.crypto.tink:tink:1.24.0", "com.google.protobuf:protobuf-java:4.33.6")) {
+        "clientImplementation"(library) { isTransitive = false }
+        testImplementation(library) { isTransitive = false }
+        include(library)
+    }
+
     // The same files as in the pack. The mod also runs without them.
     for (mod in listOf("rei:26.3.825+fabric", "architectury-api:22.1.9+fabric", "cloth-config:26.3.172+fabric")) {
         "clientCompileOnly"("maven.modrinth:$mod")

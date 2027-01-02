@@ -3,7 +3,6 @@ package dev.omega24.geode.together
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
-import javax.crypto.SecretKey
 
 /** What the maker of a goal says, newer with a higher [at]. Only for the accounts in [who] anybody locks the keys. */
 data class Wanted(val counts: GoalCounting, val items: Map<String, Long>, val who: Set<String>, val at: Long)
@@ -42,8 +41,8 @@ class LockedGoals(
     private val log: (String) -> Unit = {},
     saved: JsonElement? = null,
 ) {
-    /** The [keys] of one goal, the newest last. The [unread] reports wait for a key or for the card of who signed them. */
-    private class Safe(var keys: List<SecretKey> = emptyList(), var round: Int = 0) {
+    /** All of one goal, without [keys] until somebody gave them. The [unread] reports wait for a key or for the card of who signed them. */
+    private class Safe(var keys: GoalKeys? = null, var round: Int = 0) {
         var wanted: Wanted? = null
         var said: Wanted? = null
         var ring: String? = null
@@ -57,15 +56,16 @@ class LockedGoals(
     init {
         saved?.asJsonObject?.asMap()?.forEach { (id, one) ->
             val (round, keys) = Messages.ring(one)
-            safes[id] = Safe(keys(keys), round.toInt()).apply {
+            safes[id] = Safe(GoalKeys.read(keys), round.toInt()).apply {
                 wanted = one.asJsonObject["wanted"]?.let(Messages::wanted)
             }
         }
     }
 
     @Synchronized
-    fun save(): JsonElement = safes.filterValues { it.keys.any() }.entries.fold(JsonObject()) { all, (id, safe) ->
-        val one = Messages.ring(safe.round, safe.keys.map { it.encoded.text() })
+    fun save(): JsonElement = safes.entries.fold(JsonObject()) { all, (id, safe) ->
+        val keys = safe.keys ?: return@fold all
+        val one = Messages.ring(safe.round, keys.text())
         safe.wanted?.let { one.add("wanted", Messages.json(it)) }
         all.apply { add(id, one) }
     }
@@ -86,7 +86,7 @@ class LockedGoals(
     }
 
     private fun lockedGoal(id: String, data: JsonObject): JsonObject {
-        val safe = safes.getOrPut(id) { Safe(listOf(PcKeys.goalKey())) }
+        val safe = safes.getOrPut(id) { Safe(GoalKeys()) }
         val before = listOfNotNull(safe.wanted, safe.said).maxByOrNull { it.at }
         val invite = data["invite"].asJsonArray.map { it.asString }
         val (counts, items) = Messages.countsAndItems(data["wanted"])
@@ -100,7 +100,7 @@ class LockedGoals(
     }
 
     private fun seal(id: String, body: String, what: String) =
-        JsonPrimitive(pc.seal(body, what, safes.getValue(id).keys.last()))
+        JsonPrimitive(pc.seal(body, what, requireNotNull(safes.getValue(id).keys) { "no keys for the goal" }))
 
     @Synchronized
     fun hear(told: LockedGoal) {
@@ -134,9 +134,9 @@ class LockedGoals(
     /** Somebody in the goal must have locked it, else the server could give me a key that it knows itself. */
     private fun openRing(safe: Safe, told: LockedGoal) {
         val opened = pc.openMine(requireNotNull(told.ring), ringOf(told.id, pc.pc))
-        val (round, texts) = Messages.ring(Messages.parse(opened.body))
+        val (round, text) = Messages.ring(Messages.parse(opened.body))
         require(round == told.round.toLong()) { "keys of another round" }
-        val keys = keys(texts)
+        val keys = GoalKeys.read(text)
         val wanted = newest(safe, told, keys)
         require(wanted.who.any { account -> safe.signed(account, opened) }) { "keys from a stranger" }
         safe.keys = keys
@@ -147,15 +147,15 @@ class LockedGoals(
 
     /** Who left gets no new keys, but must still hear that they left. */
     private fun renew(safe: Safe, told: LockedGoal) {
-        if (safe.keys.isEmpty()) return
+        val keys = safe.keys ?: return
         safe.wanted = try {
-            newest(safe, told, safe.keys)
+            newest(safe, told, keys)
         } catch (e: IllegalArgumentException) {
             safe.wanted ?: throw e
         }
     }
 
-    private fun newest(safe: Safe, told: LockedGoal, keys: List<SecretKey>): Wanted {
+    private fun newest(safe: Safe, told: LockedGoal, keys: GoalKeys): Wanted {
         val opened = PcKeys.open(told.wanted, wantedOf(told.id), keys)
         require(safe.signed(told.maker, opened)) { "a goal that its maker did not sign" }
         val wanted = Messages.wanted(Messages.parse(opened.body))
@@ -169,7 +169,8 @@ class LockedGoals(
     private fun readReport(safe: Safe, id: String, account: String): OwnedItems? {
         val text = safe.unread[account] ?: return null
         return orLog("A report of $account") {
-            val opened = PcKeys.open(text, reportOf(id, account), safe.keys)
+            val keys = requireNotNull(safe.keys) { "no keys yet" }
+            val opened = PcKeys.open(text, reportOf(id, account), keys)
             require(safe.signed(account, opened)) { "a report that its member did not sign" }
             Messages.report(Messages.parse(opened.body)).also { safe.unread -= account }
         }
@@ -178,12 +179,13 @@ class LockedGoals(
     /** The keys for who has none yet, or new ones for all when somebody left, and when the server went back to older ones. */
     private fun lockFor(safe: Safe, told: LockedGoal, wanted: Wanted): JsonObject? {
         if (told.state != GoalMembership.JOINED || safe.round < told.round) return null
+        val old = safe.keys ?: return null
         val cards = safe.cards.filterKeys { it in wanted.who && told.members[it]?.state != GoalMembership.LEFT }
         val isOver = told.round < safe.round || told.ringed.keys.any { it !in cards }
         val isNew = isOver || told.round == 0
-        val keys = if (isOver) (safe.keys + PcKeys.goalKey()).takeLast(MOST_KEYS) else safe.keys
+        val keys = if (isOver) old.next() else old
         val round = if (isNew) told.round + 1 else told.round
-        val body = Messages.ring(round, keys.map { it.encoded.text() })
+        val body = Messages.ring(round, keys.text())
         val rings = cards.values
             .flatten()
             .filter { isNew || it.pc !in told.ringed[it.account].orEmpty() }
@@ -213,15 +215,7 @@ class LockedGoals(
         null
     }
 
-    private fun keys(texts: List<String>): List<SecretKey> {
-        require(texts.any()) { "no keys" }
-        return texts.map { PcKeys.goalKey(it.bytes()) }
-    }
-
     private companion object {
-        /** The old ones open what was said before somebody left. */
-        const val MOST_KEYS = 16
-
         fun wantedOf(goal: String) = "wanted $goal"
 
         fun reportOf(goal: String, account: String) = "report $goal $account"

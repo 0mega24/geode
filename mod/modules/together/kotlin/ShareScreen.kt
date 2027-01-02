@@ -126,9 +126,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
         }
         val head = row(words + who.joinToString(transform = main::nameOf))
         val members = if (isMine) {
-            goal.members.keys
-                .minus(goals.me)
-                .map { putOut(goals, goal, it) }
+            (goal.members.keys - goals.me + goal.asked).map { putOut(goals, goal, it) }
         } else {
             emptyList()
         }
@@ -139,7 +137,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
         val isSure = out == goal.id to account
         val words = if (isSure) "§cReally put out" else "Put out"
         return headed(
-            row("§7${main.nameOf(account)}"),
+            row("§7${main.nameOf(account)}${if (account in goal.asked) "§8, asked" else ""}"),
             button(words, isChosen = isSure) {
                 if (isSure) goals.putOut(goal.id, account)
                 out = (goal.id to account).takeIf { !isSure }

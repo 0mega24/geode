@@ -1,13 +1,16 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/0mega24/geode/server/internal/q"
 	"maps"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -330,6 +333,59 @@ func TestCardWithTwoNames(t *testing.T) {
 	card := string(g.goals["goal/"+goalID(1)].PCs[g.id][0])
 	if strings.Contains(card, `"A"`) || strings.Contains(card, "more") || !strings.Contains(card, `"signs"`) {
 		t.Error(card)
+	}
+}
+
+// With a new chat key each day or two the card of a PC is another one and says the same.
+func TestNewSignatureIsNoNews(t *testing.T) {
+	p := players(t, 2)
+	maker, ben := p[0], p[1]
+	card := func(signs, signature string) {
+		ben.say(bus.Event{V: 1, ID: "pc", Topic: "me", Kind: "pc", Data: json.RawMessage(fmt.Sprintf(`{"pc":"b","signs":%q,"signature":%q}`, signs, signature))})
+		if got := <-ben.said; got.Kind != "done" {
+			t.Fatal(got.Kind)
+		}
+	}
+	maker.goal("done", 1, "set", wanting("w", 1))
+	card("s", "one")
+	ben.goal("done", 1, "take", nil)
+	maker.quiet(0)
+	before := maker.heard.Load()
+	card("s", "two")
+	if n := maker.quiet(before); n != 0 {
+		t.Errorf("the maker heard %d times that Ben plays", n)
+	}
+	card("another", "three")
+	if n := maker.quiet(before); n != 1 {
+		t.Errorf("another PC is told %d times", n)
+	}
+}
+
+// A second PC signs in while the first one deletes all.
+func TestSignInDuringADelete(t *testing.T) {
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	url, _ := startOn(t, pool, 1)
+	g := join(t, url, 0, nil)
+	s := &shared.Service{Pool: pool, Plays: func(string) bool { return true }}
+	status := make(chan int, 1)
+	_, err := s.Forget(t.Context(), g.id, func(ctx context.Context, tx pgx.Tx) error {
+		if err := q.New(tx).EndToken(ctx, g.id); err != nil {
+			return err
+		}
+		var word struct{ Word string }
+		_, text := g.ask("POST", "/v1/login", "")
+		if err := json.Unmarshal([]byte(text), &word); err != nil {
+			return err
+		}
+		go func() {
+			got, _ := g.ask("POST", "/v1/login/check", fmt.Sprintf(`{"name":"P0","id":%q,"word":%q,"again":true}`, g.id, word.Word))
+			status <- got
+		}()
+		time.Sleep(time.Second)
+		return nil
+	})
+	if got := <-status; err != nil || got != http.StatusGone {
+		t.Error("the other PC is in again:", got, err)
 	}
 }
 

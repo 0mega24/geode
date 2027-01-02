@@ -14,8 +14,8 @@ enum class GoalMembership { INVITED, JOINED, LEFT }
 data class GoalMember(val state: GoalMembership, val report: OwnedItems?)
 
 /**
- * A goal of several players, by SkyBlock ids. Who did not join sees no [members]. It has no name, as players send each
- * other no free text.
+ * A goal of several players, by SkyBlock ids. Who did not join sees no [members]. Its maker also sees who is [asked] and has
+ * not joined. It has no name, as players send each other no free text.
  */
 data class SharedGoal(
     val id: String,
@@ -25,6 +25,7 @@ data class SharedGoal(
     val state: GoalMembership,
     val items: Map<String, Long>,
     val members: Map<String, GoalMember>,
+    val asked: Set<String> = emptySet(),
 )
 
 /** A chest of an island as it was when I [read] it last, in milliseconds since 1970. */

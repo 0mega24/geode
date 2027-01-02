@@ -45,7 +45,12 @@ class LockedGoals(
     /** All of one goal, without [keys] until somebody gave them. The [unread] reports wait for a key or for the card of who signed them. */
     private class Safe(var keys: GoalKeys? = null, var round: Int = 0) {
         var maker: String? = null
-        var isIn = false
+
+        /** By what I said on this PC. Null as long as I said nothing: then a report of mine from another PC may say it. */
+        var isIn: Boolean? = null
+
+        /** It ended, or I am out. What is left shows when the server brings back an old state of it. */
+        var isGone = false
         var hadLeft = false
 
         /** The others have keys that do not go on from mine, or none for me. */
@@ -59,15 +64,18 @@ class LockedGoals(
         var cards = emptyMap<String, List<PcCard>>()
         val unread = HashMap<String, String>()
 
+        /** The last report of each member that my keys do not open. The same one is no reason for new keys again. */
+        val odd = HashMap<String, String>()
+
         /** What the server said last, without cards. */
         var last: LockedGoal? = null
     }
 
     private val me = goals.me
-    private val safes = HashMap<String, Safe>()
+    private val safes = LinkedHashMap<String, Safe>()
 
     /** Who asks me for which goal. They hear of me only when they are in my [party]. */
-    private val asked = HashMap<String, String>()
+    private val asked = LinkedHashMap<String, String>()
 
     /** Who is in my party, by what my own game says. */
     @Volatile
@@ -79,7 +87,8 @@ class LockedGoals(
             safes[id] = Safe(GoalKeys.read(keys), round.toInt()).apply {
                 wanted = one.asJsonObject["wanted"]?.let(Messages::wanted)
                 maker = one.text("maker", ACCOUNT)
-                isIn = one.field("in").asBoolean
+                isIn = one.asJsonObject["in"]?.asBoolean
+                isGone = one.asJsonObject.has("gone")
             }
         }
     }
@@ -90,7 +99,8 @@ class LockedGoals(
         val one = Messages.ring(safe.round, keys.text())
         safe.wanted?.let { one.add("wanted", Messages.json(it)) }
         one.addProperty("maker", safe.maker ?: return@fold all)
-        one.addProperty("in", safe.isIn)
+        safe.isIn?.let { one.addProperty("in", it) }
+        if (safe.isGone) one.addProperty("gone", true)
         all.apply { add(id, one) }
     }
 
@@ -107,6 +117,7 @@ class LockedGoals(
             "set" -> return message.copy(data = lockedGoal(id, message.data.asJsonObject))
             "report" -> return message.copy(data = seal(id, "${message.data}", reportOf(id, me)))
             "join" -> join(safes.getOrPut(id, ::Safe))
+            "leave" -> safes[id]?.isIn = false
             "keys" -> safes[id]?.given += Messages.given(message.data)
         }
         return message
@@ -120,7 +131,8 @@ class LockedGoals(
 
     @Synchronized
     fun asked(id: String, maker: String) {
-        if (asked.size < MOST_ASKED) asked[id] = maker
+        asked[id] = maker
+        if (asked.size > MOST_ASKED) asked -= asked.keys.first()
     }
 
     private fun take(id: String, maker: String) {
@@ -163,6 +175,7 @@ class LockedGoals(
     fun hear(told: LockedGoal) {
         val safe = safes.getOrPut(told.id, ::Safe)
         safe.last = told.copy(cards = null)
+        safe.isGone = false
         told.cards?.let { all ->
             safe.cards =
                 all.mapValues { (account, cards) ->
@@ -184,12 +197,28 @@ class LockedGoals(
         val members = told.members
             .filterKeys { it in wanted.who }
             .mapValues { (account, member) -> GoalMember(member.state, readReport(safe, told.id, account)) }
-        if (maker == me || isSignedByMe(members)) safe.isIn = true
-        val state = told.state.takeIf { it != GoalMembership.JOINED || safe.isIn } ?: GoalMembership.INVITED
-        goals.hear(SharedGoal(told.id, maker, wanted.counts, told.started, state, wanted.items, members))
+        if (safe.isIn == null && (maker == me || isSignedByMe(members))) safe.isIn = true
+        val state = told.state.takeIf { it != GoalMembership.JOINED || safe.isIn == true } ?: GoalMembership.INVITED
+        goals
+            .hear(
+                SharedGoal(
+                    told.id,
+                    maker,
+                    wanted.counts,
+                    told.started,
+                    state,
+                    wanted.items,
+                    members,
+                    askedByMe(maker, wanted, members),
+                ),
+            )
         if (state == GoalMembership.JOINED) lockFor(safe, told, wanted)?.let { goals.say(told.id, "keys", it) }
         safe.hadLeft = state == GoalMembership.LEFT
     }
+
+    /** They have the keys already, so I must be able to put them out. */
+    private fun askedByMe(maker: String, wanted: Wanted, members: Map<String, GoalMember>) =
+        if (maker == me) wanted.who - members.keys - me else emptySet()
 
     /** A member or the server can give me keys that are no good. Then mine stay, and I make the next ones for all. */
     private fun takeKeys(safe: Safe, told: LockedGoal) {
@@ -252,11 +281,23 @@ class LockedGoals(
         val text = safe.unread[account] ?: return null
         return orLog("A report of $account") {
             val keys = requireNotNull(safe.keys) { "no keys yet" }
-            val opened = PcKeys.open(text, reportOf(id, account), keys)
+            val opened = try {
+                PcKeys.open(text, reportOf(id, account), keys)
+            } catch (e: IllegalArgumentException) {
+                if (safe.odd.put(account, text) != text && isStillIn(safe, account)) safe.isApart = true
+                throw e
+            }
             require(safe.signed(account, opened)) { "a report that its member did not sign" }
             Messages.report(Messages.parse(opened.body)).also { safe.unread -= account }
         }
     }
+
+    /** Then they have keys that I do not, and with new ones for all we read each other again. */
+    private fun isStillIn(safe: Safe, account: String) =
+        safe.last
+            ?.members
+            ?.get(account)
+            ?.state == GoalMembership.JOINED
 
     /** The keys for who has none yet, or new ones for all when somebody left, and when what the others have is not mine. */
     private fun lockFor(safe: Safe, told: LockedGoal, wanted: Wanted): JsonObject? {
@@ -280,16 +321,30 @@ class LockedGoals(
     /** The goals that there are, and those that the server has not heard of yet. */
     @Synchronized
     fun keepOnly(ids: Collection<String>) {
-        safes.keys.retainAll { it in ids || goals.isAsking(it) }
+        safes.filter { (id, safe) -> !safe.isGone && id !in ids && !goals.isAsking(id) }.keys.forEach(::bury)
         asked.keys.retainAll(ids.toSet())
         goals.keepOnly(ids)
     }
 
     @Synchronized
     fun ended(id: String) {
-        safes -= id
+        bury(id)
         asked -= id
         goals.ended(id)
+    }
+
+    /** The server could show an old state of a goal as if it went on. So I keep who made it, the newest key and that I am out. */
+    private fun bury(id: String) {
+        val safe = safes.remove(id) ?: return
+        if (safe.isIn == null) return
+        safes[id] = Safe(safe.keys?.newest() ?: return, safe.round).apply {
+            maker = safe.maker
+            wanted = safe.wanted
+            isIn = false
+            isGone = true
+        }
+        val gone = safes.filterValues { it.isGone }.keys
+        safes -= gone.take(maxOf(0, gone.size - MOST_GONE)).toSet()
     }
 
     private fun <T> orLog(what: String, read: () -> T): T? = try {
@@ -301,6 +356,7 @@ class LockedGoals(
 
     private companion object {
         const val MOST_ASKED = 100
+        const val MOST_GONE = 100
 
         fun wantedOf(goal: String) = "wanted $goal"
 

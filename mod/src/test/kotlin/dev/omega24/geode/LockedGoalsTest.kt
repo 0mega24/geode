@@ -391,6 +391,100 @@ class LockedGoalsTest {
         )
     }
 
+    /** All that the server had at one time. */
+    private fun remember(): () -> Unit {
+        val (states, reports, rings) = Triple(HashMap(server.states), HashMap(server.reports), HashMap(server.rings))
+        val (wanted, round) = server.wanted to server.round
+        return {
+            server.states.run { clear().also { putAll(states) } }
+            server.reports.run { clear().also { putAll(reports) } }
+            server.rings.run { clear().also { putAll(rings) } }
+            server.wanted = wanted
+            server.round = round
+        }
+    }
+
+    /** As after a new start of the game: only what is saved is left. */
+    private fun Friend.again() = Friend(id, PcKeys(keys.save()), safe.save(), goals.save())
+
+    @Test
+    fun `put out is for good, also when the server says that the goal ended`() {
+        together()
+        val (old, goBack) = ben.goalKeys() to remember()
+        anna.goals.putOut(GOAL, BEN)
+        talk(anna)
+        anna.safe.ended(GOAL)
+        goBack()
+        for (one in listOf(anna, anna.again())) {
+            one.hears()
+            one.goals.gained(ITEM, 7)
+            assertEquals(listOf<String>(), one.tellsWhoHas(old))
+        }
+    }
+
+    @Test
+    fun `a goal that I left and forgot does not come back by itself`() {
+        together()
+        val (old, goBack) = anna.goalKeys() to remember()
+        ben.goals.leave(GOAL, forget = true)
+        ben.says()
+        ben.safe.keepOnly(listOf())
+        goBack()
+        for (one in listOf(ben, ben.again())) {
+            one.hears()
+            one.goals.gained(ITEM, 7)
+            assertEquals(GoalMembership.INVITED to listOf<String>(), one.state() to one.tellsWhoHas(old))
+        }
+        ben.goals.join(GOAL)
+        talk(ben, anna)
+        ben.goals.gained(ITEM, 7)
+        talk(ben, anna)
+        assertEquals(GoalMembership.JOINED, ben.state(), "only his own word brings him back")
+        assertEquals(ben.shown()?.first(), anna.shown()?.first())
+    }
+
+    @Test
+    fun `I left, and the server cannot say that I am in it`() {
+        together()
+        ben.goals.leave(GOAL)
+        talk(anna, ben)
+        server.states[BEN] = "joined"
+        ben.hears()
+        ben.goals.gained(ITEM, 7)
+        assertEquals(GoalMembership.INVITED to listOf<String>(), ben.state() to ben.tellsWhoHas(ben.goalKeys()))
+    }
+
+    @Test
+    fun `two good keys of a member do not split the goal`() {
+        together()
+        rings { to -> ring(ben, to, anna.goalKeys().next(server.wanted), server.round) }
+        talk(anna, ben)
+        anna.goals.gained(ITEM, 10)
+        ben.goals.gained(ITEM, 10)
+        repeat(3) { talk(anna, ben) }
+        assertEquals(listOf(160L, 160L), listOf(anna, ben).map { it.shown()?.first() })
+        val round = server.round
+        server.reports[BEN] = JsonPrimitive("QUJD")
+        repeat(3) { talk(anna) }
+        assertEquals(round + 1, server.round, "the same nonsense gives new keys only once")
+    }
+
+    @Test
+    fun `the maker sees who is asked and has the keys`() {
+        anna.signsIn()
+        ben.signsIn()
+        server.take(ANNA, "set", make(anna))
+        talk(anna)
+
+        fun asked() = anna.goals.all
+            .single()
+            .asked
+        assertEquals(setOf(BEN), asked())
+        anna.goals.putOut(GOAL, BEN)
+        talk(anna)
+        assertEquals(setOf<String>(), asked())
+    }
+
     private fun bad(name: String, change: LockedGoalsTest.() -> Unit): Case<LockedGoalsTest.() -> Unit, List<Long>?> =
         Case(name, change, listOf(141L, 101L))
 

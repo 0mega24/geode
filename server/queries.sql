@@ -171,7 +171,14 @@ INSERT INTO tokens (account, hash, until) VALUES (@account::text::uuid, @hash, @
 ON CONFLICT (account) DO UPDATE SET hash = excluded.hash, until = excluded.until;
 
 -- name: TokenAccount :one
-SELECT account::text FROM tokens WHERE hash = @hash AND until > now();
+SELECT account::text AS account, until FROM tokens WHERE hash = @hash AND until > now();
+
+-- name: KeepToken :exec
+UPDATE tokens SET until = @until WHERE hash = @hash;
+
+-- name: LockAccount :exec
+-- A delete and a sign-in of one account go one after the other, or the sign-in could bring a deleted account back.
+SELECT pg_advisory_xact_lock(hashtextextended(@account::text, 0));
 
 -- name: EndToken :exec
 DELETE FROM tokens WHERE account = @account::text::uuid;
@@ -245,8 +252,12 @@ DELETE FROM shared_goal_members WHERE goal = @goal::text::uuid AND account = @ac
 DELETE FROM shared_goals WHERE id = @id::text::uuid;
 
 -- name: SetPlayerPC :exec
+-- Minecraft has a new chat key every day or two, and each card with it says the same. A new one would tell all members of
+-- the goals that the player is there.
 INSERT INTO player_pcs (account, pc, card) VALUES (@account::text::uuid, @pc, @card)
-ON CONFLICT (account, pc) DO UPDATE SET card = excluded.card, seen_at = now();
+ON CONFLICT (account, pc) DO UPDATE SET seen_at = now(), card = CASE
+  WHEN player_pcs.card::jsonb ->> 'signs' = excluded.card::jsonb ->> 'signs' THEN player_pcs.card ELSE excluded.card
+END;
 
 -- name: KeepPlayerPCs :exec
 DELETE FROM player_pcs p WHERE p.account = @account::text::uuid AND p.pc NOT IN (

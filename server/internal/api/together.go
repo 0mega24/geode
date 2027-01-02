@@ -28,6 +28,7 @@ const (
 	mineAMinute   = 30       // of one token; a line that breaks again and again comes back about 10 times
 	loginsAMinute = 20       // requests of one address, and a sign-in needs two
 	siteAMinute   = 100      // the same for a whole site with IPv6: one person can have thousands of homes in it
+	askedBySite   = 1200     // the requests of such a site, whatever they are for
 	mostSaid      = 16 << 10 // bytes of a sign-in
 )
 
@@ -52,7 +53,7 @@ func IsName(behind string) bool { return company.MatchString(behind) }
 
 func (p *Players) Handler() http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.Recoverer, headers, p.caller(), perMinute(asksAMinute, home))
+	r.Use(middleware.Recoverer, headers, p.caller(), perMinute(asksAMinute, home), perMinute(askedBySite, site))
 	p.together(r)
 	return r
 }

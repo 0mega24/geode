@@ -23,6 +23,7 @@ class ChatChangeTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             fake = FakeSkyBlock(context, world)
             context.command("timers off")
+            context.command("chat adds on")
             context.window(1920, 1056, 3)
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
             waitFor(context, { "not on SkyBlock" }) { context.on { ChatBox.isOurs } }
@@ -34,6 +35,7 @@ class ChatChangeTest : FabricClientGameTest {
             context.setScreen { null }
             gone()
             context.on { it.options.textBackgroundOpacity().set(before) }
+            context.command("chat adds reset")
             context.command("timers on")
         }
     }

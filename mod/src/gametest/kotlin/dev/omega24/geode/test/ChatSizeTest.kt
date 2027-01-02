@@ -147,6 +147,7 @@ class ChatSizeTest : FabricClientGameTest {
             }
         }
         context.command("chat split reset")
+        for (part in listOf("strip", "grid")) context.command("$part off")
     }
 
     private fun isBelowMessages(words: String) {

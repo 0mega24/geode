@@ -176,18 +176,7 @@ class LockedGoals(
         val safe = safes.getOrPut(told.id, ::Safe)
         safe.last = told.copy(cards = null)
         safe.isGone = false
-        told.cards?.let { all ->
-            safe.cards =
-                all.mapValues { (account, cards) ->
-                    cards.mapNotNull { orLog("A PC of $account") { PcCard.check(account, it, chat) } }
-                }
-            safe.given.keys.retainAll(
-                safe.cards.values
-                    .flatten()
-                    .map { it.pc }
-                    .toSet(),
-            )
-        }
+        told.cards?.let { readCards(safe, it) }
         safe.unread.keys.retainAll(told.members.keys)
         told.members.forEach { (account, member) -> member.report?.let { safe.unread[account] = it } }
         takeKeys(safe, told)
@@ -198,22 +187,27 @@ class LockedGoals(
             .filterKeys { it in wanted.who }
             .mapValues { (account, member) -> GoalMember(member.state, readReport(safe, told.id, account)) }
         if (safe.isIn == null && (maker == me || isSignedByMe(members))) safe.isIn = true
-        val state = told.state.takeIf { it != GoalMembership.JOINED || safe.isIn == true } ?: GoalMembership.INVITED
-        goals
-            .hear(
-                SharedGoal(
-                    told.id,
-                    maker,
-                    wanted.counts,
-                    told.started,
-                    state,
-                    wanted.items,
-                    members,
-                    askedByMe(maker, wanted, members),
-                ),
-            )
+        val state = stateOf(safe, told)
+        val asked = askedByMe(maker, wanted, members)
+        goals.hear(SharedGoal(told.id, maker, wanted.counts, told.started, state, wanted.items, members, asked))
         if (state == GoalMembership.JOINED) lockFor(safe, told, wanted)?.let { goals.say(told.id, "keys", it) }
         safe.hadLeft = state == GoalMembership.LEFT
+    }
+
+    /** That I am in the goal only I can say, not the server. */
+    private fun stateOf(safe: Safe, told: LockedGoal) =
+        told.state.takeIf { it != GoalMembership.JOINED || safe.isIn == true } ?: GoalMembership.INVITED
+
+    private fun readCards(safe: Safe, all: Map<String, List<String>>) {
+        safe.cards = all.mapValues { (account, cards) ->
+            cards.mapNotNull { orLog("A PC of $account") { PcCard.check(account, it, chat) } }
+        }
+        safe.given.keys.retainAll(
+            safe.cards.values
+                .flatten()
+                .map { it.pc }
+                .toSet(),
+        )
     }
 
     /** They have the keys already, so I must be able to put them out. */

@@ -367,22 +367,21 @@ func TestSignInDuringADelete(t *testing.T) {
 	url, _ := startOn(t, pool, 1)
 	g := join(t, url, 0, nil)
 	s := &shared.Service{Pool: pool, Plays: func(string) bool { return true }}
-	status := make(chan int, 1)
+	var word struct{ Word string }
+	_, text := g.ask("POST", "/v1/login", "")
+	if err := json.Unmarshal([]byte(text), &word); err != nil {
+		t.Fatal(err)
+	}
+	deleting, status := make(chan bool), make(chan int, 1)
+	go func() {
+		<-deleting
+		got, _ := g.ask("POST", "/v1/login/check", fmt.Sprintf(`{"name":"P0","id":%q,"word":%q,"again":true}`, g.id, word.Word))
+		status <- got
+	}()
 	_, err := s.Forget(t.Context(), g.id, func(ctx context.Context, tx pgx.Tx) error {
-		if err := q.New(tx).EndToken(ctx, g.id); err != nil {
-			return err
-		}
-		var word struct{ Word string }
-		_, text := g.ask("POST", "/v1/login", "")
-		if err := json.Unmarshal([]byte(text), &word); err != nil {
-			return err
-		}
-		go func() {
-			got, _ := g.ask("POST", "/v1/login/check", fmt.Sprintf(`{"name":"P0","id":%q,"word":%q,"again":true}`, g.id, word.Word))
-			status <- got
-		}()
+		close(deleting)
 		time.Sleep(time.Second)
-		return nil
+		return q.New(tx).EndToken(ctx, g.id)
 	})
 	if got := <-status; err != nil || got != http.StatusGone {
 		t.Error("the other PC is in again:", got, err)

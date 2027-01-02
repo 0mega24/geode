@@ -27,7 +27,6 @@ import (
 	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/pgtest"
-	"github.com/0mega24/geode/server/internal/q"
 	"github.com/0mega24/geode/server/internal/shared"
 )
 

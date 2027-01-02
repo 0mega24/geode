@@ -18,14 +18,14 @@ class MenuCountsTest {
         "Combat Collections",
         "Blaze Rod IV",
         *arrayOf("View all your Blaze Rod Collection", "progress and rewards!", ""),
-        "Progress to Blaze Rod V: 70.8%",
-        *arrayOf("                          3,539/5k", "", "Co-op Contributions:", "Somebody: 3.4k"),
+        "Progress to Blaze Rod V: 61.7%",
+        *arrayOf("                          123,456/200k", "", "Co-op Contributions:", "Somebody: 1.2k"),
     )
     private val full = Entry(
         "Mining Collections",
         "Coal IX",
         *arrayOf("View all your Coal Collection", "progress and rewards!", ""),
-        *arrayOf("Co-op Contributions:", "Somebody: 3.2M"),
+        *arrayOf("Co-op Contributions:", "Somebody: 1.2M"),
     )
     private val total = Entry(
         "Ice Collection",
@@ -40,41 +40,41 @@ class MenuCountsTest {
     private val boss = Entry(
         "Boss Collections",
         "Bonzo",
-        *arrayOf("View all your Bonzo Collection", "progress and rewards!", "", "Progress to Bonzo I: 4%"),
-        "                          1/25",
+        *arrayOf("View all your Bonzo Collection", "progress and rewards!", "", "Progress to Bonzo I: 48%"),
+        "                          12/25",
     )
     private val skin = Entry("Taylor's Collection", "Knight Skin", "Combinable in Anvil", "", "Cost", "1,350 Gems")
     private val combat = Entry(
         "Your Skills",
-        "Combat XXXIII",
-        *arrayOf("Fight mobs and special bosses to", "earn Combat EXP!", "", "Progress to Level XXXIV: 62.2%"),
-        "                          994,677.8/1.6M",
+        "Combat XX",
+        *arrayOf("Fight mobs and special bosses to", "earn Combat EXP!", "", "Progress to Level XXI: 41.1%"),
+        "                          123,456.7/300k",
     )
     private val foraging = Entry(
         "Your Skills",
         "Foraging LIV",
-        *arrayOf("Cut trees", "", "Progress to Level LV: 147.7%", "                          8,126,144.5/5.5M"),
+        *arrayOf("Cut trees", "", "Progress to Level LV: 127.2%", "                          7,000,000/5.5M"),
     )
-    private val mage = Entry("Dungeoneering", "Mage 2", "Progress to Level 3: 6.2%", "       6.8/110")
+    private val mage = Entry("Dungeoneering", "Mage 5", "Progress to Level 6: 12.3%", "       12.3/100")
     private val wolf = Entry("Slayer", "☠ Sven Packmaster", "", "Wolf Slayer: LVL 7", "", "Click to view boss!")
 
     @TestFactory
     fun `a menu tells what you have and what comes next`() = table(
-        Case("a collection on its way", next, Shown("Blaze Rod Collection", 3_539, 5_000)),
+        Case("a collection on its way", next, Shown("Blaze Rod Collection", 123_456, 200_000)),
         Case("one with all steps has only rounded parts", full, Shown("Coal Collection", null, null)),
         Case("its own menu has the sum", total, Shown("Ice Collection", 1_234_567, null)),
         Case("a step of it", step, Shown("Ice Collection", 1_234_567, 1_000)),
-        Case("a boss", boss, Shown("Bonzo Collection", 1, 25)),
+        Case("a boss", boss, Shown("Bonzo Collection", 12, 25)),
         Case("a shop that is called a collection", skin, null),
-        Case("a skill", combat, Shown("Combat", 33, 34)),
+        Case("a skill", combat, Shown("Combat", 20, 21)),
         Case("a skill past its cap", foraging, Shown("Foraging", 55, 56)),
-        Case("the Catacombs", Entry("Dungeoneering", "The Catacombs 10"), Shown("Catacombs", 10, 11)),
-        Case("a class", mage, Shown("Mage", 2, 3)),
+        Case("the Catacombs", Entry("Dungeoneering", "The Catacombs 20"), Shown("Catacombs", 20, 21)),
+        Case("a class", mage, Shown("Mage", 5, 6)),
         Case("a class that you never played", Entry("Dungeoneering", "Healer"), Shown("Healer", 0, 1)),
         Case("a button", Entry("Your Skills", "Go Back", "To SkyBlock Menu"), null),
         Case("a slayer", wolf, Shown("Wolf Slayer", 7, 8)),
         Case("a commission with that word", Entry("Commissions", "Commission #3", "Glacite Walker Slayer"), null),
-        Case("the same text in another menu", Entry("Wardrobe", "Combat XXXIII"), null),
+        Case("the same text in another menu", Entry("Wardrobe", "Combat XX"), null),
     ) { MenuCounts.read(it.menu, it.name, it.lore.toList()) }
 
     @TestFactory
@@ -82,15 +82,15 @@ class MenuCountsTest {
         Case("a slayer", wolf, "Wolf Slayer" to 8L),
         Case("a slayer with all levels", Entry("Slayer", "", "Wolf Slayer: LVL 9"), null),
         Case("one with fewer levels", Entry("Slayer", "", "Vampire Slayer: LVL 5"), null),
-        Case("a skill", combat, "Combat" to 34L),
+        Case("a skill", combat, "Combat" to 21L),
         Case("a step of a collection", step, "Ice Collection" to 1_000L),
-        Case("a collection", next, "Blaze Rod Collection" to 5_000L),
+        Case("a collection", next, "Blaze Rod Collection" to 200_000L),
     ) { Pointed.counted(it.menu, it.name, it.lore.toList()) }
 
     @TestFactory
     fun `a skill that goes up`() = table(
-        "  SKILL LEVEL UP Combat XXXIII➜XXXIV" gives ("Combat" to 34),
-        "  SKILL LEVEL UP Fishing 22➜23" gives ("Fishing" to 23),
+        "  SKILL LEVEL UP Combat XX➜XXI" gives ("Combat" to 21),
+        "  SKILL LEVEL UP Fishing 7➜8" gives ("Fishing" to 8),
         "[MVP+] Somebody:   SKILL LEVEL UP Combat X➜XI" gives null,
         rule = Skills::up,
     )

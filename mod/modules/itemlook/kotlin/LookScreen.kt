@@ -164,7 +164,7 @@ class LookScreen(private val parent: Screen?) :
         val new = when (topic) {
             Topic.NAME -> look.copy(name = null)
             Topic.DYE -> look.copy(dye = null)
-            Topic.TRIM -> look.copy(trim = null, trimColors = null, trimFile = null)
+            Topic.TRIM -> look.copy(trim = null, trimColors = null, trimFile = null, trimMoves = null)
             Topic.GLINT -> look.copy(glint = null)
             Topic.MODEL -> look.copy(model = null)
         }

@@ -65,7 +65,19 @@ DRAWS = r"Canvas|GuiGraphicsExtractor"
 # The word, also inside a name such as `KitLoader` or `kitJar`; not "wikitable" or "webkit".
 KIT = re.compile(r"(?<![A-Za-z])(?:kit|KIT)(?![a-z])|Kit(?![a-z])")
 # Pictures and films are tools, so they may stand still for a while. FakeSkyBlock holds the one wait.
-TOOLS = ("FakeSkyBlock", "Fits", "Bench", "Studio", "Sketch", "Hands", "Shared", "Confirm", "Pictures", "TooltipFilm")
+TOOLS = (
+    "FakeSkyBlock",
+    "Fits",
+    "Bench",
+    "Studio",
+    "Sketch",
+    "Hands",
+    "Shared",
+    "Confirm",
+    "Pictures",
+    "TooltipFilm",
+    "TrimSpeed",
+)
 
 
 def line_of(text, start):

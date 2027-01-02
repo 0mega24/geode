@@ -43,7 +43,7 @@ object Skills {
         if (name in names) SeenCounts.seeAtLeast(name, level.toLong())
     }
 
-    /** `SKILL LEVEL UP Combat XXXIII➜XXXIV` as Combat and 34. */
+    /** `SKILL LEVEL UP Combat XX➜XXI` as Combat and 21. */
     fun up(line: String): Pair<String, Int>? {
         val (name, level) = UP.find(line)?.destructured ?: return null
         return name to (roman(level) ?: return null)

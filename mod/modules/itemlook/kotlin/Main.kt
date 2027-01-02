@@ -21,9 +21,11 @@ class Main : Module() {
     override fun Scope.start() {
         ItemLooks.isUsed = true
         switch("glint") { ItemLooks.hasGlint = it }.let { ItemLooks.hasGlint = it.value }
+        ItemLooks.hasMoves = switch("moves") { ItemLooks.hasMoves = it }.value
         onStop {
             ItemLooks.isUsed = false
             ItemLooks.hasGlint = true
+            ItemLooks.hasMoves = true
         }
         command("look", "change how your held item looks", ::complete) {
             if (it.isEmpty()) open() else change(it)
@@ -46,13 +48,34 @@ class Main : Module() {
         val old = ItemLooks.of(stack) ?: ItemLook()
         val isReset = value.isEmpty() || value == "reset"
         val new = when (word) {
-            "name" -> old.copy(name = if (isReset) null else Theme.paint(value.replace('&', '§')).letters)
-            "dye" -> old.copy(dye = if (isReset) null else Theme.named(value) ?: return "§cWrite a color as #FF88CC")
-            "trim" -> old.copy(trim = if (isReset) null else trim(value) ?: return "§cName a trim pattern and material")
-            "glint" -> old.copy(glint = if (isReset) null else value == "on")
-            "model" -> old.copy(model = if (isReset) null else model(value) ?: return "§cNo item named $value")
-            "clear" -> ItemLook()
-            else -> return "§7name, dye, trim, glint, model or clear. No value resets it"
+            "name" -> {
+                old.copy(name = if (isReset) null else Theme.paint(value.replace('&', '§')).letters)
+            }
+
+            "dye" -> {
+                old.copy(dye = if (isReset) null else Theme.named(value) ?: return "§cWrite a color as #FF88CC")
+            }
+
+            "trim" -> {
+                val trim = if (isReset) null else trim(value) ?: return "§cName a trim pattern and material"
+                old.copy(trim = trim, trimColors = null, trimFile = null, trimMoves = null)
+            }
+
+            "glint" -> {
+                old.copy(glint = if (isReset) null else value == "on")
+            }
+
+            "model" -> {
+                old.copy(model = if (isReset) null else model(value) ?: return "§cNo item named $value")
+            }
+
+            "clear" -> {
+                ItemLook()
+            }
+
+            else -> {
+                return "§7name, dye, trim, glint, model or clear. No value resets it"
+            }
         }
         ItemLooks.set(stack, new)
         ItemLooks.save()

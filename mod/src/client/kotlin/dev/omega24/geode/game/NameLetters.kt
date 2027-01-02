@@ -59,7 +59,7 @@ class DrawnName(private val letters: List<NameLetter>) {
     private var made: Component = Component.empty()
 
     fun now(): Component {
-        val now = if (isStill) 0 else Util.getMillis() * STEPS / SECOND
+        val now = if (isStill || !ItemLooks.hasMoves) 0 else Util.getMillis() * STEPS / SECOND
         if (now != step) made = at(now)
         step = now
         return made

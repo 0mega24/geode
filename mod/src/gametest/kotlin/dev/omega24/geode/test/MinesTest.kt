@@ -278,11 +278,14 @@ class MinesTest : FabricClientGameTest {
         context.settle()
     }
 
-    /** What you had before does not count; what a chest says of powder is not counted a second time. */
+    /**
+     * What you had before does not count; what a chest says of powder is not counted a second time. The chests of a test
+     * that ran before in this game are no part of it.
+     */
     private fun powder() {
         fun gemstone(count: String) = fake.sidebar(" §7⏣ §bJungle", PURSE, BITS, "§2᠅ §fGemstone: §d$count")
         fake.tab("Area: §bCrystal Hollows")
-        context.command("powder on")
+        listOf("powder on", "loot new").forEach(context::command)
         gemstone("158,790")
         chest()
         gemstone("160,902")

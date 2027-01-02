@@ -19,7 +19,7 @@ import kotlin.io.path.nameWithoutExtension
 
 /**
  * Trims of your own, as the game has them in a resource pack: `Fire.png` for what is on the upper body, the head and
- * the feet, and `Fire_legs.png` for the legs. One of the two is enough.
+ * the feet, and `Fire_legs.png` for the legs. One of the two is enough. One that moves has a `.mcmeta` with it.
  */
 class TrimFolder(val path: Path) {
     /** Goes up when a file changed, so what was made of the old one is not used. */
@@ -52,15 +52,16 @@ class TrimFolder(val path: Path) {
         return if (files.isEmpty()) "$name is gone" else files.firstNotNullOfOrNull(::fault)
     }
 
-    /** Copies what was dropped on the page. An older file with the same name goes into the folder `old`. */
+    /** Copies the pictures that were dropped on the page. An older file with the same name goes into the folder `old`. */
     fun take(files: List<Path>): Taken {
-        val fault = files.firstNotNullOfOrNull(::fault)
+        val pictures = files.filter { it.extension != "mcmeta" }.ifEmpty { files }
+        val fault = pictures.firstNotNullOfOrNull(::fault)
         if (fault != null) return Taken(null, fault)
         return try {
             path.createDirectories()
-            files.forEach(::copy)
+            pictures.forEach(::copy)
             changed()
-            Taken(files.firstOrNull()?.let { trimName(it) }, null)
+            Taken(pictures.firstOrNull()?.let { trimName(it) }, null)
         } catch (e: IOException) {
             Taken(null, "Could not copy: ${e.message.orEmpty()}")
         }
@@ -71,43 +72,54 @@ class TrimFolder(val path: Path) {
 
     private fun copy(from: Path) {
         val to = path.resolve("${from.nameWithoutExtension}.png")
-        if (to.exists()) {
-            if (to.isSameFileAs(from)) return
-            to
-                .moveTo(
-                    path
-                        .resolve("old")
-                        .createDirectories()
-                        .resolve("${Util.getFilenameFormattedDateTime()} ${to.name}"),
-                )
+        if (to.exists() && to.isSameFileAs(from)) return
+        for ((its, new) in listOf(from to to, TrimFrames.besides(from) to TrimFrames.besides(to))) {
+            if (new.exists()) new.moveTo(old().resolve("${Util.getFilenameFormattedDateTime()} ${new.name}"))
+            if (its.exists()) its.copyTo(new)
         }
-        from.copyTo(to)
     }
+
+    private fun old() = path.resolve("old").createDirectories()
 
     companion object {
         private const val LEGS = "_legs"
         private val ENDS = mapOf(LayerType.HUMANOID to "", LayerType.HUMANOID_LEGGINGS to LEGS)
         private const val WIDE = 64
-        private const val WIDEST = 2048
+        private const val WIDEST = 512
+        private const val HIGHEST = 8192
 
         val OWN by lazy { TrimFolder(configDir.resolve("trims")) }
 
         private fun trimName(file: Path) = file.nameWithoutExtension.removeSuffix(LEGS)
 
-        private fun fault(file: Path): String? {
-            if (!file.extension.equals("png", ignoreCase = true)) return "${file.name} is no PNG"
-            return try {
-                val size = file.inputStream().use(PngInfo::fromStream)
-                sizeFault(size.width, size.height)?.let { "${file.name} $it" }
+        fun fault(picture: Path): String? {
+            if (!picture.extension.equals("png", ignoreCase = true)) return "${picture.name} is no PNG"
+            val isMoving = try {
+                TrimFrames.told(picture) != null
             } catch (_: IOException) {
-                "${file.name} cannot be read"
+                return "${TrimFrames.besides(picture).name} cannot be read"
+            }
+            return try {
+                val size = picture.inputStream().use(PngInfo::fromStream)
+                sizeFault(size.width, size.height, isMoving)?.let { "${picture.name} $it" }
+            } catch (_: IOException) {
+                "${picture.name} cannot be read"
             }
         }
 
-        /** Twice as wide as high. A sharper picture is fine, until it is too much for a graphics card. */
-        fun sizeFault(width: Int, height: Int) =
-            "is ${width}x$height, not 64x32".takeUnless {
-                width % WIDE == 0 && width in WIDE..WIDEST && width == 2 * height
+        /**
+         * Twice as wide as high, and so is each frame of one that moves. A sharper picture is fine, until it takes too
+         * much of the graphics card.
+         */
+        fun sizeFault(width: Int, height: Int, isMoving: Boolean): String? {
+            val isShaped = width > 0 && width % WIDE == 0 && height > 0 && height % (width / 2) == 0
+            val isLarge = width > WIDEST || height > HIGHEST || width * height > TrimTextures.MOST_PIXELS
+            return when {
+                isShaped && isLarge -> "is ${width}x$height, which is too large"
+                isShaped && (isMoving || height == width / 2) -> null
+                isShaped && height > width -> "needs a .mcmeta to move"
+                else -> "is ${width}x$height, not 64x32"
             }
+        }
     }
 }

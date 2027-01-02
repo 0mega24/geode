@@ -66,7 +66,7 @@ class SecretsTest : FabricClientGameTest {
         for (x in -1..1) for (y in -1..1) place(WALL.offset(x, y, 0), "cracked_stone_bricks")
         place(SKULL, "wither_skeleton_skull")
         summon("bat", BAT, "{NoAI:1b}")
-        val name = """components:{"minecraft:custom_name":"Defuse Kit"}"""
+        val name = """components:{"minecraft:custom_name":"Spirit Leap"}"""
         summon("item", ITEM, """{PickupDelay:32767,Age:-32768,Item:{id:"golden_horse_armor",count:1,$name}}""")
         fake.sidebar("§701/01/27 §8lobby-1 30,-420", " §7⏣ §cThe Catacombs §7(F2)", "Time Elapsed: §a04m 42s")
         fake.tab("Dungeon: §bCatacombs")
@@ -102,32 +102,32 @@ class SecretsTest : FabricClientGameTest {
         row("6 secrets left in this room")
     }
 
-    /** A skull that you get to with each of the tools, and not on foot. */
+    /** A chest that you get to with each of the tools, and not on foot. */
     private fun tools() {
-        room = MadeRoom(world, "spikes-3", RoomTurn.SW, RoomCell(4, 4))
-        room.stand(SPIKES, PIT)
+        room = MadeRoom(world, "raccoon-4", RoomTurn.SW, RoomCell(4, 4))
+        room.stand(GATE, LEDGE)
         room.build()
-        place(PIT, "wither_skeleton_skull")
+        place(LEDGE, "chest")
         context.whole()
-        tool("teleport", "Teleport > Click skull", "etherwarp off", Hop.TELEPORT)
-        tool("none", "Needs AOTE or AOTV > Click skull", "teleport off")
-        tool("etherwarp", "Etherwarp > Click skull", "etherwarp on", Hop.ETHERWARP)
+        tool("teleport", "Teleport > Chest", "etherwarp off", Hop.TELEPORT)
+        tool("none", "Needs AOTE or AOTV > Chest", "teleport off")
+        tool("etherwarp", "Etherwarp > Chest", "etherwarp on", Hop.ETHERWARP)
         context.command("dungeons etherwarp off")
-        tool("breaker", "Break > Click skull", "breaker on", Hop.BREAK)
+        tool("breaker", "Break > Chest", "breaker on", Hop.BREAK)
         context.command("dungeons breaker off")
         context.command("dungeons teleport on")
     }
 
     /** With [hop] it goes to where that begins. */
     private fun tool(name: String, words: String, switch: String, hop: Hop? = null) {
-        room.stand(SPIKES, PIT)
+        room.stand(GATE, LEDGE)
         context.command("dungeons $switch")
         row(words)
         if (hop != null) {
             val (from, to) = context.on { game ->
                 val ways = Pathfinder(Blocks(game.level!!))
-                val door = Vec3.atBottomCenterOf(room.room.place(SPIKES))
-                val route = Routes.find(ways, door, room.room.place(PIT), Tools(setOf(hop)))!!
+                val door = Vec3.atBottomCenterOf(room.room.place(GATE))
+                val route = Routes.find(ways, door, room.room.place(LEDGE), Tools(setOf(hop)))!!
                 val land = route.hops.keys.minOrNull()
                 val to = land?.let { route.points[it] } ?: Vec3.atBottomCenterOf(route.breaks.first())
                 val end = land ?: route.points.indices.minBy { route.points[it].distanceTo(to) }
@@ -140,15 +140,18 @@ class SecretsTest : FabricClientGameTest {
         context.takeScreenshot("secret-tool-$name")
     }
 
+    /** The line in the world has no state to wait for, and the way from here is looked for anew. */
     private fun stand(from: Vec3, to: Vec3) {
         world.server.runCommand("execute as @p run tp @s ${from.x} ${from.y} ${from.z} facing ${to.x} ${to.y} ${to.z}")
-        context.waitTicks(25)
+        repeat(8) { context.settle() }
+        context.whole()
     }
 
     /** Goes some steps before the place, and waits until the line says that. */
     private fun todo(name: String, at: BlockPos, row: String) {
         room.stand(at, at)
-        context.waitTicks(20)
+        repeat(6) { context.settle() }
+        context.whole()
         val (from, to) = context.on { game ->
             val ways = Pathfinder(Blocks(game.level!!))
             val route = Routes.find(ways, Vec3.atBottomCenterOf(room.room.place(DOOR)), room.room.place(at), TOOLS)!!
@@ -182,9 +185,9 @@ class SecretsTest : FabricClientGameTest {
         val BAT = BlockPos(15, 62, 45)
         val ITEM = BlockPos(4, 60, 58)
 
-        /** Those of the other room: where you come in, and its skull. */
-        val SPIKES = BlockPos(16, 67, 2)
-        val PIT = BlockPos(1, 53, 8)
+        /** Those of the other room: where you come in, and its chest. */
+        val GATE = BlockPos(15, 69, 6)
+        val LEDGE = BlockPos(6, 77, 24)
         val TOOLS = Tools(setOf(Hop.TELEPORT))
 
         /** Blocks that you stand in front of it. */

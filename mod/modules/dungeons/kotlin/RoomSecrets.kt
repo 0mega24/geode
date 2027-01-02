@@ -4,18 +4,22 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import net.minecraft.core.BlockPos
 
-/** What there is to do at a mark: how it is called in the row, and when its turn has come. */
-enum class Task(val word: String, val now: String = word) {
+/** What there is to do at a mark: its [word] in the row, and what it is called when its turn has come. */
+enum class Task(act: String, thing: String = "", now: String? = null) {
     LEVER("Lever"),
     SUPERBOOM("Blow up"),
-    KEY("Take skull"),
-    PLACE("Place skull"),
-    PLATE("Step on plate"),
-    MUSHROOM("Click mushroom"),
-    CHEST("Chest", "Open"),
-    ITEM("Grab item"),
-    BAT("Kill bat"),
-    WITHER("Click skull"),
+    KEY("Take", "skull"),
+    PLACE("Place", "skull"),
+    PLATE("Step on", "plate"),
+    MUSHROOM("Click", "mushroom"),
+    CHEST("Chest", now = "Open"),
+    ITEM("Grab", "item"),
+    BAT("Kill", "bat"),
+    WITHER("Click", "skull"),
+    ;
+
+    val word = "$act $thing".trim()
+    val now = now ?: word
 }
 
 /** A place of the stored room. [numbers] are the secrets that need it: a wall may have two behind it. */

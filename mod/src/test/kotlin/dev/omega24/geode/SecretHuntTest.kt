@@ -13,7 +13,9 @@ import kotlin.test.assertEquals
 class SecretHuntTest {
     private val from = BlockPos(0, 69, 0)
 
-    private fun hunt(order: List<Int>, vararg marks: String) = SecretHunt(RoomSecrets(marks.map(RoomSecrets::mark), order))
+    private fun hunt(order: List<Int>, vararg marks: String) = SecretHunt(
+        RoomSecrets(marks.map(RoomSecrets::mark), order),
+    )
 
     private val room get() = hunt(
         listOf(3, 1),
@@ -59,7 +61,7 @@ class SecretHuntTest {
         "bat, chest, skull, item" gives null,
     ) { all ->
         val hunt = room
-        if (all.isNotEmpty()) all.split(", ").forEach { happens.getValue(it)(hunt) }
+        for (name in all.split(", ").filter(String::isNotEmpty)) happens.getValue(name)(hunt)
         hunt.row()
     }
 
@@ -73,7 +75,7 @@ class SecretHuntTest {
         assertEquals(3, hunt.next(from))
         assertEquals(Hop.ETHERWARP, hunt.needs(3))
         assertEquals(emptyList(), hunt.used(lever))
-        assertEquals(1, hunt.also { it.block(3, null) }.next(from))
+        assertEquals(1, hunt.apply { block(3, null) }.next(from))
     }
 
     @Test

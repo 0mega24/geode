@@ -103,17 +103,19 @@ object Routes {
             .bufferedReader()
             .use(Graph::read)
 
-    /**
-     * Looks for the way beside the game and hands it over in the game. [ahead] blocks of it are worked out. With [tools]
-     * the way may need them.
-     */
-    fun find(level: ClientLevel, from: Vec3, to: BlockPos, ahead: Int, tools: Tools?, done: (Route?) -> Unit) {
+    /** Looks for the way beside the game and hands it over in the game. [ahead] blocks of it are worked out. */
+    fun find(level: ClientLevel, from: Vec3, to: BlockPos, ahead: Int, done: (Route?) -> Unit) {
         val graph = graph
+        beside(done) { find(Pathfinder(Blocks(level)), graph, from, to, ahead) }
+    }
+
+    /** The same over the blocks alone, and the way may need [tools]. */
+    fun find(level: ClientLevel, from: Vec3, to: BlockPos, tools: Tools, done: (Route?) -> Unit) =
+        beside(done) { find(Pathfinder(Blocks(level)), from, to, tools) }
+
+    private fun beside(done: (Route?) -> Unit, find: () -> Route?) {
         CompletableFuture
-            .supplyAsync({
-                val steps = Pathfinder(Blocks(level))
-                if (tools != null) find(steps, from, to, tools) else find(steps, graph, from, to, ahead)
-            }, worker)
+            .supplyAsync(find, worker)
             .whenCompleteAsync({ route: Route?, error: Throwable? ->
                 if (error != null) log.error("No way found", error)
                 done(route)
@@ -127,7 +129,7 @@ object Routes {
     fun find(steps: Pathfinder, from: Vec3, to: BlockPos, tools: Tools): Route? {
         val feet = BlockPos.containing(from.add(0.0, 0.01, 0.0))
 
-        fun way(tools: Tools) = steps.find(feet, to, if (tools == Tools.NONE) MOST else HARDER, tools)
+        fun way(with: Tools) = steps.find(feet, to, if (with == Tools.NONE) MOST else HARDER, with)
 
         val walk = way(Tools.NONE) ?: return null
         if (steps.leads(walk, to)) return Route.of(walk, to.middle)

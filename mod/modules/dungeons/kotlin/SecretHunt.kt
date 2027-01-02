@@ -29,7 +29,13 @@ class SecretHunt(val secrets: RoomSecrets) {
         val free = open - blocked.keys
         if (last !in free) {
             last = secrets.order.firstOrNull { it in free }
-                ?: free.minByOrNull { secrets.steps(it).last().at.distSqr(from) }
+                ?: free.minByOrNull {
+                    secrets
+                        .steps(it)
+                        .last()
+                        .at
+                        .distSqr(from)
+                }
                 ?: blocked.keys.firstOrNull { it in open }
         }
         return last
@@ -62,11 +68,14 @@ class SecretHunt(val secrets: RoomSecrets) {
     fun picked(at: BlockPos) = finish(near(Task.ITEM, at, ITEM))
 
     /** What stands at a mark now: [isOn] is for a lever or a plate. A lever may have been on from the start. */
-    fun look(mark: Mark, isGone: Boolean, isOn: Boolean): List<Int> = when (mark.task) {
-        Task.SUPERBOOM, Task.WITHER, Task.KEY -> if (isGone) finish(mark) else emptyList()
-        Task.LEVER -> if (!isGone && levers.getOrPut(mark) { isOn } != isOn) finish(mark) else emptyList()
-        Task.PLATE -> if (isOn) finish(mark) else emptyList()
-        else -> emptyList()
+    fun look(mark: Mark, isGone: Boolean, isOn: Boolean): List<Int> {
+        val isDone = when (mark.task) {
+            Task.SUPERBOOM, Task.WITHER, Task.KEY -> isGone
+            Task.LEVER -> !isGone && levers.getOrPut(mark) { isOn } != isOn
+            Task.PLATE -> isOn
+            Task.PLACE, Task.MUSHROOM, Task.CHEST, Task.ITEM, Task.BAT -> false
+        }
+        return if (isDone) finish(mark) else emptyList()
     }
 
     /** What changes its block when it is done. */

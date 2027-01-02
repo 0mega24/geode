@@ -36,6 +36,7 @@ enum class About(val color: Char, val picture: String) {
 data class Thing(val name: String, val color: Char = 'f', val count: Long = 1, val amount: String = grouped(count)) {
     /** The rarest and then the most of it come first. */
     private val rank get() = RARITIES.indexOf(color)
+
     /** XP is one amount, and not so many of a thing. */
     val text get() = when {
         name.endsWith(" XP") && !name.startsWith("+") -> "§$color+$amount $name"

@@ -52,10 +52,10 @@ internal object SecretDrawing {
 
     /** A block of TNT that you see through. */
     fun charge(brush: Brush, at: BlockPos) {
-        brush.box(AABB(at).deflate(0.01), RED, fill = 0.4f)
+        brush.box(AABB(at).deflate(0.01), Theme.red, fill = 0.4f)
         val band = AABB(at).inflate(0.002).run { AABB(minX, minY + BAND, minZ, maxX, maxY - BAND, maxZ) }
-        brush.box(band, WHITE, width = 0f, fill = 0.55f)
-        word(brush, "§4§lTNT", Vec3.atCenterOf(at), RED)
+        brush.box(band, Theme.text, width = 0f, fill = 0.55f)
+        word(brush, "§lTNT", Vec3.atCenterOf(at), Theme.red)
     }
 
     private const val FAR = 64.0
@@ -69,6 +69,4 @@ internal object SecretDrawing {
     private const val TEXT = 0.08
     private const val SMALLEST = 0.4f
     private const val BAND = 0.33
-    private const val RED = 0xFFE04030.toInt()
-    private const val WHITE = 0xFFFFFFFF.toInt()
 }

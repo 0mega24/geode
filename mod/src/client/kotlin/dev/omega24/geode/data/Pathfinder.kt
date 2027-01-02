@@ -93,7 +93,7 @@ class Pathfinder(ground: Ground) {
             }
             spread(spot, x, y, z)
             hops.from(x, y, z) { place, cost, hop ->
-                add(place.x, place.y, place.z, costs.getFloat(spot) + cost, spot, hop)
+                add(place.asLong(), costs.getFloat(spot) + cost, spot, hop)
             }
         }
         return walk(best, false)
@@ -117,9 +117,9 @@ class Pathfinder(ground: Ground) {
         return (1..down).firstOrNull { footing.stands(at.x, at.y - it, at.z) }?.let(at::below)
     }
 
+    /** To all places beside it. Where you broke the blocks there is no floor yet, and it is as high as a full one. */
     private fun spread(spot: Int, x: Int, y: Int, z: Int) {
         val cost = costs.getFloat(spot)
-        // Where you broke the blocks there is none yet.
         val floor = footing.floor(x, y, z).let { if (it.isNaN()) 0f else it }
         if (footing.carries(x, y, z)) {
             for (to in intArrayOf(y + 1, y - 1)) if (footing.stands(x, to, z)) add(x, to, z, cost + CLIMB, spot)
@@ -175,8 +175,12 @@ class Pathfinder(ground: Ground) {
         }
     }
 
-    private fun add(x: Int, y: Int, z: Int, cost: Float, from: Int, hop: Hop? = null) {
-        val at = BlockPos.asLong(x, y, z)
+    private fun add(x: Int, y: Int, z: Int, cost: Float, from: Int) = add(BlockPos.asLong(x, y, z), cost, from, null)
+
+    private fun add(at: Long, cost: Float, from: Int, hop: Hop?) {
+        val x = BlockPos.getX(at)
+        val y = BlockPos.getY(at)
+        val z = BlockPos.getZ(at)
         val real = if (footing.isWater(x, y, z)) cost + SWIM else cost
         var spot = index.get(at)
         if (spot < 0) {
@@ -230,7 +234,13 @@ class Pathfinder(ground: Ground) {
             points += line(steps.subList(start, i))
             start = i
             if (i == steps.size) break
-            if (hop == Hop.BREAK.ordinal) breaks += hops.blocks(steps[i - 1], steps[i]) else jumps[points.size] = Hop.entries[hop]
+            if (hop ==
+                Hop.BREAK.ordinal
+            ) {
+                breaks += hops.blocks(steps[i - 1], steps[i])
+            } else {
+                jumps[points.size] = Hop.entries[hop]
+            }
         }
         return Walk(steps, points, reached, jumps, breaks)
     }

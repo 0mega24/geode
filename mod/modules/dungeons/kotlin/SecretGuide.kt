@@ -49,7 +49,8 @@ class SecretGuide {
     fun Scope.listen() {
         dungeonRooms { room ->
             here = room
-            if (room != null) RoomSecrets.all[room.id]?.let { hunts.getOrPut(room) { SecretHunt(it) } }
+            val secrets = room?.let { RoomSecrets.all[it.id] }
+            if (secrets != null && room !in hunts) hunts[room] = SecretHunt(secrets)
         }
         GameEvents.usedBlock.listen { at ->
             clicked = at
@@ -64,7 +65,9 @@ class SecretGuide {
             val isBat = it.sound.value() == SoundEvents.BAT_DEATH && it.volume == SECRET_BAT
             if (isBat) take(BlockPos.containing(it.x, it.y, it.z)) { at -> died(at) }
         }
-        packet<ClientboundTakeItemEntityPacket> { items.remove(it.itemId)?.let { at -> take(at) { own -> picked(own) } } }
+        packet<ClientboundTakeItemEntityPacket> {
+            items.remove(it.itemId)?.let { at -> take(at) { own -> picked(own) } }
+        }
     }
 
     fun forget() {
@@ -95,11 +98,11 @@ class SecretGuide {
     }
 
     fun tick(game: Minecraft, tools: Tools, isOn: Boolean) {
-        val room = here
+        val room = here.takeIf { isOn }
         val hunt = hunts[room]
         val level = game.level
         val player = game.player
-        if (!isOn || room == null || hunt == null || level == null || player == null) return clear()
+        if (room == null || hunt == null || level == null || player == null) return clear()
         if (tools != this.tools) {
             this.tools = tools
             hunt.retry()
@@ -139,16 +142,29 @@ class SecretGuide {
         val isRow = hunt.secrets.steps(number).size > 1
         val route = way.route
         val words = when {
-            hunt.isBlocked(number) -> listOf(hunt.needs(number)?.let { "Needs ${it.tool}" } ?: "No way yet")
-            route == null -> emptyList()
-            else -> (route.hops.values.map { it.word } + listOfNotNull("Break".takeIf { route.breaks.isNotEmpty() })).distinct()
+            hunt.isBlocked(number) -> {
+                listOf(hunt.needs(number)?.let { "Needs ${it.tool}" } ?: "No way yet")
+            }
+
+            route == null -> {
+                emptyList()
+            }
+
+            else -> {
+                (route.hops.values.map { it.word } + listOfNotNull("Break".takeIf { route.breaks.isNotEmpty() }))
+                    .distinct()
+            }
         } + steps.map { it.second.task.word }
         row = "§e${words.first()}" + words.drop(1).joinToString("") { " §8> §7$it" }
         marks = steps.mapIndexed { i, (place, mark) ->
             val word = if (i == 0) mark.task.now else mark.task.word
-            Waypoint(if (isRow) "$place $word" else word, room.place(mark.at), if (i == 0) Theme.yellow else LATER)
+            Waypoint(
+                if (isRow) "$place $word" else word,
+                room.place(mark.at),
+                if (i == 0) Theme.yellow else Theme.quiet,
+            )
         } + (hunt.open - number).flatMap { other -> hunt.steps(other).takeLast(1) }.map { (_, mark) ->
-            Waypoint(mark.task.word, room.place(mark.at), LATER, isOneOfMany = true).apply { isSilent = true }
+            Waypoint(mark.task.word, room.place(mark.at), Theme.quiet, isOneOfMany = true).apply { isSilent = true }
         }
         val first = steps.first().second
         charge = if (first.task == Task.SUPERBOOM) charge(level, room.place(first.at)) else null
@@ -175,7 +191,6 @@ class SecretGuide {
         /** Blocks of the line that you see, and ticks between two looks at the places. */
         const val FAR = 64
         const val OFTEN = 5
-        const val LATER = 0x90A8A8A8.toInt()
         val SEARCHED by HypixelValues.pattern("dungeon.searched")
         val ITEMS by HypixelValues.pattern("dungeon.secret_items")
     }

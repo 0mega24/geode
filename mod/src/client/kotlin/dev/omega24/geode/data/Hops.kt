@@ -60,7 +60,8 @@ internal class Hops(private val footing: Footing) {
     /** You go [REACH] blocks where you look, or to the wall before that, and then you fall. */
     private fun land(x: Int, y: Int, z: Int, way: Vec3): BlockPos? {
         val start = Vec3(x + 0.5, y + 0.1, z + 0.5)
-        val end = (1..REACH).map { BlockPos.containing(start.add(way.scale(it.toDouble()))) }
+        val end = (1..REACH)
+            .map { BlockPos.containing(start.add(way.scale(it.toDouble()))) }
             .takeWhile { footing.clear(it.x, it.y, it.z) }
             .lastOrNull() ?: return null
         val down = (0..FALL).firstOrNull { !footing.clear(end.x, end.y - it, end.z) || stands(end.below(it)) }
@@ -70,9 +71,11 @@ internal class Hops(private val footing: Footing) {
     /** One step to the side, or up or down like a stair, where the blocks that you break leave a floor; or straight down. */
     private fun dig(x: Int, y: Int, z: Int, add: (BlockPos, Float, Hop) -> Unit) {
         val from = BlockPos(x, y, z)
-        for (side in Direction.Plane.HORIZONTAL) for (up in -1..1) {
-            val to = from.offset(side.stepX, up, side.stepZ)
-            if (footing.isSolid(to.x, to.y - 1, to.z)) dig(from, to, add)
+        for (side in Direction.Plane.HORIZONTAL) {
+            for (up in -1..1) {
+                val to = from.offset(side.stepX, up, side.stepZ)
+                if (footing.isSolid(to.x, to.y - 1, to.z)) dig(from, to, add)
+            }
         }
         val down = (1..FALL).firstOrNull { footing.isSolid(x, y - it - 1, z) } ?: return
         dig(from, from.below(down), add)

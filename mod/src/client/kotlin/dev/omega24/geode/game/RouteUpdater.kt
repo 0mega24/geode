@@ -55,14 +55,18 @@ class RouteUpdater {
         }
         if (!isDue || isBusy) return
         isBusy = true
-        Routes.find(level, feet, to, ahead, tools) { found ->
+        val done = { found: Route? ->
             isBusy = false
-            if (goal != to || game.level !== level) return@find
-            route = found
-            next = 1
-            here = found?.points?.firstOrNull() ?: feet
-            walked = 0.0
+            if (goal == to && game.level === level) begin(found, feet)
         }
+        if (tools == null) Routes.find(level, feet, to, ahead, done) else Routes.find(level, feet, to, tools, done)
+    }
+
+    private fun begin(found: Route?, feet: Vec3) {
+        route = found
+        next = 1
+        here = found?.points?.firstOrNull() ?: feet
+        walked = 0.0
     }
 
     /** Moves along the line, never back, and tells how far you are from it. */

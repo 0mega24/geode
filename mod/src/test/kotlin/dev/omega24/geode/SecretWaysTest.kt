@@ -19,20 +19,17 @@ import kotlin.test.assertEquals
 
 /** The way to a secret with each of the tools that a player may have or lack. */
 class SecretWaysTest {
-    /** Two floors with [wall] between them, from a drawing: each letter is a column of blocks along x. */
+    /**
+     * From a drawing, where each letter is a column of blocks along x: `_` a floor, a space a hole that you do not get out
+     * of, `#` a wall, and `=` one that no tool breaks.
+     */
     private class Hall(private val columns: String) : Ground {
         override fun at(x: Int, y: Int, z: Int): Int {
             if (z !in 0..2 || x !in columns.indices || y < 0) return Cell.NEVER or Cell.FULL
             return when (columns[x]) {
-                // A floor.
                 '_' -> if (y == 20) Cell.FULL else Cell.AIR
-
-                // A hole, and you do not get out of it.
                 ' ' -> if (y == 0) Cell.FULL else Cell.AIR
-
-                // A wall, and one that no tool breaks.
                 '#' -> Cell.FULL
-
                 else -> Cell.FULL or Cell.HARD
             }
         }
@@ -43,9 +40,9 @@ class SecretWaysTest {
         return Routes.find(Pathfinder(Hall(columns)), Vec3(0.5, 21.0, 1.5), goal, Tools(tools))!!
     }
 
-    private fun told(route: Route) = when {
-        route.end != null -> (route.hops.values + List(route.breaks.size) { Hop.BREAK }).joinToString().ifEmpty { "on foot" }
-        else -> "needs ${route.needs}"
+    private fun told(route: Route): String {
+        if (route.end == null) return "needs ${route.needs}"
+        return (route.hops.values + List(route.breaks.size) { Hop.BREAK }).joinToString().ifEmpty { "on foot" }
     }
 
     private val none = emptySet<Hop>()
@@ -134,7 +131,7 @@ class SecretWaysTest {
             .groupingBy { it }
             .eachCount()
             .toSortedMap()
-        assertEquals("{a way=369, needs BREAK=10, needs ETHERWARP=10, needs null=12}", "$found")
+        assertEquals("{a way=369, needs BREAK=14, needs ETHERWARP=10, needs null=8}", "$found")
     }
 
     private companion object {

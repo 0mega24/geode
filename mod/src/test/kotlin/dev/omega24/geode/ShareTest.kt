@@ -114,7 +114,7 @@ class ShareTest {
     @Test
     fun `Hypixel is asked for the party when it may be another one`() {
         var now = 100_000L
-        var asked = 0
+        var asked: Int
         val place = Place(one) { now }
 
         fun after(seconds: Int, vararg chat: String): Int {

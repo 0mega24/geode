@@ -333,6 +333,18 @@ func TestCardWithTwoNames(t *testing.T) {
 	}
 }
 
+// A maker may name anybody to put out. Only who was in the goal is told.
+func TestPutOutOfNobody(t *testing.T) {
+	s := &shared.Service{Pool: pgtest.As(t, pgtest.New(t), pg.Players), Plays: func(string) bool { return true }}
+	if _, err := s.Put(t.Context(), goalID(1), playerID(0), wanting("w", 1)); err != nil {
+		t.Fatal(err)
+	}
+	told, err := s.Put(t.Context(), goalID(1), playerID(0), shared.Goal{Wanted: "w", Out: []string{playerID(1), playerID(2)}})
+	if want := []string{playerID(0), playerID(1)}; err != nil || !slices.Equal(told, want) {
+		t.Errorf("told %v, want %v: %v", told, want, err)
+	}
+}
+
 // So many strangers can ask as they like: who plays still has the newest.
 func TestOldestAskedGoes(t *testing.T) {
 	pool := pgtest.As(t, pgtest.New(t), pg.Players)
@@ -388,6 +400,9 @@ func TestOwnData(t *testing.T) {
 
 	if status, text := ben.ask("DELETE", "/v1/me", ""); status != http.StatusNoContent {
 		t.Fatal(status, text)
+	}
+	if got := <-ben.said; got.Kind != "deleted" {
+		t.Errorf("his other PC hears %s", got.Kind)
 	}
 	if status, _ := ben.ask("GET", "/v1/me", ""); status != http.StatusUnauthorized {
 		t.Errorf("his token is still good: %d", status)

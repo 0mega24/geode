@@ -17,7 +17,7 @@ import net.minecraft.client.gui.screens.Screen
 import java.net.URI
 
 /** What goes to the server, before any of it does. Both answers look the same, and to close it is a no. */
-class ConsentScreen(private val main: Main, server: URI, private val parent: Screen?) :
+class ConsentScreen(private val main: Main, server: URI, behind: String, private val parent: Screen?) :
     CanvasScreen("Share with your party"),
     CoversHud {
     private val page = MenuPage(
@@ -26,7 +26,11 @@ class ConsentScreen(private val main: Main, server: URI, private val parent: Scr
             top = { headline("Share with your party over §b${server.authority}§f?") },
             foot = { grid(listOf(answer("Yes, share", ::agree), answer("No, turn it off", ::onClose)), 2) },
         ),
-    ) { groups(*(ABOUT.map { (title, lines) -> part(title, lines) } + part("An example", EXAMPLE)).toTypedArray()) }
+    ) {
+        groups(
+            *(about(behind).map { (title, lines) -> part(title, lines) } + part("An example", EXAMPLE)).toTypedArray(),
+        )
+    }
 
     private fun StyledComponents.part(title: String, lines: List<String>) =
         list(title, lines.map { text("§7$it", isSmall = true) })
@@ -53,26 +57,34 @@ class ConsentScreen(private val main: Main, server: URI, private val parent: Scr
         const val WIDTH = 340
         const val FRIEND = "00000000-0000-4000-8000-000000000002"
 
-        val ABOUT = listOf(
+        /** [behind] is the company before the server, as the server says. It says so at the sign-in, before it hears who you are. */
+        fun about(behind: String) = listOf(
             "What goes to this server" to listOf(
                 "Who you are: your name and account. Mojang confirms them; your password and your Minecraft token never go there",
                 "While you play SkyBlock: the name of the Hypixel server and the accounts in your party",
                 "The dungeon secrets that you find, and the blocks that you ping",
-                "For shared goals: what you gained, locked with keys that only the members have",
+                "For shared goals: who you invite, what you want and what you gained. Only the last two are locked, with keys that the server never gets",
                 "As with every website, your IP address",
             ),
             "What it is for" to listOf(
                 "The party sees your secrets and pings in the same run, and the members of a goal add up what they gained",
             ),
             "Who can read it" to listOf(
-                "The party, and the members of each goal that you join",
-                "Who runs the server can read all but the content of goals. They see who is in a goal, and when it changes",
+                "The party. A goal: all who are in it, whom you ask to join, and who of your party asks you",
+                "Who runs the server: all but what is locked. They see who is in a goal, and when it changes",
+                if (behind.isEmpty()) {
+                    "If a company stands before the server, such as Cloudflare, it reads the same. Then you are asked again, with its name"
+                } else {
+                    "§e$behind§7 stands before this server, and can read the same as who runs it"
+                },
             ),
             "How long it stays" to listOf(
-                "Secrets and pings are never saved",
-                "The sign-in lasts 30 days. Goals and the keys of your last 4 PCs stay until you delete them",
+                "Secrets and pings are never saved. The server forgets them about an hour after the last one",
+                "The sign-in lasts 30 days. Goals, whom you invited and the keys of your last 4 PCs stay until you " +
+                    "delete them. A goal that you left keeps what you gained",
                 "Before an update the server saves a copy of all it has. What you delete stays in it for up to 30 days",
                 "§f/geode party-share§7 shows what is there, saves a copy, deletes all of it and stops. Off in the settings stops it too",
+                "To delete all ends your yes on your other PCs as well",
             ),
         )
 

@@ -63,6 +63,7 @@ object Messages {
     private val SERVER = Regex("[A-Za-z0-9_-]{1,32}")
     private val ITEM = Regex("[A-Z0-9_:;.-]{1,64}")
     private val CHEST = Regex("[0-9a-f]{32}")
+    private val COMPANY = Regex("[A-Za-z0-9 .-]{0,40}")
     private val RANDOM = Regex("[A-Za-z0-9_-]{32,200}")
 
     fun parse(text: String): JsonElement = try {
@@ -126,16 +127,20 @@ object Messages {
 
     fun word(json: JsonElement) = json.text("word", RANDOM)
 
+    /** The company that stands before the server and can read all, by what its host says. Empty for none. */
+    fun behind(json: JsonElement) = if (json.asJsonObject.has("behind")) json.text("behind", COMPANY) else ""
+
     /** How long it is good we learn from the server, when it no longer takes it. */
     fun token(json: JsonElement): String {
         require(json.field("until").isJsonPrimitive) { "bad until" }
         return json.text("token", RANDOM)
     }
 
-    fun check(name: String, id: String, word: String) = JsonObject().apply {
+    fun check(name: String, id: String, word: String, isAgain: Boolean) = JsonObject().apply {
         addProperty("name", name)
         addProperty("id", id)
         addProperty("word", word)
+        addProperty("again", isAgain)
     }
 
     fun here(run: PartyRun) = JsonObject().apply {

@@ -25,6 +25,7 @@ const (
 	mostLine = 128 << 10 // bytes of one message; a report of a goal is the largest
 	slowest  = 10 * time.Second
 	heavy    = 10 // a message that costs the server or the others as much as so many facts
+	mostID   = 64 // bytes of the id that a game gives a message; it is sent back
 	aGoal    = "goal/"
 )
 
@@ -39,6 +40,8 @@ const (
 	topicHere  = "here"
 	topicParty = "party"
 	topicMe    = "me"
+
+	kindDeleted = "deleted"
 )
 
 var (
@@ -115,16 +118,17 @@ func (l *line) hear(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		l.heard.Store(time.Now().UnixMilli())
 		var e bus.Event
-		if json.Unmarshal(text, &e) != nil || e.V != bus.Version {
+		if json.Unmarshal(text, &e) != nil || e.V != bus.Version || len(e.ID) > mostID {
 			_ = l.conn.Close(websocket.StatusPolicyViolation, errNonsense.Error())
 			return errNonsense
 		}
+		wait := l.p.Bus.Spend(l.id, cost(e))
+		l.heard.Store(time.Now().Add(wait).UnixMilli()) // who has to wait is not silent
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(l.p.Bus.Spend(l.id, cost(e))):
+		case <-time.After(wait):
 		}
 		l.answer(e, l.take(ctx, e))
 	}
@@ -132,7 +136,7 @@ func (l *line) hear(ctx context.Context) error {
 
 func cost(e bus.Event) int {
 	if e.Topic != topicParty || e.Kind != "fact" {
-		return heavy
+		return heavy + len(e.Data)/1024 // a large report is saved as a whole each time
 	}
 	var s party.Seen
 	_ = json.Unmarshal(e.Data, &s) // what is wrong with it is said later
@@ -319,6 +323,9 @@ func (l *line) news(ctx context.Context) error {
 	for _, e := range moments {
 		if err := l.send(ctx, e); err != nil {
 			return err
+		}
+		if e.Topic == topicMe && e.Kind == kindDeleted {
+			return bus.ErrHeld
 		}
 	}
 	for _, topic := range changed {

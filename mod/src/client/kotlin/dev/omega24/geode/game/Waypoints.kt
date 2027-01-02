@@ -11,9 +11,12 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector4f
+import kotlin.math.max
 
 /** A place to go to. It shows through walls, because it is about the way and not about what is there. */
 class Waypoint(
@@ -123,15 +126,26 @@ object Waypoints {
         graphics.pose().popMatrix()
     }
 
+    /** Where its square stands for an [eye] there. */
+    fun spot(waypoint: Waypoint, eye: Vec3): Vec3 {
+        val level = Minecraft.getInstance().level
+        if (level == null || !eye.closerThan(waypoint.middle, MIDDLE_FROM)) return waypoint.middle
+        val shape = level.getBlockState(waypoint.at).getShape(level, waypoint.at)
+        if (shape.isEmpty) return waypoint.middle
+        return onSide(eye, shape.bounds().move(waypoint.at), waypoint.middle) {
+            !level.getBlockState(waypoint.at.relative(it)).isSolidRender
+        }
+    }
+
     private fun look(waypoint: Waypoint, eye: Vec3, width: Int, height: Int, font: Font) {
-        val away = waypoint.middle.subtract(eye)
+        val away = spot(waypoint, eye).subtract(eye)
         matrix.transform(point.set(away.x.toFloat(), away.y.toFloat(), away.z.toFloat(), 1f))
         // Behind you.
         if (point.w < 0.05f) return
         val x = ((point.x / point.w + 1) / 2 * width).toInt()
         val y = ((1 - point.y / point.w) / 2 * height).toInt()
         if (x !in -EDGE..width + EDGE || y !in -EDGE..height + EDGE) return
-        val metres = away.length()
+        val metres = waypoint.middle.distanceTo(eye)
         val way = walk?.takeIf { waypoint === marked && it > metres * DETOUR }?.let { " · $it m to walk" }.orEmpty()
         val name = if (waypoint.isSilent) "" else waypoint.name
         val distance = if (waypoint.isSilent) "" else "${metres.toInt()} m$way"
@@ -173,6 +187,35 @@ object Waypoints {
     private const val LINE = 3
     private const val TEXT = 3
     private const val EDGE = 60
+}
+
+/** Blocks: so near the mark is on a side of its block, and from there on in the [middle][Waypoint.middle] of it. */
+private const val SIDE_UNTIL = 8.0
+private const val MIDDLE_FROM = 12.0
+
+/** Blocks in front of a side from which the mark is all on it. */
+private const val BEFORE = 0.5
+
+/**
+ * The middle of the side of [box] that you see. Of more than one the one that you are most in front of counts most, so it
+ * slides from side to side as you walk around. A side with a block before it is not open, and far away it is [middle].
+ */
+fun onSide(eye: Vec3, box: AABB, middle: Vec3, isOpen: (Direction) -> Boolean): Vec3 {
+    val away = eye.subtract(box.center)
+    var sides = Vec3.ZERO
+    var all = 0.0
+    var most = 0.0
+    for (side in Direction.entries) {
+        val half = (box.max(side.axis) - box.min(side.axis)) / 2
+        val before = away.get(side.axis) * side.axisDirection.step - half
+        if (before <= 0 || !isOpen(side)) continue
+        sides = sides.add(Vec3.ZERO.relative(side, half * before * before))
+        all += before * before
+        most = max(most, before)
+    }
+    if (all == 0.0) return middle
+    val near = ((MIDDLE_FROM - eye.distanceTo(middle)) / (MIDDLE_FROM - SIDE_UNTIL)).coerceIn(0.0, 1.0)
+    return middle.lerp(box.center.add(sides.scale(1 / all)), near * (most / BEFORE).coerceAtMost(1.0))
 }
 
 /** A waypoint on the screen, in pixels. Its text stands above its square. */

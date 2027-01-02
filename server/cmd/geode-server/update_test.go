@@ -32,7 +32,7 @@ type steady struct {
 func (g *steady) play(ctx context.Context) {
 	for ctx.Err() == nil {
 		conn, _, err := websocket.Dial(ctx, g.s.players+"/v1/bus", &websocket.DialOptions{
-			HTTPHeader: http.Header{"Authorization": {"Bearer " + g.token}},
+			HTTPHeader: g.header(),
 		})
 		if err != nil {
 			time.Sleep(20 * time.Millisecond)

@@ -12,6 +12,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"golang.org/x/time/rate"
+
 	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/pgtest"
 	"github.com/0mega24/geode/server/internal/q"
@@ -64,7 +66,7 @@ func TestSignIn(t *testing.T) {
 	s, m := start(t, db)
 	word := s.Word()
 	m.join(here, word)
-	got, err := s.SignIn(t.Context(), Check{"Anna", anna, word})
+	got, err := s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,13 +76,13 @@ func TestSignIn(t *testing.T) {
 	if left := time.Until(time.UnixMilli(got.Until)); left < 29*24*time.Hour || left > 31*24*time.Hour {
 		t.Error("good for", left)
 	}
-	if _, err := s.SignIn(t.Context(), Check{"Anna", anna, word}); !errors.Is(err, ErrNo) {
+	if _, err := s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word}); !errors.Is(err, ErrNo) {
 		t.Error("the same word again:", err)
 	}
 
 	word = s.Word()
 	m.join(here, word)
-	next, err := s.SignIn(t.Context(), Check{"Anna", anna, word})
+	next, err := s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,6 +98,47 @@ func TestSignIn(t *testing.T) {
 	}
 	if _, err := s.Account(t.Context(), next.Token); !errors.Is(err, ErrNo) {
 		t.Error("signed out:", err)
+	}
+}
+
+// Who was signed in before, and of whom there is nothing now, has deleted all on another PC.
+func TestDeletedElsewhere(t *testing.T) {
+	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
+	s, m := start(t, db)
+	signIn := func(again bool) error {
+		word := s.Word()
+		m.join(here, word)
+		_, err := s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word, Again: again})
+		return err
+	}
+	if err := signIn(true); !errors.Is(err, ErrGone) {
+		t.Error("nothing is known of her:", err)
+	}
+	if isKnown, err := db.IsKnown(t.Context(), anna); isKnown || err != nil {
+		t.Error("and now there is something:", err)
+	}
+	if err := signIn(false); err != nil {
+		t.Error("she says yes anew:", err)
+	}
+	if err := signIn(true); err != nil {
+		t.Error("she is known:", err)
+	}
+}
+
+// One word, sent again and again, must not take the questions of everybody.
+func TestUsedWordAsksNothing(t *testing.T) {
+	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
+	s, m := start(t, db)
+	s.asks = rate.NewLimiter(0, 2)
+	word := s.Word()
+	m.join(here, word)
+	for _, again := range []string{word, word, word + "\n", word[:9] + "\r\n" + word[9:], word} {
+		_, _ = s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: again})
+	}
+	word = s.Word()
+	m.join(here, word)
+	if _, err := s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word}); err != nil || m.asked.Load() != 2 {
+		t.Errorf("%v after %d questions", err, m.asked.Load())
 	}
 }
 
@@ -115,10 +158,10 @@ func TestSignInGoesOnOverANewStart(t *testing.T) {
 	after := New(db, second, here, before.mojang, Plays([]string{anna}, nil))
 	word := before.Word()
 	m.join(here, word)
-	if _, err := after.SignIn(t.Context(), Check{"Anna", anna, word}); err != nil {
+	if _, err := after.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word}); err != nil {
 		t.Error("the new one does not take the word:", err)
 	}
-	if _, err := before.SignIn(t.Context(), Check{"Anna", anna, word}); !errors.Is(err, ErrNo) {
+	if _, err := before.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word}); !errors.Is(err, ErrNo) {
 		t.Error("the word is good twice:", err)
 	}
 }
@@ -133,6 +176,13 @@ func TestExpiredToken(t *testing.T) {
 		if _, err := s.Account(t.Context(), text); (err == nil) != (text == "good") {
 			t.Error(text, err)
 		}
+	}
+	if err := db.SetToken(t.Context(), q.SetTokenParams{Account: ben, Hash: hash("old one of Ben"), Until: time.Now().Add(-time.Second)}); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: s.Word()})
+	if isKnown, err := db.IsKnown(t.Context(), ben); isKnown || err != nil {
+		t.Error("the row of an old token stays:", err)
 	}
 }
 

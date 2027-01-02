@@ -18,6 +18,7 @@ import dev.omega24.geode.game.Waypoints.waypoints
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.together.Finds
 import dev.omega24.geode.together.Ping
+import dev.omega24.geode.together.ServerConnection.ConnectionState
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.BlockPos
@@ -107,7 +108,7 @@ class Main : Module() {
     }
 
     private fun page(parent: Screen?): Screen =
-        server?.takeIf { kept?.isAllowed == false }?.let { ConsentScreen(this, it, parent) }
+        server?.takeIf { kept?.isAllowed == false }?.let { ConsentScreen(this, it, kept?.behind.orEmpty(), parent) }
             ?: ShareScreen(this, parent)
 
     private fun renew(address: String) {
@@ -139,13 +140,39 @@ class Main : Module() {
             asks = false
             game.gui.setScreen(page(null))
         }
-        val sharing = sharing ?: return
+        val sharing = sharing?.takeUnless(::isOver) ?: return
         Boards.told?.let { sharing.enter(runAt(it, party)) }
         sharing.tick()
         val now = if (sharing.choices.hasPings) sharing.line.facts.pings else emptyList()
         if (now == pings) return
         pings = now
         points = now.map { Waypoint(nameOf(it.from), BlockPos(it.x, it.y, it.z), Theme.pink) }
+    }
+
+    /** The server knows nothing of you any more, or has to tell you more before your yes counts. Both ask you anew. */
+    private fun isOver(sharing: Sharing): Boolean {
+        val kept = kept ?: return false
+        when (sharing.line.state) {
+            ConnectionState.DELETED -> {
+                kept.forget()
+                Chats
+                    .tell(
+                        "§eThe server has nothing of you any more, as after Delete all on another PC. Now this PC has nothing either",
+                    )
+                mayAsk = false
+            }
+
+            ConnectionState.BEHIND -> {
+                mayAsk = kept.token == null
+                kept.askAgain(sharing.line.behind)
+            }
+
+            ConnectionState.APART, ConnectionState.TOGETHER, ConnectionState.REFUSED -> {
+                return false
+            }
+        }
+        isNew = true
+        return true
     }
 
     private fun point(): String {
@@ -172,6 +199,9 @@ class Main : Module() {
         Modules.set(id, false)
     }
 
+    /** What "Delete all" leaves on this PC. */
+    fun rest() = kept?.rest().orEmpty()
+
     fun read() = wish { OwnData.words(it.read()) }
 
     fun copy() {
@@ -192,6 +222,7 @@ class Main : Module() {
             isDeleting = false
             if (isDone) {
                 Chats.tell("§aAll is deleted on the server and on this PC. §7Sharing is off")
+                kept.rest().forEach { Chats.tell("§7Still on this PC: §f$it") }
                 stop()
             }
         }) {

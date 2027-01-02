@@ -17,6 +17,7 @@ import net.minecraft.client.gui.screens.ChatScreen
 /** SkyBlock items, recipes and uses in REI, and what a craft still needs. Off, REI shows vanilla again. */
 class Main : Module() {
     override val help = "R recipe, U uses, C crafting helper. Open: REI settings"
+    override val commands = listOf("craft")
     override val screen get() = SkyItems.listSettings
 
     override fun Scope.start() {

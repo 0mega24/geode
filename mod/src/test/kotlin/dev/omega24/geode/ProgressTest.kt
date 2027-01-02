@@ -119,12 +119,12 @@ class ProgressTest {
         "1k gold essence" gives (Goal("gold essence", 1_000) to GoalKind.ESSENCE),
     ) { text -> Goals.read(text)?.let { it to it.kind } }
 
-    /** The list under the goals is where a player learns what there is. The bestiary comes with the item data. */
+    /** They are the first step to a new goal. The bestiary comes with the item data. */
     @Test
-    fun `each kind has an example, and that is a goal of it`() {
+    fun `each kind has one example, and that is a goal of it`() {
         val examples by HypixelValues.rows("counts.examples", columns = 2) { (_, example) -> example }
-        val kinds = examples.filter { "Bestiary" !in it }.map { Goals.read(it)?.kind }.toSet()
-        assertEquals(GoalKind.entries.toSet() - GoalKind.BESTIARY, kinds)
+        val kinds = examples.filter { "Bestiary" !in it }.map { Goals.read(it)?.kind }
+        assertEquals(GoalKind.entries - GoalKind.BESTIARY, kinds.sortedBy { it?.ordinal })
     }
 
     @Test

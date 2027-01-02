@@ -23,6 +23,7 @@ import net.minecraft.client.Minecraft
 /** What is in your sacks: some items on the HUD, and a screen to take out what you need. */
 class Main : Module() {
     override val help = "/geode pull"
+    override val commands = listOf("pull")
 
     override fun Scope.start() {
         val open by setting("key", "", Kind.Key)

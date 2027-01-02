@@ -19,6 +19,8 @@ class Main : Module() {
     override fun Scope.start() {
         val key by setting("key", "key.keyboard.c", Kind.Key)
         val start by setting("start", 4, Kind.Number(2..10, unit = "x"))
+        val front by switch("front", false)
+        look(WorldRenderTweaks::isFrontWithShift) { front }
 
         look(WorldRenderTweaks::zoom) {
             val held = GameEvents.isHeld(key)

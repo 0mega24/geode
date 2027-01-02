@@ -26,6 +26,8 @@ class Main : Module() {
     private val chests = Chests()
     private val powder = Tally()
 
+    override val commands = listOf("loot")
+
     override fun Scope.start() {
         lateinit var card: Card
         val view = setting("view", "both", VIEWS) { card.read() }

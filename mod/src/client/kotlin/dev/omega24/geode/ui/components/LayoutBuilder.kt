@@ -111,15 +111,15 @@ class LayoutBuilder(private val font: StringSplitter) {
         )
     }
 
-    /** As many beside each other as there is room for, with [apart] between them. */
-    fun flow(all: List<Box>, apart: Int) = Box(all.maxOf { it.need }) { room ->
+    /** As many beside each other as there is room for, with [apart] between them, and its rows [put] below each other. */
+    fun flow(all: List<Box>, apart: Int, put: (List<Box>) -> Box = ::stack) = Box(all.maxOf { it.need }) { room ->
         val rows = mutableListOf<List<Box>>()
         for (box in all) {
             val last = rows.lastOrNull()
             val used = last.orEmpty().sumOf { it.need + apart }
             if (last == null || used + box.need > room) rows += listOf(box) else rows[rows.lastIndex] = last + box
         }
-        stack(rows.map { row(it, apart) }).lay(room)
+        put(rows.map { row(it, apart) }).lay(room)
     }
 
     /**

@@ -28,6 +28,7 @@ import kotlin.io.path.writeText
 /** Secrets, pings and goals with your party, over a server that somebody hosts and you name. Nothing goes there before your yes. */
 class Main : Module() {
     override val help = "/geode party-share"
+    override val commands = listOf("party-share")
     override val onByDefault get() = false
     override val screen = ::page
 

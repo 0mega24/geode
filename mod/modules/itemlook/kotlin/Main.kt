@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier
 /** Nothing of this reaches the server, and other players see your real item. */
 class Main : Module() {
     override val help = "/geode look"
+    override val commands = listOf("look")
     override val screen = { parent: Screen? -> LookScreen(parent) }
 
     override fun Scope.start() {

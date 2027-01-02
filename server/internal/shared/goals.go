@@ -168,7 +168,7 @@ func (s *Service) Own(ctx context.Context, me string) (json.RawMessage, error) {
 
 // Forget ends the goals of me, takes me out of all others with what I had for them, drops the keys of my PCs, and does
 // what else has to go with them. All of it goes, or nothing.
-func (s *Service) Forget(ctx context.Context, me string, too func(tx pgx.Tx) error) (map[string][]string, error) {
+func (s *Service) Forget(ctx context.Context, me string, too func(context.Context, pgx.Tx) error) (map[string][]string, error) {
 	concerns := map[string][]string{}
 	return concerns, pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		in, db := &Service{Pool: tx, Plays: s.Plays}, q.New(tx)
@@ -186,7 +186,7 @@ func (s *Service) Forget(ctx context.Context, me string, too func(tx pgx.Tx) err
 			}
 			concerns[id] = all
 		}
-		return errors.Join(db.ForgetSharedGoalRings(ctx, me), db.DropPlayerPCs(ctx, me), too(tx))
+		return errors.Join(db.ForgetSharedGoalRings(ctx, me), db.DropPlayerPCs(ctx, me), too(ctx, tx))
 	})
 }
 
@@ -300,25 +300,8 @@ func (s *Service) Put(ctx context.Context, id, me string, g Goal) ([]string, err
 		if err := db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: me, State: joined}); err != nil {
 			return err
 		}
-		for _, account := range g.Out {
-			if account == me || !uuid.MatchString(account) {
-				return errMake
-			}
-			if err := db.ForgetSharedGoalMember(ctx, q.ForgetSharedGoalMemberParams{Goal: id, Account: account}); err != nil {
-				return err
-			}
-		}
-		for _, account := range g.Invite {
-			if !s.Plays(account) {
-				continue
-			}
-			err := db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: account, State: asked})
-			if err != nil {
-				return err
-			}
-			if err := db.DropOldestAsked(ctx, q.DropOldestAskedParams{Account: account, Most: mostAsked}); err != nil {
-				return err
-			}
+		if err := s.outAndIn(ctx, db, id, me, g); err != nil {
+			return err
 		}
 		members, err := db.SharedGoalMembers(ctx, id)
 		if err != nil {
@@ -331,6 +314,30 @@ func (s *Service) Put(ctx context.Context, id, me string, g Goal) ([]string, err
 		return few(ctx, db, me)
 	})
 	return all, err
+}
+
+func (s *Service) outAndIn(ctx context.Context, db *q.Queries, id, me string, g Goal) error {
+	for _, account := range g.Out {
+		if account == me || !uuid.MatchString(account) {
+			return errMake
+		}
+		if err := db.ForgetSharedGoalMember(ctx, q.ForgetSharedGoalMemberParams{Goal: id, Account: account}); err != nil {
+			return err
+		}
+	}
+	for _, account := range g.Invite {
+		if !s.Plays(account) {
+			continue
+		}
+		err := db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: account, State: asked})
+		if err != nil {
+			return err
+		}
+		if err := db.DropOldestAsked(ctx, q.DropOldestAskedParams{Account: account, Most: mostAsked}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Take is the word of a game that it knows the maker of a goal that it is asked for.

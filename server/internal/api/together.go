@@ -120,7 +120,9 @@ func (p *Players) forget(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 	defer release()
-	concerns, err := p.Shared.Forget(r.Context(), id, func(tx pgx.Tx) error { return q.New(tx).EndToken(r.Context(), id) })
+	concerns, err := p.Shared.Forget(r.Context(), id, func(ctx context.Context, tx pgx.Tx) error {
+		return q.New(tx).EndToken(ctx, id)
+	})
 	if err != nil {
 		fail(w, r, err)
 		return

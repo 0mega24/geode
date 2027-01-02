@@ -205,7 +205,7 @@ class LockedGoals(
     }
 
     /** On a new PC my own report says that I am in the goal: only a PC of mine can have signed that. */
-    private fun isSignedByMe(members: Map<UUID, GoalMember>) = members[me]?.report != null
+    private fun isSignedByMe(members: Map<String, GoalMember>) = members[me]?.report != null
 
     /**
      * Somebody in the goal must have locked it, else the server could give me a key that it knows itself.

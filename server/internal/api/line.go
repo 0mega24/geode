@@ -45,6 +45,7 @@ var (
 	errDead     = errors.New("the game does not answer")
 	errMoved    = errors.New("the next version of the server is there")
 	errNonsense = errors.New("this is no message")
+	errSame     = errors.New("nothing is new to the game")
 )
 
 // line is one WebSocket of one player, from its first byte to its last.
@@ -322,13 +323,13 @@ func (l *line) news(ctx context.Context) error {
 	}
 	for _, topic := range changed {
 		e, err := l.goalNow(ctx, topic)
+		if errors.Is(err, errSame) {
+			continue
+		}
 		if err != nil {
 			// The next look at the token comes in 20 seconds, and by then the database may be back.
 			slog.Error("a goal is not told", "err", err)
 			time.AfterFunc(keepalive, func() { l.p.Bus.Changed(l.id, topic) })
-			continue
-		}
-		if e == nil {
 			continue
 		}
 		if err := l.send(ctx, *e); err != nil {
@@ -339,7 +340,7 @@ func (l *line) news(ctx context.Context) error {
 }
 
 // goalNow is a goal as this player may see it, with the reports that the game does not have yet. Its own it gets only the
-// first time: the game may have started anew, or be on another PC. It is nil when nothing is new to the game.
+// first time: the game may have started anew, or be on another PC. When nothing is new to the game, it is errSame.
 func (l *line) goalNow(ctx context.Context, topic string) (*bus.Event, error) {
 	ctx, stop := context.WithTimeout(ctx, slowest)
 	defer stop()
@@ -362,7 +363,7 @@ func (l *line) goalNow(ctx context.Context, topic string) (*bus.Event, error) {
 		return nil, err
 	}
 	if isKnown && now.all == before.all {
-		return nil, nil
+		return nil, errSame
 	}
 	if _, is := before.reports[l.id]; isIn && !is {
 		v.Members[l.id] = mine

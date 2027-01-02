@@ -76,7 +76,7 @@ object DungeonRooms {
         if (!RoomCell.isBetween(feet.x, feet.z)) cell = RoomCell.of(feet.x, feet.z)
         val cell = cell?.takeIf { it.isInside } ?: return enter(null)
         enter(known[cell])
-        if (here == null && !isSearching) search(plans, cell, near(level, feet, cell))
+        if (here == null && !isSearching) search(plans) { it.find(cell, near(level, feet, cell)) }
     }
 
     private fun load() = CompletableFuture.supplyAsync(
@@ -84,11 +84,14 @@ object DungeonRooms {
         Util.backgroundExecutor(),
     )
 
-    /** A file that cannot be read stays so: after a fault there is no second try in this dungeon. */
-    private fun search(from: CompletableFuture<RoomPlans>, cell: RoomCell, blocks: List<NearBlock>) {
+    /**
+     * Reads the blocks and compares them beside the game: that takes up to 5 ms. A file that cannot be read stays so,
+     * so after a fault there is no second try in this dungeon.
+     */
+    private fun search(from: CompletableFuture<RoomPlans>, find: (RoomPlans) -> DungeonRoom?) {
         isSearching = true
         from
-            .thenApplyAsync({ it.find(cell, blocks) }, Util.backgroundExecutor())
+            .thenApplyAsync(find, Util.backgroundExecutor())
             .whenCompleteAsync({ room: DungeonRoom?, error: Throwable? ->
                 if (from !== plans) return@whenCompleteAsync
                 isSearching = error != null
@@ -104,7 +107,7 @@ object DungeonRooms {
     }
 
     /** What changes stays out: the way through a door, and all that is not in [RoomPlans.KINDS]. */
-    internal fun near(level: ClientLevel, feet: BlockPos, cell: RoomCell): List<NearBlock> {
+    private fun near(level: ClientLevel, feet: BlockPos, cell: RoomCell): List<NearBlock> {
         val found = ArrayList<NearBlock>()
         for (pos in BlockPos.betweenClosed(feet.offset(-FAR, -FAR, -FAR), feet.offset(FAR, FAR, FAR))) {
             val isHere = !RoomCell.isBetween(pos.x, pos.z) && RoomCell.of(pos.x, pos.z) == cell

@@ -25,7 +25,10 @@ import java.awt.Color as AwtColor
  */
 class WheelColor(val now: () -> String, val usual: () -> Int, val set: (String) -> Unit)
 
-/** A wheel for a color, a bar for how bright it is, its hex and the colors of the theme. */
+/**
+ * A wheel for a color, a bar for how bright it is, its hex and the colors of the theme. Black has no other color at any
+ * place of the wheel, so a click on that makes it bright.
+ */
 class ColorWheel {
     private enum class Grip { WHEEL, BRIGHT }
 
@@ -87,7 +90,10 @@ class ColorWheel {
             x + RADIUS + (cos(turn) * strength * RADIUS).roundToInt(),
             middle + (sin(turn) * strength * RADIUS).roundToInt(),
         )
-        clicks.spot(x, y, SIZE, SIZE) { grip = Grip.WHEEL }
+        clicks.spot(x, y, SIZE, SIZE) {
+            grip = Grip.WHEEL
+            if (bright == 0f) bright = 1f
+        }
 
         val bar = x + SIZE + Space.EDGE
         graphics.fillGradient(bar, y, bar + BAR, y + SIZE, AwtColor.HSBtoRGB(hue, strength, 1f), Theme.BLACK)

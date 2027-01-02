@@ -218,7 +218,7 @@ class ChatTest : FabricClientGameTest {
         waitFor(context, { "sent: $sent" }) { sent.lastOrNull() == "pc " + "a wave ".repeat(LONG).trim() }
 
         open()
-        press(context.on { it.font.width("AllPl") + 19.0 }, null, InputConstants.MOUSE_BUTTON_RIGHT, TABS)
+        Fits.press(context, "Players", InputConstants.MOUSE_BUTTON_RIGHT)
         check(context.on { OpenTabs.beside } == setOf(ChatTab.PLAYERS)) { "beside: ${OpenTabs.beside}" }
         check(lines().any { "not seen at all" in it } && lines().none { "Stash" in it }) { "both: ${lines()}" }
         context.takeScreenshot("chat-tabs-both")
@@ -372,7 +372,7 @@ class ChatTest : FabricClientGameTest {
         fake.chat(Component.literal("§eAnother race? ").append(yes).append(no))
         waitFor(context, { "${lines().take(3)}" }) { lines().any { "Another race" in it } }
         context.takeScreenshot("chat-yes")
-        repeat(2) { press(FAR, null, InputConstants.MOUSE_BUTTON_LEFT, FAR) }
+        repeat(2) { press(context.on { ChatBox.right + 20.0 }, 1, InputConstants.MOUSE_BUTTON_LEFT) }
         waitFor(context, { "${lines().take(3)}" }) { lines().any { "chatprompt a yes" in it } }
         check(lines().none { "prompt a yes" in it && "x2" in it }) { "sent twice: ${lines().take(4)}" }
         context.setScreen { null }
@@ -488,7 +488,6 @@ class ChatTest : FabricClientGameTest {
 
         /** Less than half of the way that a line slides. */
         const val HALF = 120f
-        const val FAR = 200.0
 
         /** At a GUI scale of 3 the least that the game allows. */
         const val SMALL = 960
@@ -497,9 +496,6 @@ class ChatTest : FabricClientGameTest {
         /** Words for more than the width of the window. */
         const val LONG = 24
         val SWITCHES = listOf("keep", "send", "combine")
-
-        /** The middle of the upper row of tabs: two rows, 20 lines and what you write are below its top. */
-        const val TABS = 217.0
 
         /** 1, 10 to 19, 21 and 31. */
         const val HITS = 13

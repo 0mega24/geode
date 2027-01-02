@@ -3,6 +3,7 @@ package dev.omega24.geode.hud
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import kotlin.math.ceil
 
 /**
  * Where the line that you write stands: right below the lines of the chat, which are where the game has them or above what
@@ -48,11 +49,22 @@ object ChatInput {
         bottom = height - floor
     }
 
-    /** All of the open chat as the game would have it, with the tabs and the line that you write. */
-    private val wanted get() = HIGH + OpenTabs.high + (linesHeight * ChatBox.scale).toInt()
-    internal val linesHeight: Int get() {
+    /** The open chat with [lines] of this height, the tabs and the line that you write. */
+    private fun all(lines: Int) = HIGH + OpenTabs.high + ceil(lines * ChatBox.scale).toInt()
+
+    private val wanted get() = all(linesHeight)
+
+    /** How high the lines of the open chat are in the game, however few there are. */
+    internal val heightOfGame: Int get() {
         val options = Minecraft.getInstance().options
-        return ChatComponent.getHeight(options.chatHeightFocused().get())
+        val names = if (ChatBox.hasBoxes) (ChatTab.PITCH / ChatBox.scale).toInt() else 0
+        return ChatComponent.getHeight(options.chatHeightFocused().get()) + names
+    }
+
+    /** No higher than the messages need, so nothing is empty between them and the tabs. */
+    internal val linesHeight: Int get() {
+        val room = (bottom - HudPositions.GAP - HIGH - OpenTabs.high) / ChatBox.scale
+        return ChatRows.height(minOf(heightOfGame, room.toInt()))
     }
 
     /** Where the lines of the open chat start: below the tabs, when those are on top. */
@@ -62,7 +74,7 @@ object ChatInput {
     private fun isUnder(part: HudPart, at: ScreenRectangle, height: Int): Boolean {
         if (at.left() - HudPositions.GAP >= ChatRoom.wide || at.height() == 0) return false
         if (part is GamePart && part.isOfGame) return at.top() > height / 2
-        return part.layout.free != null && at.top() > height / 2 && at.top() >= wanted + 2 * HudPositions.GAP
+        return part.layout.free != null && at.top() > height / 2 && at.top() >= all(heightOfGame) + 2 * HudPositions.GAP
     }
 
     private fun isBeside(part: HudPart, at: ScreenRectangle, height: Int) =

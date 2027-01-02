@@ -107,7 +107,8 @@ data class ChatLine(
     val picture: String = about.picture,
     val click: String? = null,
 ) {
-    private val sorted = things.sortedWith(Thing.ORDER)
+    /** The colours of a level up are those of stats and no rarities, so it keeps the order of Hypixel. */
+    private val sorted = if (about == About.LEVEL) things else things.sortedWith(Thing.ORDER)
     private val title get() = "§$color$head" + if (times > 1) " §7x$times" else ""
 
     /** With `§` codes. */
@@ -140,8 +141,9 @@ data class ChatLine(
         }
     }
 
+    /** In small letters, but for a level up, which is rare and worth reading. */
     fun component(): Component {
-        val line = Component.empty().withStyle { it.withFont(ChatBox.SMALL) }
+        val line = Component.empty().withStyle { if (about == About.LEVEL) it else it.withFont(ChatBox.SMALL) }
         rows().forEachIndexed { i, row ->
             if (i > 0) line.append("\n")
             if (ChatLines.look == ChatLines.ChatLineStyle.PICTURE) line.append(picture()).append(" ")

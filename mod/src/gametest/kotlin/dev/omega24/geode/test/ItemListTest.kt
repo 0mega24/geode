@@ -164,15 +164,16 @@ class ItemListTest : FabricClientGameTest {
         check(withAlt() > 0) { "in a chest with Alt the tooltip does not move" }
         context.setScreen { null }
 
-        context.window(960, 720, 3)
-        val lore = arrayOf("§7Cost", "§6100 Coins", "") + Array(LINES) { "§7Line $it of a long text" }
-        val offer = FakeSkyBlock.item(Items.DIAMOND, "OFFER", "§aOffer", *lore)
-        val sell = FakeSkyBlock.item(Items.HOPPER, "", "§aSell Item")
-        fake.menu("Lumber Merchant", (0 until OFFERS).associateWith { offer } + (49 to sell))
-        context.hover(OFFER)
+        context.window(640, 480, 2)
+        val lore = Array(LINES) { "§7Line $it of a long text" }
+        val pet = FakeSkyBlock.item(Items.BONE, "PET", "§7[Lvl 1] §6Bal", *lore)
+        fake.menu("(1/1) Pets", (0 until PETS).associateWith { pet })
+        context.hover(PET)
+        context.shot("page-long")
         val top = top(context)
-        check(turn() == 0 && top(context) < top) { "over a page of ours that scrolls the tooltip has the wheel" }
-        context.hover(OFFER)
+        check(turn() == 0) { "over a page of ours the tooltip has the wheel" }
+        check(top(context) < top) { "the page of ours does not scroll" }
+        context.hover(PET)
         val moved = top(context)
         check(withAlt() > 0 && top(context) == moved) { "with Alt over a page of ours the tooltip does not move" }
         context.shot("page-long-tooltip")
@@ -181,9 +182,9 @@ class ItemListTest : FabricClientGameTest {
         TallTooltip.seen = null
     }
 
-    /** Where the offer in the middle of the list is. */
+    /** Where a pet in the middle of the page is. */
     private fun top(context: ClientGameTestContext) =
-        context.on { (it.gui.screen() as AbstractContainerScreen<*>).menu.slots[OFFER].y }
+        context.on { (it.gui.screen() as AbstractContainerScreen<*>).menu.slots[PET].y }
 
     private fun list() = ScreenOverlayImpl.getEntryListWidget() as PaginatedEntryListWidget
 
@@ -234,8 +235,8 @@ private const val TRIES = 5
 private const val SCALE = 3.0
 private const val LINES = 60
 private const val LONG_ITEMS = 200
-private const val OFFERS = 16
-private const val OFFER = 4
+private const val PETS = 54
+private const val PET = 22
 
 /** How far down the card of the list. */
 private val PLACES = mapOf("items" to 0.5, "page number" to 0.03, "last row" to 0.93)

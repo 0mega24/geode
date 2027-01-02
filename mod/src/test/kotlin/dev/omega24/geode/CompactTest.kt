@@ -467,7 +467,7 @@ class CompactTest {
                 "§f                 Team Score: §a300 §f(§6S+§f)",
                 line,
             ),
-            listOf("§cMaster Floor 5 300 S+ §8- §bstats"),
+            listOf("§cMaster Floor V 300 S+ §8- §bstats"),
         ),
         Case("a form that nobody knows", run.take(1) + line, run.take(1) + line),
     ) { blocks(Compact(), it) }

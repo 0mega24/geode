@@ -51,19 +51,19 @@ func (m *mojang) join(address, word string) {
 	m.joined["Anna "+join(address, word)] = strings.ReplaceAll(anna, "-", "")
 }
 
-func start(t *testing.T, db *q.Queries) (*Service, *mojang) {
+func start(t *testing.T, pool Database) (*Service, *mojang) {
 	t.Helper()
 	m := &mojang{joined: map[string]string{}}
 	fake := httptest.NewServer(m)
 	t.Cleanup(fake.Close)
-	s := New(db, []byte("key"), here, fake.URL, Plays([]string{anna, ben}, nil))
+	s := New(pool, []byte("key"), here, fake.URL, Plays([]string{anna, ben}, nil))
 	s.client.Timeout = 200 * time.Millisecond
 	return s, m
 }
 
 func TestSignIn(t *testing.T) {
-	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
-	s, m := start(t, db)
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	s, m := start(t, pool)
 	word := s.Word()
 	m.join(here, word)
 	got, err := s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word})
@@ -89,7 +89,7 @@ func TestSignIn(t *testing.T) {
 	if _, err := s.Account(t.Context(), got.Token); !errors.Is(err, ErrNo) {
 		t.Error("the token before the last sign-in:", err)
 	}
-	off := New(db, []byte("key"), here, "", Plays([]string{ben}, nil))
+	off := New(pool, []byte("key"), here, "", Plays([]string{ben}, nil))
 	if _, err := off.Account(t.Context(), next.Token); !errors.Is(err, ErrNo) {
 		t.Error("taken off the list:", err)
 	}
@@ -103,8 +103,9 @@ func TestSignIn(t *testing.T) {
 
 // Who was signed in before, and of whom there is nothing now, has deleted all on another PC.
 func TestDeletedElsewhere(t *testing.T) {
-	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
-	s, m := start(t, db)
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	db := q.New(pool)
+	s, m := start(t, pool)
 	signIn := func(again bool) error {
 		word := s.Word()
 		m.join(here, word)
@@ -125,10 +126,52 @@ func TestDeletedElsewhere(t *testing.T) {
 	}
 }
 
+// Who plays each day would else never read the name of the new one.
+func TestAnotherCompanyEndsTheSignIn(t *testing.T) {
+	s, m := start(t, pgtest.As(t, pgtest.New(t), pg.Players))
+	signIn := func(again bool) string {
+		word := s.Word()
+		m.join(here, word)
+		got, err := s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word, Again: again})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Token
+	}
+	token := signIn(false)
+	s.Behind = "Cloudflare"
+	if _, err := s.Account(t.Context(), token); !errors.Is(err, ErrNo) {
+		t.Error("the sign-in from before goes on:", err)
+	}
+	if id, err := s.Account(t.Context(), signIn(true)); id != anna || err != nil {
+		t.Error("she cannot sign in anew:", id, err)
+	}
+}
+
+// Who plays stays signed in. Who shares no goal would else be taken for somebody who deleted all.
+func TestSignInGoesOnForWhoPlays(t *testing.T) {
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	db := q.New(pool)
+	s, _ := start(t, pool)
+	day := 24 * time.Hour
+	for left, want := range map[time.Duration]time.Duration{day: tokenLasts, tokenLasts - day/2: tokenLasts - day/2} {
+		if err := db.SetToken(t.Context(), q.SetTokenParams{Account: anna, Hash: hash("word"), Until: time.Now().Add(left)}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Account(t.Context(), "word"); err != nil {
+			t.Fatal(err)
+		}
+		got, err := db.TokenAccount(t.Context(), hash("word"))
+		if off := time.Until(got.Until) - want; err != nil || off.Abs() > time.Minute {
+			t.Errorf("%v before the end: good for %v, want %v: %v", left, time.Until(got.Until), want, err)
+		}
+	}
+}
+
 // One word, sent again and again, must not take the questions of everybody.
 func TestUsedWordAsksNothing(t *testing.T) {
-	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
-	s, m := start(t, db)
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	s, m := start(t, pool)
 	s.asks = rate.NewLimiter(0, 2)
 	word := s.Word()
 	m.join(here, word)
@@ -144,7 +187,8 @@ func TestUsedWordAsksNothing(t *testing.T) {
 
 // An update starts the server anew between the word and the check.
 func TestSignInGoesOnOverANewStart(t *testing.T) {
-	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	db := q.New(pool)
 	first, err := Key(t.Context(), db)
 	if err != nil {
 		t.Fatal(err)
@@ -153,9 +197,9 @@ func TestSignInGoesOnOverANewStart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before, m := start(t, db)
+	before, m := start(t, pool)
 	before.key = first
-	after := New(db, second, here, before.mojang, Plays([]string{anna}, nil))
+	after := New(pool, second, here, before.mojang, Plays([]string{anna}, nil))
 	word := before.Word()
 	m.join(here, word)
 	if _, err := after.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word}); err != nil {
@@ -167,8 +211,9 @@ func TestSignInGoesOnOverANewStart(t *testing.T) {
 }
 
 func TestExpiredToken(t *testing.T) {
-	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
-	s, _ := start(t, db)
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	db := q.New(pool)
+	s, _ := start(t, pool)
 	for text, end := range map[string]time.Duration{"old": -time.Second, "good": time.Minute} {
 		if err := db.SetToken(t.Context(), q.SetTokenParams{Account: anna, Hash: hash(text), Until: time.Now().Add(end)}); err != nil {
 			t.Fatal(err)
@@ -187,7 +232,7 @@ func TestExpiredToken(t *testing.T) {
 }
 
 func TestRefused(t *testing.T) {
-	db := q.New(pgtest.As(t, pgtest.New(t), pg.Players))
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
 	status := func(code int) http.HandlerFunc {
 		return func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(code) }
 	}
@@ -210,7 +255,7 @@ func TestRefused(t *testing.T) {
 		"Mojang is silent":          {answer: func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }, want: ErrSilent, asked: 1},
 	} {
 		t.Run(name, func(t *testing.T) {
-			s, m := start(t, db)
+			s, m := start(t, pool)
 			m.answer = c.answer
 			if c.who.Name == "" {
 				c.who = Check{Name: "Anna", ID: anna}

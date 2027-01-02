@@ -299,7 +299,7 @@ private class Board(private val sources: Sources, private val options: Options) 
             } else if (line.kind !in NEVER && line.kind !in YOU && !Sidebars.isOwned(line.kind) &&
                 Cards.powder(line.text) == null
             ) {
-                val row = if (": " in line.text) CardRow.of(line.text) else CardRow(line.text.trim())
+                val row = if (": " in line.text) Cards.line(line.text) else CardRow(line.text.trim())
                 if (line.kind == SidebarLineKind.OBJECTIVE) row.command = "/quests"
                 if (line.kind == SidebarLineKind.UNKNOWN) row.unknown = line.text.plain.trim()
                 group += row.withGain()

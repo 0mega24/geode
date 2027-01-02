@@ -44,6 +44,7 @@ class DungeonsTest : FabricClientGameTest {
             context.command("dungeons on")
             run("Fighting", 12, 80, "3/7")
             wait("the card and the line") { shown() == setOf("dungeons", "next") }
+            context.takeScreenshot("dungeon-no-map")
             val map = MadeMap(fake)
             map.send()
             wait("the map too") { shown() == PARTS }

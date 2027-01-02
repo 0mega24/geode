@@ -255,6 +255,36 @@ class LinkTest {
         link.state
     }
 
+    @TestFactory
+    fun `only our server can say that all was deleted`() = table(
+        Case("another page on its address", "/v1/login" to "t".repeat(43), ConnectionState.APART),
+        Case("after the first sign-in of this PC", "/v1/login/check" to null, ConnectionState.APART),
+        Case("when this PC was signed in", "/v1/login/check" to "t".repeat(43), ConnectionState.DELETED),
+    ) { (gone, token) ->
+        val asked = AtomicInteger()
+        val address = serve { exchange ->
+            val path = exchange.requestURI.path
+            val word = """{"word":"${"w".repeat(43)}"}""".toByteArray()
+            val isWord = path == "/v1/login" && path != gone
+            val status = if (path == gone) {
+                410
+            } else if (isWord) {
+                200
+            } else {
+                401
+            }
+            exchange.sendResponseHeaders(status, if (isWord) word.size.toLong() else -1)
+            if (isWord) exchange.responseBody.write(word)
+            exchange.close()
+            if (path == gone) asked.incrementAndGet()
+        }
+        val link = ServerConnection(address, Player("P1", account(1)) {}, Signed(token), waits = waits).also(open::add)
+        link.enter(PartyRun("m1", setOf()))
+        eventually("it is gone") { asked.get() > 0 }
+        LockSupport.parkNanos(waits.longest.toNanos() * 2)
+        link.state
+    }
+
     private fun askedAgainAfter(seconds: Long, joins: AtomicInteger, player: Player, token: String? = null): Boolean {
         val address = serve { exchange ->
             val answer = when (exchange.requestURI.path) {

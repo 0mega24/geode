@@ -3,6 +3,7 @@
 package login
 
 import (
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
@@ -64,7 +65,15 @@ type Token struct {
 	Until int64  `json:"until"` // milliseconds since 1970
 }
 
+// Database is a pool.
+type Database interface {
+	q.DBTX
+	Begin(ctx context.Context) (pgx.Tx, error)
+}
+
 type Service struct {
+	Behind  string // the company that stands before this server and can read all, such as Cloudflare
+	pool    Database
 	db      *q.Queries
 	address string
 	mojang  string
@@ -83,9 +92,9 @@ func Key(ctx context.Context, db *q.Queries) ([]byte, error) {
 }
 
 // New takes the address that players dial, from the settings: a Host header can be a lie.
-func New(db *q.Queries, key []byte, address, mojang string, plays func(account string) bool) *Service {
+func New(pool Database, key []byte, address, mojang string, plays func(account string) bool) *Service {
 	return &Service{
-		db: db, address: address, mojang: mojang, plays: plays, key: key,
+		pool: pool, db: q.New(pool), address: address, mojang: mojang, plays: plays, key: key,
 		asks: rate.NewLimiter(rate.Every(time.Minute/asksAMinute), asksAMinute),
 		client: &http.Client{
 			Timeout:       5 * time.Second,
@@ -168,18 +177,20 @@ func (s *Service) SignIn(ctx context.Context, c Check) (Token, error) {
 	if id != c.ID {
 		return Token{}, ErrNo
 	}
-	if c.Again {
-		isKnown, err := s.db.IsKnown(ctx, id)
-		if err != nil {
-			return Token{}, err
-		}
-		if !isKnown {
-			return Token{}, ErrGone
-		}
-	}
 	token := base64.RawURLEncoding.EncodeToString(random(32))
 	until := time.Now().Add(tokenLasts)
-	err = s.db.SetToken(ctx, q.SetTokenParams{Account: id, Hash: hash(token), Until: until})
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		db := q.New(tx)
+		if err := db.LockAccount(ctx, id); err != nil {
+			return err
+		}
+		if c.Again {
+			if isKnown, err := db.IsKnown(ctx, id); err != nil || !isKnown {
+				return cmp.Or(err, ErrGone)
+			}
+		}
+		return db.SetToken(ctx, q.SetTokenParams{Account: id, Hash: s.hash(token), Until: until})
+	})
 	return Token{token, until.UnixMilli()}, err
 }
 
@@ -222,6 +233,9 @@ func withLines(id string) string {
 	return strings.ToLower(id[:8] + "-" + id[8:12] + "-" + id[12:16] + "-" + id[16:20] + "-" + id[20:])
 }
 
+// A sign-in goes on for who plays, and only a new one names the company. So another company ends them all.
+func (s *Service) hash(token string) []byte { return hash(s.Behind + token) }
+
 func hash(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]
@@ -229,11 +243,18 @@ func hash(token string) []byte {
 
 // Account says whose token this is. Who is taken off the list is out at once, also with a good token.
 func (s *Service) Account(ctx context.Context, token string) (string, error) {
-	id, err := s.db.TokenAccount(ctx, hash(token))
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && !s.plays(id) {
+	t, err := s.db.TokenAccount(ctx, s.hash(token))
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !s.plays(t.Account) {
 		return "", ErrNo
 	}
-	return id, err
+	if err != nil {
+		return "", err
+	}
+	// A line asks this every 20 seconds, so the sign-in goes on for who plays. Once a day is enough to write it.
+	if until := time.Now().Add(tokenLasts); until.Sub(t.Until) > 24*time.Hour {
+		err = s.db.KeepToken(ctx, q.KeepTokenParams{Hash: s.hash(token), Until: until})
+	}
+	return t.Account, err
 }
 
 // SignOut takes the token of the account back.

@@ -27,7 +27,6 @@ import (
 	"github.com/0mega24/geode/server/internal/party"
 	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/pgtest"
-	"github.com/0mega24/geode/server/internal/q"
 	"github.com/0mega24/geode/server/internal/shared"
 )
 
@@ -67,7 +66,7 @@ func startOn(t *testing.T, pool *pgxpool.Pool, players int) (url, short string) 
 		list = append(list, playerID(n))
 	}
 	closing, end := context.WithCancel(context.Background())
-	in := login.New(q.New(pool), []byte("key"), "geode.example", mojang.URL, login.Plays(list, nil))
+	in := login.New(pool, []byte("key"), "geode.example", mojang.URL, login.Plays(list, nil))
 	lines := bus.New()
 	h := (&Players{
 		Pool: pool, Login: in, Proxies: []string{"127.0.0.1/32"}, Bus: lines, Party: party.New(lines.Wake), Shared: &shared.Service{Pool: pool, Plays: login.Plays(list, nil)}, Closing: closing, Moving: closing,
@@ -88,6 +87,7 @@ type game struct {
 	url    string
 	id     string
 	token  string
+	site   bool // each id is a home of one site
 	party  []string
 	client *http.Client
 	lock   sync.Mutex
@@ -107,6 +107,9 @@ func (g *game) header() http.Header {
 	home := "192.0.2.1"
 	if g.id != "" {
 		home = "2001:db8:" + g.id[len(g.id)-4:] + "::1"
+	}
+	if g.site {
+		home = "2001:db8:1:" + g.id + "::1"
 	}
 	return http.Header{"Authorization": {"Bearer " + g.token}, "X-Forwarded-For": {home}}
 }
@@ -412,6 +415,20 @@ func TestLimitBeforeTheDatabase(t *testing.T) {
 	}
 	if got, _ := ben.ask("GET", "/v1/me", ""); got != http.StatusOK {
 		t.Error("another player:", got)
+	}
+}
+
+// One person with a /48 calls from another home each time.
+func TestLimitOfASite(t *testing.T) {
+	url, passed := start(t, 1), 0
+	for n := range askedBySite + 100 {
+		g := &game{t: t, url: url, id: fmt.Sprintf("%04x", n), token: fmt.Sprint("wrong", n), client: http.DefaultClient, site: true}
+		if got, _ := g.ask("GET", "/v1/me", ""); got == http.StatusUnauthorized {
+			passed++
+		}
+	}
+	if passed != askedBySite {
+		t.Error("asked the database", passed, "times")
 	}
 }
 

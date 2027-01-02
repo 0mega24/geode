@@ -513,6 +513,20 @@ func (q *Queries) KeepPlayerPCs(ctx context.Context, arg KeepPlayerPCsParams) er
 	return err
 }
 
+const keepToken = `-- name: KeepToken :exec
+UPDATE tokens SET until = $1 WHERE hash = $2
+`
+
+type KeepTokenParams struct {
+	Until time.Time `json:"until"`
+	Hash  []byte    `json:"hash"`
+}
+
+func (q *Queries) KeepToken(ctx context.Context, arg KeepTokenParams) error {
+	_, err := q.db.Exec(ctx, keepToken, arg.Until, arg.Hash)
+	return err
+}
+
 const knownSharedGoals = `-- name: KnownSharedGoals :many
 SELECT goal::text FROM shared_goal_members WHERE account = $1::text::uuid AND state <> 'asked' ORDER BY goal
 `
@@ -658,6 +672,16 @@ func (q *Queries) LiveRates(ctx context.Context) ([]LiveRatesRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockAccount = `-- name: LockAccount :exec
+SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))
+`
+
+// A delete and a sign-in of one account go one after the other, or the sign-in could bring a deleted account back.
+func (q *Queries) LockAccount(ctx context.Context, account string) error {
+	_, err := q.db.Exec(ctx, lockAccount, account)
+	return err
 }
 
 const lockSharedGoal = `-- name: LockSharedGoal :one
@@ -961,7 +985,11 @@ func (q *Queries) SetItems(ctx context.Context, arg SetItemsParams) error {
 
 const setPlayerPC = `-- name: SetPlayerPC :exec
 INSERT INTO player_pcs (account, pc, card) VALUES ($1::text::uuid, $2, $3)
-ON CONFLICT (account, pc) DO UPDATE SET card = excluded.card, seen_at = now()
+ON CONFLICT (account, pc) DO UPDATE SET seen_at = now(), card = CASE
+  WHEN player_pcs.card::jsonb ->> 'signs' = excluded.card::jsonb ->> 'signs'
+    AND (excluded.card::jsonb ->> 'until')::numeric - (player_pcs.card::jsonb ->> 'until')::numeric < 30 * 86400000::numeric
+  THEN player_pcs.card ELSE excluded.card
+END
 `
 
 type SetPlayerPCParams struct {
@@ -970,6 +998,9 @@ type SetPlayerPCParams struct {
 	Card    []byte `json:"card"`
 }
 
+// Minecraft has a new chat key every day or two, and each card with it says the same. A new one would tell all members of
+// the goals that the player is there. Once in 30 days it is taken, or all cards would end with the key of Mojang that signed
+// them.
 func (q *Queries) SetPlayerPC(ctx context.Context, arg SetPlayerPCParams) error {
 	_, err := q.db.Exec(ctx, setPlayerPC, arg.Account, arg.Pc, arg.Card)
 	return err
@@ -1326,14 +1357,19 @@ func (q *Queries) ThinHours(ctx context.Context) error {
 }
 
 const tokenAccount = `-- name: TokenAccount :one
-SELECT account::text FROM tokens WHERE hash = $1 AND until > now()
+SELECT account::text AS account, until FROM tokens WHERE hash = $1 AND until > now()
 `
 
-func (q *Queries) TokenAccount(ctx context.Context, hash []byte) (string, error) {
+type TokenAccountRow struct {
+	Account string    `json:"account"`
+	Until   time.Time `json:"until"`
+}
+
+func (q *Queries) TokenAccount(ctx context.Context, hash []byte) (TokenAccountRow, error) {
 	row := q.db.QueryRow(ctx, tokenAccount, hash)
-	var account string
-	err := row.Scan(&account)
-	return account, err
+	var i TokenAccountRow
+	err := row.Scan(&i.Account, &i.Until)
+	return i, err
 }
 
 const useWord = `-- name: UseWord :execrows

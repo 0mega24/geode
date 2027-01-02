@@ -38,6 +38,9 @@ class Main : Module() {
     private var goal: Waypoint? = null
     private var isPaused = false
 
+    /** When you clicked the soul that the way led to; 0 once the answer came. */
+    private var usedAt = 0L
+
     /** What you pointed at in your last click, and when: its answer comes late, and in the air you are elsewhere then. */
     private var clicked: Pair<Vec3, Long>? = null
 
@@ -83,6 +86,7 @@ class Main : Module() {
             missing = emptyList()
             goal = null
             isPaused = false
+            usedAt = 0
             count()
         }
         Menus.filled.listen(::read)
@@ -93,10 +97,10 @@ class Main : Module() {
             if (++ticks % 10 != 0) return@listen
             val done = found()
             missing = if (SoulCounts.ALL in done) emptyList() else all().filter { it.key !in done }
-            // You ended the way yourself, so it stays away until you ask for the next.
-            if (goal != null && Waypoints.goal == null && missing.any { it.at == goal?.at }) isPaused = true
-            if (leads && !isPaused && missing.isNotEmpty() && Waypoints.goal == null) next(false)
+            follow()
+            if (leads && !isPaused && missing.isNotEmpty() && Waypoints.goal == null && !isAnswerDue()) next(false)
         }
+        GameEvents.usedBlock.listen { at -> if (goal?.at?.closerThan(at, 2.0) == true) use() }
         Chats.heard.listen { message ->
             val line = message.plain.trim()
             if (line == souls.new || line == souls.old) take(line == souls.new)
@@ -107,8 +111,29 @@ class Main : Module() {
                 .filter { it.at.closerToCenterThan(here, near.toDouble()) && it.at != Waypoints.goal?.at }
                 .map { Waypoint(name(it), it.at, Theme.pink) }
         }
-        onStop { if (Waypoints.goal === goal) Waypoints.clear() }
+        onStop { goal?.let(Waypoints::clear) }
     }
+
+    /**
+     * You ended the way to a soul yourself, so it stays away until you ask for the next. After a click on the soul, or
+     * the end of another way, there is none that you ended.
+     */
+    private fun follow() {
+        val now = Waypoints.goal
+        if (now != null) {
+            goal = now.takeIf { mark -> missing.any { it.at == mark.at } }
+        } else if (missing.any { it.at == goal?.at }) {
+            isPaused = true
+        }
+    }
+
+    /** The click took the goal away. The answer says whether this soul is done, or else it is the next one again. */
+    private fun use() {
+        goal = null
+        usedAt = Dates.now()
+    }
+
+    private fun isAnswerDue() = Dates.now() - usedAt < ANSWER
 
     /** The one that is the least to walk from here. */
     private fun next(isAsked: Boolean): String {
@@ -166,6 +191,7 @@ class Main : Module() {
 
     /** Both lines come when you click one, so a soul from before Geode is known after one click too. */
     private fun take(isNew: Boolean) {
+        usedAt = 0
         val here = clicked?.takeIf { Dates.now() - it.second < ANSWER }?.first
             ?: Minecraft.getInstance().player?.position() ?: return
         val map = Routes.map ?: return

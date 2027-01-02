@@ -64,7 +64,7 @@ FILLS_S = 60
 CARD_FREE_MB = 2000
 # So long may one test take, or the start of a game.
 LIMIT_S = 300
-# Those of a game that can wait for each other, and how many of their calls are said.
+# Those of a game that can wait for each other, and how many of their calls are said, without those of Java itself.
 THREADS, CALLS = ("Render thread", "Server thread", "Test thread"), 6
 ABORTED = 134
 BEGINS = "game test: "
@@ -251,8 +251,10 @@ class TestGame(shared.Game):
                 except (OSError, subprocess.TimeoutExpired) as fault:
                     return [f"no thread dump: {fault}"]
             parts = [it.splitlines() for it in file.read_text(errors="replace").split("\n\n")]
-            said = [it[: CALLS + 2] for it in parts if it and it[0].startswith(tuple(f'"{name}"' for name in THREADS))]
-            return [*(line for part in said for line in part), f"all threads: {file}"]
+            said = []
+            for who, *where in (it for it in parts if it and it[0].startswith(tuple(f'"{name}"' for name in THREADS))):
+                said += [who, *[it for it in where if not re.match(r"\s*(at (java|jdk)\.|- )", it)][: CALLS + 1]]
+            return [*said, f"all threads: {file}"]
         return []
 
     def has_card_fault(self):

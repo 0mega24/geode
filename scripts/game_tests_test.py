@@ -30,7 +30,7 @@ done
 """
 # Stands for the one of Java; the number tells whose threads it was asked for.
 JSTACK = """#!/usr/bin/env bash
-printf '"Render thread" #1\\n   State: WAITING\\n\\tat a.Lock.take\\n\\n"Other" #2\\n\\tat b.Other\\n\\nasked %s\\n' "$1"
+printf '"Render thread" #1\\n   State: WAITING\\n\\tat java.lang.Thread.sleep\\n\\tat a.Lock.take\\n\\n"Other" #2\\n\\tat b.Other\\n\\nasked %s\\n' "$1"
 tr '\\0' ' ' <"/proc/$1/cmdline"
 """
 # name, tests, the red ones, how many games it took

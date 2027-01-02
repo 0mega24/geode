@@ -142,7 +142,7 @@ class PathTest : FabricClientGameTest {
             repeat(2) { context.settle() }
             context.shot("mark-$name-$far")
             val spot = context.on { Waypoints.spot(Waypoints.goal!!, it.gameRenderer.mainCamera().position()) }
-            check(far == 10 || spot.distanceTo(side) < 0.01) { "$name from $far blocks: the mark is at $spot, not $side" }
+            check(far == 10 || spot.distanceTo(side) < 0.01) { "$name from $far: the mark is at $spot, not $side" }
         }
     }
 

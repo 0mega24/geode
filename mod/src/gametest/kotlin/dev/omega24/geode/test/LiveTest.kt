@@ -26,9 +26,11 @@ class LiveTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar("§712/26/26 §8m123AB", " ", " §7⏣ §bJungle Temple", PURSE)
-            fake.tab("§b§lInfo", "Area: §bCrystal Hollows", " Server: §8m123AB")
+            fake.tab("§b§lInfo", " Server: §8m123AB")
+            HypixelPackets(context).place("crystal_hollows", "Crystal Hollows")
             fake.actionBar("§c1,204/1,204❤     §a512§a❈ Defense     §b980/1,100✎ Mana")
             val before = shown(context)
+            check(island(context) == "Crystal Hollows") { "the island is ${island(context)}" }
             val times = List(SWAPS) {
                 swap(context)
                 context.settle()
@@ -36,6 +38,7 @@ class LiveTest : FabricClientGameTest {
             }.sorted()
             // Nothing was sent again, so all that shows came over.
             waitFor(context, { "before it showed $before, now ${shown(context)}" }) { shown(context) == before }
+            check(island(context) == "Crystal Hollows") { "after the swaps the island is ${island(context)}" }
             println("LIVE $SWAPS swaps: median ${times[SWAPS / 2]} ms, longest ${times.last()} ms")
             oldOnesAreGone(context)
             screens(context, fake)
@@ -61,6 +64,14 @@ class LiveTest : FabricClientGameTest {
             .loadClass("dev.omega24.geode.hud.Hud")
         val drawn = hud.getMethod("getDrawn").invoke(hud.getField("INSTANCE").get(null)) as Map<*, *>
         drawn.keys.map { it!!.javaClass.getMethod("getName").invoke(it) as String }.toSortedSet()
+    }
+
+    /** Hypixel says it once for each world, so only the old code can have told the new one. */
+    private fun island(context: ClientGameTestContext) = context.on {
+        val boards = HotReloader.mixinCalls.javaClass.classLoader
+            .loadClass("dev.omega24.geode.game.Boards")
+        val place = boards.getMethod("getPlace").invoke(boards.getField("INSTANCE").get(null))
+        place.javaClass.getMethod("getIsland").invoke(place) as String
     }
 
     private fun oldOnesAreGone(context: ClientGameTestContext) {

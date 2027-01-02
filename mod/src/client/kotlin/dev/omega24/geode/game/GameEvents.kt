@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.log
+import net.hypixel.modapi.packet.ClientboundHypixelPacket
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.KeyEvent
@@ -19,6 +20,9 @@ import net.minecraft.world.entity.player.Player
 object GameEvents {
     /** Each packet from the server, after the game has used it. Who wants only some kinds listens to [PacketListeners]. */
     val packet = Signal<Packet<*>>()
+
+    /** What Hypixel tells mods by its own Mod API. On another server nothing comes. */
+    val hypixel = Signal<ClientboundHypixelPacket>()
 
     /**
      * The name of a key or mouse button that went down while no screen is open, such as `key.keyboard.f9`. Never one

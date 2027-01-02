@@ -10,6 +10,9 @@ import dev.omega24.geode.game.SidebarLine.SidebarLineKind
 import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.TabList.Commission
+import net.hypixel.data.type.GameType
+import net.hypixel.data.type.GameType.SKYBLOCK
+import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
 import org.junit.jupiter.api.TestFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -120,6 +123,19 @@ class ReadersTest {
             Location("Catacombs", "The Catacombs (F7)"),
         (listOf(" \uE067 Forge Basin") to listOf("Area: Dwarven Mines")) gives Location("Dwarven Mines", "Forge Basin"),
     ) { (sidebar, tab) -> Location.read(sidebar, tab) }
+
+    /** The name of the tab list for each, as layouts and settings of an island are kept by it. */
+    @TestFactory
+    fun `Hypixel tells the island before the tab list does`() = table(
+        ClientboundLocationPacket("mini1A", SKYBLOCK, null, "mining_3", "Dwarven Mines") gives "Dwarven Mines",
+        ClientboundLocationPacket("mini1A", SKYBLOCK, null, "mining_1", "Gold Mine") gives "Golemforge",
+        ClientboundLocationPacket("mini1A", SKYBLOCK, null, "dungeon", "Dungeon") gives "Catacombs",
+        ClientboundLocationPacket("mini1A", SKYBLOCK, null, "new_1", "New Island") gives "New Island",
+        ClientboundLocationPacket("mini1A", SKYBLOCK, null, null, null) gives "Hub",
+        ClientboundLocationPacket("mini1A", GameType.BEDWARS, null, "eight_one", "Lighthouse") gives "",
+        ClientboundLocationPacket("limbo", null, null, null, null) gives "",
+        null gives "Hub",
+    ) { told -> Location.read(emptyList(), listOf("Area: Hub"), told).island }
 
     @Test
     fun `another game of Hypixel is not SkyBlock`() =

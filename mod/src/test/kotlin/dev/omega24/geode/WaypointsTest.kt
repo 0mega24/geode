@@ -134,8 +134,8 @@ class WaypointsTest {
         ),
         Case(
             "an island that we do not know",
-            SKYTILS.replace("mining_3", "kuudra") to "Hub",
-            "Skytils, ${CAT.replace("Dwarven Mines", "kuudra")}",
+            SKYTILS.replace("mining_3", "atlantis") to "Hub",
+            "Skytils, ${CAT.replace("Dwarven Mines", "atlantis")}",
         ),
         Case(
             "an island without a name",

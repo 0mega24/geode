@@ -3,6 +3,7 @@ package dev.omega24.geode
 import dev.omega24.geode.game.Members
 import dev.omega24.geode.module.tablist.Pace
 import org.junit.jupiter.api.TestFactory
+import java.util.UUID
 
 class PartyListTest {
     /** One line after the other, each with who is in the party then. */
@@ -40,6 +41,52 @@ class PartyListTest {
             listOf("[123] [MVP] Liar: Party Leader: Me_1 ●") gives false,
             listOf("You are not in a party.") gives true,
         ) { lines -> lines.forEach(party::read).let { party.canLead } }
+    }
+
+    private class Answer(val lines: List<String>, val others: List<Int>, val here: Map<Int, String> = emptyMap())
+
+    private fun id(number: Int) = UUID(0, number.toLong())
+
+    /** It says accounts. Only for somebody in this lobby the game knows the name, for others the chat must have said it. */
+    @TestFactory
+    fun `Hypixel corrects what the chat told`() = table(
+        Case(
+            "somebody the chat never named is here",
+            Answer(emptyList(), listOf(1), mapOf(1 to "One", 2 to "Stranger")),
+            listOf("One") to 0,
+        ),
+        Case("nobody is left", Answer(listOf("One joined the party."), emptyList()), emptyList<String>() to 0),
+        Case(
+            "one is here and not in the party",
+            Answer(listOf("One joined the party.", "Two joined the party."), listOf(2), mapOf(1 to "One", 2 to "Two")),
+            listOf("Two") to 0,
+        ),
+        Case(
+            "one is in another lobby",
+            Answer(listOf("One joined the party.", "Two joined the party."), listOf(1, 2), mapOf(2 to "Two")),
+            listOf("One", "Two") to 1,
+        ),
+        Case("one without any name", Answer(emptyList(), listOf(1)), emptyList<String>() to 1),
+    ) { answer ->
+        val party = Members("Me_1")
+        answer.lines.forEach { party.read(it) }
+        party.correct(answer.others.map(::id).toSet(), false, answer.here.mapKeys { id(it.key) })
+        party.names.toList() to party.away.size
+    }
+
+    /** Each of these is a question to Hypixel, so talk is none. */
+    @TestFactory
+    fun `which lines are news about the party`() = Members("Me_1").let { party ->
+        table(
+            "[VIP] Other joined the party." gives true,
+            "Party > [VIP] Other: hello" gives false,
+            "Party > [VIP] Third: hello" gives true,
+            "Guild > [VIP] Fourth: hello" gives false,
+            "[123] [MVP] Liar: Other has left the party." gives false,
+            "Other has left the party." gives true,
+            "You found a Flawless Ruby!" gives false,
+            "You left the party." gives true,
+        ) { party.read(it) }
     }
 
     /** Hypixel sends the time once in 20 ticks. */

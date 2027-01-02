@@ -25,6 +25,16 @@
     "yes": ["01/01/27 lobby-1 166,-524"],
     "no": ["01/01/27 lobby-1"]
   },
+  "searched": {
+    "match": "^This chest has already been searched!$",
+    "yes": ["This chest has already been searched!"],
+    "no": ["That chest is locked!"]
+  },
+  "secret_items": {
+    "match": "^(Candycomb|Decoy|Defuse Kit|Dungeon Chest Key|Healing (VIII|8) Splash Potion|Healing VIII|Inflatable Jerry|Spirit Leap|Training Weights|Trap|Treasure Talisman|Revive Stone|Architect's First Draft|Secret Dye)",
+    "yes": ["Defuse Kit", "Healing VIII Splash Potion", "Architect's First Draft"],
+    "no": ["Bone", "Paper"]
+  },
   "secrets": {
     "match": "^Secrets Found: (\\d+)$",
     "yes": ["Secrets Found: 15"],

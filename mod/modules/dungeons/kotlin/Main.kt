@@ -3,10 +3,14 @@ package dev.omega24.geode.module.dungeons
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.data.Hop
+import dev.omega24.geode.data.Tools
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.Waypoints.waypoints
+import dev.omega24.geode.game.WorldDrawing.scenery
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.HudPart
@@ -27,13 +31,19 @@ class Main : Module() {
         val secrets by switch("secrets")
         val score by switch("score")
         val next by switch("next")
+        val marks by switch("marks")
+        val line by switch("line")
+        val teleport by switch("teleport")
+        val etherwarp by switch("etherwarp", false)
+        val breaker by switch("breaker", false)
+        val guide = SecretGuide()
         val card = NoteCard("dungeons", 0)
         val step = NextLine()
 
         fun write() {
             val now = run
             card.set(now?.let { ScoreCard.rows(it, secrets, score) }.orEmpty())
-            step.set(now?.takeIf { next }?.let(NextStep::of).orEmpty())
+            step.set(now?.takeIf { next }?.let { NextStep.of(it, guide.row) }.orEmpty())
         }
         Boards.settled.listen { place ->
             val floor = Floor.of(place.area)
@@ -51,8 +61,23 @@ class Main : Module() {
         Chats.heard.listen { run?.hear(it.plain) }
         GameEvents.world.listen {
             run = null
+            guide.forget()
             write()
         }
+        with(guide) { listen() }
+        GameEvents.tick.listen { game ->
+            val isLeft = run?.run { !isOver && !isInBoss && !isRoomDone } == true
+            val tools = listOfNotNull(
+                Hop.TELEPORT.takeIf { teleport },
+                Hop.ETHERWARP.takeIf { etherwarp },
+                Hop.BREAK.takeIf { breaker },
+            )
+            val before = guide.row
+            guide.tick(game, Tools(tools.toSet()), isLeft && (marks || line || next))
+            if (guide.row != before) write()
+        }
+        waypoints { if (marks) guide.marks else emptyList() }
+        scenery { guide.draw(this, line, marks) }
         Theme.changed.listen { step.set("") }
         show(card)
         show(step)

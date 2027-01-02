@@ -46,10 +46,19 @@ object MenuCounts {
     }
 
     /** An entry with this [name] in the menu [title]; null when it is nothing that is counted. */
-    fun read(title: String, name: String, lore: List<String>): Shown? = when {
+    fun read(title: String, name: String, lore: List<String>): Shown? =
+        past(title, name, lore) ?: written(title, name, lore)
+
+    /** What is past the highest level of the game counts too. */
+    private fun past(title: String, name: String, lore: List<String>): Shown? {
+        val seen = TrueLevels.read(title, name, lore)?.takeIf { GoalKind.of(it.name, 1).isLevel } ?: return null
+        return upFrom(seen.name, seen.past?.level ?: return null)
+    }
+
+    private fun written(title: String, name: String, lore: List<String>): Shown? = when {
         SKILLS.matches(title) -> {
             level(name, Skills.names)?.let { (skill, level) ->
-                upFrom(skill, Skills.past(skill, level, lore)?.level ?: level)
+                upFrom(skill, level)
             }
         }
 

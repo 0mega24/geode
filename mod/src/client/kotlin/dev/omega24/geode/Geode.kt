@@ -56,6 +56,7 @@ import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.TextReplacements
 import dev.omega24.geode.game.TintedMobs
 import dev.omega24.geode.game.TrimFolder
+import dev.omega24.geode.game.TrueLevels
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldDrawing
 import dev.omega24.geode.game.WorldRenderTweaks
@@ -210,6 +211,7 @@ class Geode : MixinCalls {
         Commands.add("values", "hypixel values changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
         OwnPet.start(core, settings)
+        TrueLevels.start(core, settings)
         DropDown.start()
         PartMenu.start()
         ChatButtons.start()

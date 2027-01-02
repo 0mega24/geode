@@ -8,6 +8,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.GameEvents
+import dev.omega24.geode.game.LevelWay
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.PetInfo
@@ -75,7 +76,7 @@ class Main : Module() {
         }
         options.all.forEach { follow(it, ::forget) }
         if (PetInfo.hasOwn(settings)) {
-            val kind = Kind.Own(PetInfo.LEVEL) { PetInfo.tooltipWay(settings) }
+            val kind = Kind.Own(LevelWay.KIND) { PetInfo.tooltipWay(settings) }
             setting("petLevel", "", kind)
         }
         MenuTips.own(this, { !options.needsKeyForSet || Keys.isDown(options.adviceKey) })

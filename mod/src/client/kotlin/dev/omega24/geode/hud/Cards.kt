@@ -6,9 +6,9 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.OwnPet
 import dev.omega24.geode.game.Phone
-import dev.omega24.geode.game.Skills
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.TabList.Section
+import dev.omega24.geode.game.TrueLevels
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -18,7 +18,6 @@ import java.util.Locale
 object Cards {
     private val PET by HypixelValues.pattern("tab_list.pet")
     private val XP by HypixelValues.pattern("tab_list.pet_experience")
-    private val SKILL by HypixelValues.pattern("tab_list.skill")
     private val POWDER by HypixelValues.pattern("tab_list.powder")
 
     private val IDLE = listOf("Not announced", "INACTIVE", "No rain!")
@@ -33,8 +32,7 @@ object Cards {
             "Commissions" -> commissions(tab)
             "Powders" -> listOf(head("Powder")) + section.lines.mapNotNull { powder(it) }
             "Pet" -> pet(section)
-            "Skills" -> listOf(head("Skills")) + section.lines.map(::skill)
-            else -> listOf(head(section.title, section.value)) + section.lines.map(CardRow::of)
+            else -> listOf(head(section.title, section.value)) + section.lines.map { line(it, section.title) }
         }
 
     /** [bars] is `all`, `started` or `none`. */
@@ -122,10 +120,18 @@ object Cards {
         return if (end < 0) line else line.take(end).plain + line.drop(end)
     }
 
-    private fun skill(line: String): CardRow {
+    /** A line of the tab list, with the true level of what is past its highest one. */
+    fun line(line: String, title: String = ""): CardRow {
         val row = CardRow.of(line)
-        val over = SKILL.find(line.plain)?.let { Skills.over(it.groupValues[1]) } ?: return row
-        return CardRow(row.left, "§d${over.level} §7%.0f%%".format(Locale.ROOT, over.percent))
+        val past = TrueLevels.tab(title, line.plain) ?: return row
+        val level = "§d${past.shown}"
+        val share = "§7%.0f%%".format(Locale.ROOT, past.share * 100)
+        val isBehind = row.right.plain.startsWith(past.written)
+        return if (isBehind) {
+            CardRow(row.left, "$level $share")
+        } else {
+            CardRow(row.left.replaceFirst(past.written, level), share)
+        }
     }
 
     private class Powder(val color: Char, item: Item) {

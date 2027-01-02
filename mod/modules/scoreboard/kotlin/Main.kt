@@ -12,6 +12,7 @@ import dev.omega24.geode.game.SidebarLine.SidebarLineKind
 import dev.omega24.geode.game.Sidebars
 import dev.omega24.geode.game.SkyClock
 import dev.omega24.geode.game.TabList
+import dev.omega24.geode.game.TrueLevels
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.ListPart
@@ -76,6 +77,7 @@ class Main : Module() {
         hide(VanillaHudElements.SCOREBOARD)
         ScreenTextReader.sidebarRead.listen { board.changed() }
         ScreenTextReader.tabRead.listen { board.changed() }
+        TrueLevels.changed.listen { board.changed() }
         Boards.placeChanged.listen { board.changed() }
         Theme.changed.listen { board.changed() }
         show(board)
@@ -307,7 +309,7 @@ private class Board(private val sources: Sources, private val options: Options) 
     }
 
     /** What goes on on the island, without the sign behind it that only the resource pack of Hypixel has. */
-    private fun info(tab: TabList, island: String) = tab.info.map { CardRow.of(it.replace(SIGN, "")) }.filter { row ->
+    private fun info(tab: TabList, island: String) = tab.info.map { Cards.line(it.replace(SIGN, "")) }.filter { row ->
         row.left.drop(2) !in ELSEWHERE && !Cards.isIdle(row.right) &&
             (island == "Hub" || "Fairy Souls" !in row.left)
     }

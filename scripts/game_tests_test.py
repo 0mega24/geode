@@ -28,6 +28,11 @@ for name in ${names//,/ }; do
   esac
 done
 """
+# Stands for the one of Java; the number tells whose threads it was asked for.
+JSTACK = """#!/usr/bin/env bash
+printf '"Render thread" #1\\n   State: WAITING\\n\\tat a.Lock.take\\n\\n"Other" #2\\n\\tat b.Other\\n\\nasked %s\\n' "$1"
+tr '\\0' ' ' <"/proc/$1/cmdline"
+"""
 # name, tests, the red ones, how many games it took
 CASES = [
     ("all green", ["ATest", "BTest"], [], 1),
@@ -64,7 +69,9 @@ class GameTestsTest(unittest.TestCase):
             (self.base / "build" / kind).mkdir(parents=True)
         java = self.run_folder / "java"
         java.write_text(GAME)
-        java.chmod(0o755)
+        java.with_name("jstack").write_text(JSTACK)
+        for file in (java, java.with_name("jstack")):
+            file.chmod(0o755)
         (self.base / "game-command").write_text(f"{java}\n-Dgeode.modules=there\n-cp\nclasses\nMain")
         (self.base / "game-libs").write_text("")
         for patch in (
@@ -109,6 +116,12 @@ class GameTestsTest(unittest.TestCase):
 
     def test_the_reason_of_a_fault_is_said(self):
         self.assertIn("    the reason\n    the game ended with 1", self.play(["RedTest"])[1])
+
+    def test_a_game_that_stands_still_says_where(self):
+        said = self.play(["StuckTest"])[1]
+        self.assertRegex(said, r'"Render thread" #1\n.*WAITING\n.*at a.Lock.take\n    all threads: .*\n    nothing new for 2 s')
+        self.assertNotIn("b.Other", said)
+        self.assertRegex((self.run_folder / "g1/threads").read_text(), r"asked \d+\n\S*bash \S*/java .*-Dgeode.only=StuckTest")
 
     def test_the_games_end_when_a_person_begins_to_play(self):
         self.plays = True

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.RecipeViewer
+import dev.omega24.geode.loader.ReiBusy
 import dev.omega24.geode.rei.Rei
 import io.netty.channel.Channel
 import io.netty.channel.ChannelHandlerContext
@@ -28,6 +29,7 @@ import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import java.util.concurrent.CompletableFuture
 
 /** The item list after a change of the server while it loads, and the wheel over it. */
 class ItemListTest : FabricClientGameTest {
@@ -44,8 +46,21 @@ class ItemListTest : FabricClientGameTest {
             waitFor(context, { "no items" }) { isWhole() && isSkyBlock() }
             wheel(context)
             longTooltips(context, fake)
+            forgotten(context)
             serverChange(context, world)
         }
+    }
+
+    /** A task that ends before REI notes it stays in its list. Nobody may wait for it. */
+    private fun forgotten(context: ClientGameTestContext) = context.on {
+        val task = Class.forName("${ReloadManagerImpl::class.java.name}\$Task").declaredConstructors.single()
+        task.isAccessible = true
+        val tasks = ReloadManagerImpl::class.java.getDeclaredField("RELOAD_TASKS").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (tasks.get(null) as MutableList<Any>) += task.newInstance(CompletableFuture.completedFuture(null))
+        check(isRunning()) { "REI does not count it" }
+        check(!ReiBusy.isReloading()) { "the wait for REI has no end" }
+        check(!isRunning()) { "REI still waits for it" }
     }
 
     private fun serverChange(context: ClientGameTestContext, world: TestSingleplayerContext) {
@@ -165,11 +180,13 @@ class ItemListTest : FabricClientGameTest {
         context.setScreen { null }
 
         context.window(640, 480, 2)
+        context.command("menu pets list")
         val lore = Array(LINES) { "§7Line $it of a long text" }
         val pet = FakeSkyBlock.item(Items.BONE, "PET", "§7[Lvl 1] §6Bal", *lore)
         fake.menu("(1/1) Pets", (0 until PETS).associateWith { pet })
         context.hover(PET)
         context.shot("page-long")
+        check(slot(context, PETS - 1).x < 0) { "the page of ours has nothing to scroll" }
         val top = top(context)
         check(turn() == 0) { "over a page of ours the tooltip has the wheel" }
         check(top(context) < top) { "the page of ours does not scroll" }
@@ -177,14 +194,17 @@ class ItemListTest : FabricClientGameTest {
         val moved = top(context)
         check(withAlt() > 0 && top(context) == moved) { "with Alt over a page of ours the tooltip does not move" }
         context.shot("page-long-tooltip")
+        context.command("menu pets grid")
         context.setScreen { null }
         context.window(1920, 1056, 3)
         TallTooltip.seen = null
     }
 
-    /** Where a pet in the middle of the page is. */
-    private fun top(context: ClientGameTestContext) =
-        context.on { (it.gui.screen() as AbstractContainerScreen<*>).menu.slots[PET].y }
+    /** What is out of sight on a page of ours lies far at the left. */
+    private fun slot(context: ClientGameTestContext, index: Int) =
+        context.on { (it.gui.screen() as AbstractContainerScreen<*>).menu.slots[index] }
+
+    private fun top(context: ClientGameTestContext) = slot(context, PET).y
 
     private fun list() = ScreenOverlayImpl.getEntryListWidget() as PaginatedEntryListWidget
 
@@ -236,7 +256,7 @@ private const val SCALE = 3.0
 private const val LINES = 60
 private const val LONG_ITEMS = 200
 private const val PETS = 54
-private const val PET = 22
+private const val PET = 4
 
 /** How far down the card of the list. */
 private val PLACES = mapOf("items" to 0.5, "page number" to 0.03, "last row" to 0.93)

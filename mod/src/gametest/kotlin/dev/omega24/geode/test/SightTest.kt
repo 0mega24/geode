@@ -7,6 +7,7 @@ import dev.omega24.geode.game.VisibleBlocks
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
+import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
@@ -192,6 +193,9 @@ class SightTest : FabricClientGameTest {
         context.command("beams labelSize 150")
         repeat(3) { context.settle() }
         names(setOf("Divan's Drill", "Flawless Ruby"))
+        context.setScreen(::SettingsScreen)
+        names(emptySet())
+        context.setScreen { null }
         context.shot("ground-epic")
         listOf("beams labelLeast reset", "beams labelSize reset").forEach(context::command)
         at("kill @e[type=item]")

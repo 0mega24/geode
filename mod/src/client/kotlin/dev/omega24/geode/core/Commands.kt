@@ -31,6 +31,7 @@ object Commands {
         val word = line.substringBefore(' ')
         if (word == "help") return words.entries.joinToString("\n") { "§b/geode ${it.key} §7${it.value.help}" }
         return words[word]?.run?.invoke(line.substringAfter(' ', "").trim())
+            ?: Modules.stopped(word)?.let { "§c${it.title} is off" }
             ?: "§cUnknown command: $word. §7See /geode help"
     }
 

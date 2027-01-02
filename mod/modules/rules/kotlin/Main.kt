@@ -14,6 +14,7 @@ import dev.omega24.geode.hud.Theme
 /** Your own list of what to do with a message, and your tabs. The idea and the options are from Skyblocker (LGPL-3.0). */
 class Main : Module() {
     override val help = "/geode rule add slain by > hide"
+    override val commands = listOf("rule")
 
     override fun Scope.start() {
         val rules = Rules(configDir.resolve("chat-rules.json"))

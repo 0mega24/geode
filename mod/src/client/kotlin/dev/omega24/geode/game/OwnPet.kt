@@ -123,17 +123,19 @@ object OwnPet {
 
     /**
      * Nothing on the line over a pet says whose it is. Yours has the name and the level of the one in your tab list, and
-     * of those it is the nearest when it comes; that one stays yours until it goes.
+     * it follows you: of those it is the nearest, until it stays behind while another one is near.
      */
     private fun findTag(game: Minecraft, written: String, name: String) {
         val player = game.player ?: return
         val world = game.level ?: return
+
+        fun isNear(stand: ArmorStand) = player.distanceToSqr(stand) < NEAR
         val mine = world
             .entitiesForRendering()
             .filterIsInstance<ArmorStand>()
             .filter { isOver(it, written, key(name)) }
-        stand = stand?.takeIf { it in mine }
-            ?: mine.minByOrNull(player::distanceToSqr)?.takeIf { player.distanceToSqr(it) < NEAR }
+        val nearest = mine.minByOrNull(player::distanceToSqr)?.takeIf(::isNear)
+        stand = stand?.takeIf { it in mine && (isNear(it) || nearest == null) } ?: nearest
         tag = stand?.customName?.let { text ->
             TAG
                 .find(text.string)

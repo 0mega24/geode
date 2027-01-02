@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3
 
 class Main : Module() {
     override val help = "/geode last-sounds"
+    override val commands = listOf("last-sounds", "volume")
 
     override fun Scope.start() {
         val foraging by switch("foraging", false)

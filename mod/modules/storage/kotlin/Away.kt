@@ -1,13 +1,14 @@
 package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.core.grouped
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.storage.Packing.BETWEEN
 import dev.omega24.geode.module.storage.Packing.MARGIN
 import dev.omega24.geode.ui.Clicks
-import net.minecraft.network.chat.Component
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import kotlin.math.max
 
 /** What the search found where no page shows it, in sacks and chests: at the left of the line at the bottom. */
@@ -40,8 +41,9 @@ class Away(private val view: View, clicks: Clicks) : Clickable by clicks {
         val width = wide(words)
         button(words, x, y, width, Tabs.HIGH) { view.mark(shelf) }
         val at = shelf.at?.takeIf { over(x, y, width, Tabs.HIGH) } ?: return
-        val says = Component.literal("Mark the chest at ${at.x} ${at.y} ${at.z}")
-        graphics.setTooltipForNextFrame(font, says, mouseX, mouseY)
+        BesidePage
+            .ofLine(ScreenRectangle(x, y, width, Tabs.HIGH))
+            .show(graphics, "Mark the chest at ${at.x} ${at.y} ${at.z}")
     }
 
     /** The tabs tell of the pages, and your own items are in sight. */

@@ -7,8 +7,8 @@ import dev.omega24.geode.ui.toggle
 private const val SWITCH = 20
 
 /**
- * The head of a group that opens in place, with a line of what is in it while it is closed. [isOn] is its switch;
- * null for a group without one.
+ * The head of a group that opens in place, with a line of what is in it while it is closed, if that says more than the
+ * [title]. [isOn] is its switch; null for a group without one.
  */
 fun StyledComponents.fold(
     title: String,
@@ -18,7 +18,7 @@ fun StyledComponents.fold(
     click: () -> Unit,
 ): Box {
     val name = row(if (isOn == false) "§7$title" else title)
-    val words = if (inside.isEmpty()) name else rows(name, names(inside))
+    val words = if (inside.isEmpty() || inside == listOf(title)) name else rows(name, names(inside))
     return plate(if (isOn == null) words else atEdge(words, switch(isOn, turn)), press = Press(click = click))
 }
 

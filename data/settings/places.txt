@@ -125,7 +125,7 @@ light | dim=World and menu darkness | light.light=Brightness | dim.world=World d
 ## Water, lava and fire
 light.clear=Clear water and lava | light.fire=Fire overlay
 ## Camera and zoom
-zoom | zoom.key=Zoom key | zoom.start=Zoom level | light.front=Front view with F5 | light.teleport=Smooth teleports
+zoom | zoom.key=Zoom key | zoom.start=Zoom level | zoom.front=Front view with Shift+F5 | light.teleport=Smooth teleports
 ## Held item
 hand | hand.pace=Swing at mining speed | hand.still=Hide item update animation | hand.size=Item size | hand.x=Item position X | hand.y=Item position Y | hand.z=Item position Z | hand.swing=Swing duration
 ## Block outline

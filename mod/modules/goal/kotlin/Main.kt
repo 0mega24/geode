@@ -27,6 +27,7 @@ import net.minecraft.network.chat.Component
 /** One faint line at the bottom left with the thing you work for. Gone while you write in the chat. */
 class Main : Module() {
     override val help = "/geode goals"
+    override val commands = listOf("goals")
     override val screen get() = ::GoalsScreen
 
     override fun Scope.start() {

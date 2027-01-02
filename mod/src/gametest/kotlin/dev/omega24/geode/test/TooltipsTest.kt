@@ -3,9 +3,9 @@ package dev.omega24.geode.test
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Zone
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest

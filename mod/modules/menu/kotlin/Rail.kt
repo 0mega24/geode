@@ -1,11 +1,11 @@
 package dev.omega24.geode.module.menu
 
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.key
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
-import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
 /** A button of ours on the [Rail]. */
@@ -52,13 +52,11 @@ class Rail(private val screen: GeodeMenu, slots: List<Int>, private val own: Own
         }
     }
 
-    fun tip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int): Boolean {
+    fun tip(graphics: GuiGraphicsExtractor): Boolean {
         val button = buttons.firstOrNull { screen.isOver(it.tile) } ?: return false
-        if (button.slot == null) {
-            graphics.setTooltipForNextFrame(screen.text, Component.literal(own!!.title), mouseX, mouseY)
-        } else {
-            graphics.setTooltipForNextFrame(screen.text, button.stack, mouseX, mouseY)
-        }
+        val at = ScreenRectangle(screen.left + button.tile.x, screen.top + button.tile.y, SIZE, SIZE)
+        val beside = BesidePage.ofRail(at)
+        if (button.slot == null) beside.show(graphics, own?.title.orEmpty()) else beside.show(graphics, button.stack)
         return true
     }
 

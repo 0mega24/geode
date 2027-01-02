@@ -2,6 +2,7 @@ package dev.omega24.geode.ui
 
 import dev.omega24.geode.core.SettingGroup
 import dev.omega24.geode.core.SettingPlaces
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.GamePart
 import dev.omega24.geode.hud.Hud
@@ -17,7 +18,6 @@ import dev.omega24.geode.ui.components.controls
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
-import net.minecraft.network.chat.Component
 
 /** The highest that a part is on the page of its settings. */
 private const val SIGHT = 90f
@@ -66,7 +66,7 @@ internal fun CanvasScreen.hud(
     canvas.at(place.left().toFloat(), place.top().toFloat()) {
         canvas.tile(place.width(), place.height(), Theme.selected, Theme.accent, cut = 1)
     }
-    graphics.setTooltipForNextFrame(game.font, Component.literal(part.title), mouseX, mouseY)
+    BesidePage(place, hole).show(graphics, part.title)
 }
 
 /** The group with the settings of this part. */

@@ -7,7 +7,7 @@ import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.TallTooltip
 import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.common.plugins.PluginManager
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest

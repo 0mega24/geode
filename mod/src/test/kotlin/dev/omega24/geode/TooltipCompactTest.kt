@@ -1,6 +1,6 @@
 package dev.omega24.geode
 
-import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.module.tooltips.Enchants
 import dev.omega24.geode.module.tooltips.Item
 import dev.omega24.geode.module.tooltips.Options

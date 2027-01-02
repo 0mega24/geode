@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.storage
 
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.ItemPicture
@@ -11,7 +12,7 @@ import dev.omega24.geode.module.storage.Packing.MARGIN
 import dev.omega24.geode.module.storage.Size.Companion.SLOT
 import dev.omega24.geode.ui.Clicks
 import net.minecraft.client.Minecraft
-import net.minecraft.network.chat.Component
+import net.minecraft.client.gui.navigation.ScreenRectangle
 
 /** Your own items below the pages, and the ideas for sorting at their right. */
 class Own(private val search: Search, clicks: Clicks) : Clickable by clicks {
@@ -63,7 +64,8 @@ class Own(private val search: Search, clicks: Clicks) : Clickable by clicks {
         search.icon(one)?.let { graphics.item(it, x + 2, y + 2) }
         text(font.plainSubstrByWidth(one.title, width - 24), x + 21, y + 1)
         text(font.plainSubstrByWidth(one.text, width - 24), x + 21, y + 11, Theme.quiet)
-        if (isOver) graphics.setTooltipForNextFrame(font, Component.literal(one.text), mouseX, mouseY)
+        val at = ScreenRectangle(x, y, width, IDEA - BETWEEN)
+        if (isOver) BesidePage(at, at).show(graphics, one.text)
     }
 
     private companion object {

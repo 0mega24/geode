@@ -25,7 +25,7 @@ LIMITS = {
     "server-text": 39,
     "item-by-name": 31,
     "silent-catch": 5,
-    "blocking": 40,
+    "blocking": 39,
     "no-real-line": 55,
     "untested-module": 0,
     "fixed-wait": 197,
@@ -33,12 +33,12 @@ LIMITS = {
     "shortcut": 3,
     "live-hook": 0,
     "long-file": 5,
-    "folder-order": 13,
+    "folder-order": 12,
     "reflection": 0,
     "read-number": 10,
     "bare-cut": 6,
     "own-counter": 22,
-    "inside-comment": 333,
+    "inside-comment": 332,
     "unused-name": 0,
 }
 

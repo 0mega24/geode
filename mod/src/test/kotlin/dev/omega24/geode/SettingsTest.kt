@@ -2,6 +2,7 @@ package dev.omega24.geode
 
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import dev.omega24.geode.core.FrontView
 import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.MovedSettings
 import dev.omega24.geode.core.OldDefaults
@@ -29,6 +30,8 @@ import kotlin.test.assertTrue
 
 class SettingsTest {
     private companion object {
+        const val FRONT = "\"defaults.zoom.front\":true"
+
         /** What a new player gets with the pack. */
         val PACK: Path = Path.of("../pack/config/geode/settings.json")
         val OLD =
@@ -154,9 +157,19 @@ class SettingsTest {
         """{"gamehud.cross":"as in the game"}""" gives """{"gamehud.cross":"vanilla"}""",
         """{"menu.pets":"chest","menu.size":"3"}""" gives """{"menu.pets":"vanilla","menu.size":"3"}""",
         """{"menu.petLevel":false}""" gives """{"menu.petLevel":"100"}""",
+        """{"menu.petLevel":"100 +34"}""" gives """{"menu.petLevel":"100+34"}""",
         """{"tooltips.shines":true}""" gives """{"tooltips.shines":"mythic"}""",
         """{"wiki.reader":"game"}""" gives """{"wiki.reader":"game"}""",
     ) { before -> json(before).also(RenamedValues.ALL::move).toString() }
+
+    @TestFactory
+    fun `who had no front view with F5 keeps it that way once`() = table(
+        """{"light":true}""" gives """{"light":true,"zoom.front":true,$FRONT}""",
+        """{"light":true,"light.front":true}""" gives """{"light":true,$FRONT}""",
+        """{"light":false,"light.front":false}""" gives """{"light":false,$FRONT}""",
+        """{"light":true,$FRONT}""" gives """{"light":true,$FRONT}""",
+        "{}" gives "{$FRONT}",
+    ) { before -> json(before).also(FrontView::move).toString() }
 
     private fun json(text: String) = JsonParser.parseString(text).asJsonObject
 

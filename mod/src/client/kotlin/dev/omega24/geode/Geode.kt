@@ -52,7 +52,6 @@ import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
 import dev.omega24.geode.game.StorageContents
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.TextReplacements
 import dev.omega24.geode.game.TintedMobs
 import dev.omega24.geode.game.TrimFolder
@@ -69,6 +68,7 @@ import dev.omega24.geode.hud.HudDrawing
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
@@ -94,11 +94,13 @@ import net.fabricmc.loader.api.FabricLoader
 import net.hypixel.modapi.HypixelModAPI
 import net.hypixel.modapi.fabric.event.HypixelModAPICallback
 import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
+import net.minecraft.client.CameraType
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.client.multiplayer.chat.GuiMessage
@@ -115,6 +117,7 @@ import net.minecraft.resources.ResourceKey
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.InteractionHand
+import net.minecraft.world.entity.Display
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.ContainerInput
@@ -175,7 +178,7 @@ class Geode : MixinCalls {
         TallTooltip.start()
         Beams.start()
         Mobs.start(core)
-        WorldDrawing.start()
+        WorldDrawing.start { !VanillaHud.isPageOpen }
         InventoryChanges.start(core)
         Kills.start(core)
         Session.start(core)
@@ -284,9 +287,7 @@ class Geode : MixinCalls {
         }
     }
 
-    override fun command(line: String) = Commands.run(line).let {
-        MixinCalls.Answer(Theme.paint(it), it.startsWith("§c"))
-    }
+    override fun command(line: String) = Chats.answer(line)
 
     override fun complete(line: String) = Commands.complete(line)
 
@@ -504,10 +505,17 @@ class Geode : MixinCalls {
 
     override fun listScrolls() = TallTooltip.giveWay()
 
-    override fun tooltipDraws(graphics: GuiGraphicsExtractor, lines: List<ClientTooltipComponent>, x: Int, y: Int) =
-        TallTooltip.draw(graphics, lines, x, y)
+    override fun tooltipDraws(
+        graphics: GuiGraphicsExtractor,
+        lines: List<ClientTooltipComponent>,
+        positioner: ClientTooltipPositioner,
+        x: Int,
+        y: Int,
+    ) = TallTooltip.draw(graphics, lines, positioner, x, y)
 
-    override fun hides(entity: Entity) = WorldRenderTweaks.hides(entity)
+    /** A text that floats in the world is as a name tag. */
+    override fun hides(entity: Entity) =
+        WorldRenderTweaks.hides(entity) || (entity is Display.TextDisplay && VanillaHud.isPageOpen)
 
     override fun hides(particle: ParticleOptions) = WorldRenderTweaks.hides(particle)
 
@@ -523,7 +531,7 @@ class Geode : MixinCalls {
 
     override fun fire() = WorldRenderTweaks.fire()
 
-    override fun hasFrontView() = WorldRenderTweaks.hasFrontView()
+    override fun view(now: CameraType, next: CameraType) = WorldRenderTweaks.view(now, next)
 
     override fun hand() = WorldRenderTweaks.hand
 
@@ -533,14 +541,16 @@ class Geode : MixinCalls {
 
     override fun nameSize() = WorldRenderTweaks.nameSize()
 
-    override fun nameTag(entity: Entity, at: Vec3) = NameTags.place(entity, at)
+    /** One below a page of ours would shine through its texts. */
+    override fun nameTag(entity: Entity, state: EntityRenderState) {
+        val at = state.nameTagAttachment ?: return
+        state.nameTagAttachment = if (VanillaHud.isPageOpen) null else NameTags.place(entity, at)
+        OwnPet.show(entity, state)
+    }
 
     override fun showsOwnName() = WorldRenderTweaks.hasOwnName
 
     override fun ownSize() = WorldRenderTweaks.ownSize()
 
-    override fun body(entity: Entity, state: EntityRenderState) {
-        TintedMobs.extract(entity, state)
-        OwnPet.show(entity, state)
-    }
+    override fun body(entity: Entity, state: EntityRenderState) = TintedMobs.extract(entity, state)
 }

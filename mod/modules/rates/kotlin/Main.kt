@@ -39,6 +39,8 @@ class Main : Module() {
     private val recent = Recent()
     private lateinit var source: Setting<String>
 
+    override val commands = listOf("times", "session", "kills")
+
     override fun Scope.start() {
         lateinit var rates: Rates
         val shown = switch("shown", false)

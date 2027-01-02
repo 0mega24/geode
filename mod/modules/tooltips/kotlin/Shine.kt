@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.tooltips
 
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.MovingShape
+import dev.omega24.geode.hud.TallTooltip
 import net.minecraft.util.ARGB
 import net.minecraft.util.Mth
 import java.awt.Color

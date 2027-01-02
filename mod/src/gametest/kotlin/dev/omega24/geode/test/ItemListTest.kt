@@ -3,8 +3,8 @@ package dev.omega24.geode.test
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.RecipeViewer
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.loader.ReiBusy
 import dev.omega24.geode.rei.Rei
 import io.netty.channel.Channel

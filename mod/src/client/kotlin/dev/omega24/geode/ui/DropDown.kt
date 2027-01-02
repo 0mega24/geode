@@ -1,11 +1,11 @@
 package dev.omega24.geode.ui
 
 import com.mojang.blaze3d.platform.InputConstants
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.short
 import dev.omega24.geode.loader.SwappableListener

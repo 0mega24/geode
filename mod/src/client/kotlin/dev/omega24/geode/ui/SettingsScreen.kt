@@ -67,6 +67,9 @@ class SettingsScreen(private val parent: Screen? = null) :
     private var page = page()
     private val isSearch get() = search.value.isNotBlank()
 
+    /** Where all of it stands. */
+    val place get() = page.place
+
     /** Where the small HUD is on home. */
     val picture get() = page.hole?.let(::small)
 
@@ -121,9 +124,9 @@ class SettingsScreen(private val parent: Screen? = null) :
         val rail = if (hasPicture) Rail() else Rail(pages = SettingPlaces.topics.map(::button), hasNames = true)
         return MenuPage(
             rail,
-            if (hasPicture) HOME else LIST,
+            WIDE..WIDE,
             still = StillParts(top = { head() }),
-            fit = PageFit(isFull = !hasPicture),
+            fit = PageFit(isFull = !hasPicture, isSteady = true),
         ) {
             when {
                 isSearch -> results(if (found.isEmpty()) "Nothing found" else "Best matches", found)
@@ -200,11 +203,8 @@ class SettingsScreen(private val parent: Screen? = null) :
     }
 
     /** What is in a closed group. */
-    private fun inside(group: SettingGroup): List<String> {
-        if (group.hasKeys) return listOf("All key binds")
-        val names = group.places.filter { it.key != group.module }.mapNotNull(::title) + group.links
-        return names.distinct()
-    }
+    private fun inside(group: SettingGroup) =
+        (group.places.filter { it.key != group.module }.mapNotNull(::title) + group.links).distinct()
 
     /** Null while its module is off and the order has no name for it. */
     private fun title(place: SettingPlace) = setting(place.key)?.let { found ->
@@ -380,9 +380,8 @@ class SettingsScreen(private val parent: Screen? = null) :
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = page.wheel(amount)
 
     companion object {
-        /** In pixels of the game. */
-        private val HOME = 600..600
-        private val LIST = 380..400
+        /** In pixels of the game, with the list of topics. */
+        private const val WIDE = 600
 
         private const val TILES = 4
 

@@ -64,7 +64,7 @@ class Book {
             file.line("Corpses", "corpses"),
             keys?.let { "§eKeys saved by Resourceful: §7$it" },
             file.line("Loot", "loot"),
-        ).joinToString("\n").ifEmpty { "§7No mineshaft and no corpse yet" }
+        ).joinToString("\n").ifEmpty { "§7No mineshafts or corpses yet" }
     }
 
     private companion object {

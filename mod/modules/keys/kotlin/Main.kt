@@ -20,7 +20,6 @@ import kotlin.io.path.readText
 
 /** One key or one short word is one command, never more: Hypixel does not allow macros. */
 class Main : Module() {
-    override val title = "Menu keys and command aliases"
     override val help = "/geode hotkey, /geode short"
     override val screen = { parent: Screen? -> KeysScreen(binds, parent) }
 
@@ -43,9 +42,9 @@ class Main : Module() {
         }
         Chats.words(this) { binds.words }
         completion()
-        val picks by setting("picks", "Pet, set and loadout keys", PICKS, KEYS)
-        val pages by setting("pages", "Page keys", "left right", KEYS)
-        val off by setting("takeOff", "Take off key", "backspace", KEYS)
+        val picks by setting("picks", PICKS, KEYS)
+        val pages by setting("pages", "left right", KEYS)
+        val off by setting("takeOff", "backspace", KEYS)
         menuKeys({ picks }, { pages }, { off })
         command("hotkey", "add alt+c /craft, or remove alt+c", ::next) { change(it) }
         command("short", "add h /warp hub, or remove h", { typed ->
@@ -71,7 +70,7 @@ class Main : Module() {
             }
 
             what == "add" && listOf(key, with).any { it.isNotEmpty() && Kind.Key.find(it) == null } -> {
-                "§cThe game has no key called $keys"
+                "§cUnknown key: $keys"
             }
 
             what == "add" && Keys.control(key) != null -> {
@@ -87,11 +86,11 @@ class Main : Module() {
 
             what == "remove" && others.size < binds.keys.size -> {
                 binds.set(others)
-                "§7$keys sends nothing now"
+                "§7$keys removed"
             }
 
             else -> {
-                "§cSuch as /geode hotkey add alt+c /craft"
+                "§cUsage: /geode hotkey add alt+c /craft"
             }
         }
     }
@@ -101,7 +100,7 @@ class Main : Module() {
         val name = word.removePrefix("/")
         return when {
             what == "add" && Chats.isTaken(name) -> {
-                "§cThe server has a command /$name already"
+                "§cThe server already has /$name"
             }
 
             what == "add" && line.isNotBlank() -> {
@@ -112,17 +111,17 @@ class Main : Module() {
 
             what == "remove" && name in binds.words -> {
                 binds.set(words = binds.words - name)
-                "§7/$name is gone"
+                "§7/$name removed"
             }
 
             else -> {
-                "§cSuch as /geode short add h /warp hub"
+                "§cUsage: /geode short add h /warp hub"
             }
         }
     }
 
     companion object {
-        private val KEYS = ListSetting("Add a key", key = { Binds.keys(it).first })
+        private val KEYS = ListSetting("Add key", key = { Binds.keys(it).first })
         private const val PICKS = "1 2 3 4 5 6 7 8 9 0 minus equal"
 
         /** The newest `commandkeys.json` of this instance or of the others beside it. */
@@ -150,8 +149,8 @@ class Main : Module() {
             }.filter { one -> binds.keys.none { it.key == one.key && it.with == one.with } }
             val (wrong, right) = new.partition { Keys.control(it.key) != null }
             binds.set(binds.keys + right)
-            val left = if (wrong.isEmpty()) "" else "§7, not ${wrong.size} that the game needs to walk or fight"
-            return "§aAdded ${right.size} keys of CommandKeys$left"
+            val left = if (wrong.isEmpty()) "" else "§7, skipped ${wrong.size} movement or combat keys"
+            return "§aAdded ${right.size} CommandKeys keys$left"
         }
     }
 }

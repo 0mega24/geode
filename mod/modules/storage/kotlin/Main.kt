@@ -15,16 +15,15 @@ import net.minecraft.client.Minecraft
 
 /** Ender chest and backpacks on one screen, and a search in all that you own. */
 class Main : Module() {
-    override val title = "Storage"
-    override val help = "Right click a name to change it"
+    override val help = "Right-click a name to rename"
 
     override fun Scope.start() {
-        val inMenus by switch("menus", "Replace storage menus")
-        val key by setting("key", "Storage key", "", Kind.Key)
-        val lore by switch("lore", "Search in item descriptions too", false)
-        val ideas by switch("ideas", "Suggest sorting", false)
-        val pages by setting("pages", "Page size", "fit", Kind.Choice(listOf("fit", "small", "full")))
-        val all by switch("all", "Tab with all pages", false)
+        val inMenus by switch("menus")
+        val key by setting("key", "", Kind.Key)
+        val lore by switch("lore", false)
+        val ideas by switch("ideas", false)
+        val pages by setting("pages", "fit", Kind.Choice(listOf("fit", "small", "full")))
+        val all by switch("all", false)
         val view = View({ lore }, { ideas }, { pages }, { all }) { shelf ->
             Waypoints.mark("Chest", shelf.at!!, StorageContents.ISLAND)
             val game = Minecraft.getInstance()
@@ -53,13 +52,13 @@ class Main : Module() {
             (Minecraft.getInstance().gui.screen() as? HasBoard)?.board?.changed()
         }
         GameEvents.key.listen { if (key.isNotEmpty() && it == key && Boards.place.inSkyBlock) open("") }
-        command("find", "all that you own on one screen, and where the words behind it are") { words ->
+        command("find", "search everything you own on one screen") { words ->
             open(words)
             ""
         }
-        command("calc", "works out a sum such as 3*160+1.2k") { sum ->
+        command("calc", "calculate a sum, e.g. 3*160+1.2k") { sum ->
             Calculator.of(sum)?.let { "§7$sum = §a" + "%,.2f".format(it).removeSuffix(".00") }
-                ?: "§cThat is no sum: $sum"
+                ?: "§cNot a valid sum: $sum"
         }
     }
 }

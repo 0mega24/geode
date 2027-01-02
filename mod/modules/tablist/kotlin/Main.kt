@@ -30,8 +30,6 @@ import java.util.Locale
 
 /** The tab list as one panel: players at the left, everything else in columns of cards. */
 class Main : Module() {
-    override val title = "Tab list"
-
     override fun Scope.start() {
         val pace = Pace()
         val panel = Panel(pace)

@@ -3,14 +3,14 @@
 click	a part	chooses it	-	0	HudEditor.kt:205
 right click	a part	all its settings on their own screen; Done leads back	-	0	HudEditor.kt
 click	the name of a part in the panel	chooses it; gray when it is hidden	-	0	HudEditor.kt:239
-drag	the chosen part	moves it; it never lies on another	-	0	HudEditor.kt:410
-drag	the chosen part with Alt	without lines that it goes to	-	0	HudEditor.kt:468
-key	arrows	moves the chosen part by one pixel	-	0	HudEditor.kt:364
+drag	the selected part	moves it; it never lies on another	-	0	HudEditor.kt:410
+drag	the selected part with Alt	without lines that it goes to	-	0	HudEditor.kt:468
+key	arrows	moves the selected part by one pixel	-	0	HudEditor.kt:364
 key	Shift and arrows	by ten	-	0	HudEditor.kt:376
 see	lines	what the part goes to while you drag	-	0	HudEditor.kt:483
 see	a frame	where it lands	-	0	HudEditor.kt:487
 text	No room there	it goes back	-	0	HudEditor.kt:433
-text	It cannot be moved	a part of the strip	-	0	HudEditor.kt:415
+text	Cannot be moved	a part of the strip	-	0	HudEditor.kt:415
 click	Settings	the settings of the module of this part	-	0	HudEditor.kt:157
 click	Style	its colors and the rest of its look	-	0	HudEditor.kt
 click	When	on which islands it is there, and behind what it goes away	-	0	HudEditor.kt
@@ -18,25 +18,25 @@ click	Place	where it stands and how it looks	-	0	HudEditor.kt:158
 click	Card, Text only	row Look	-	0	HudEditor.kt:271
 click	Small, Normal, Large	row Size	-	0	HudEditor.kt:273
 click	the ways without room	row No room	-	0	HudEditor.kt:276
-click	Three quarters, As its size	row Smallest	-	0	HudEditor.kt:283
-click	To its column, Usual place	row Place	-	0	HudEditor.kt:285
+click	Three quarters, Full size	row Smallest	-	0	HudEditor.kt:283
+click	To its column, Default	row Place	-	0	HudEditor.kt:285
 click	Left, Right, Up, Down	row Column	-	0	HudEditor.kt:291
 click	Stays, Goes away	row In menus	-	0	HudEditor.kt:294
 click	Everywhere, Choose	row Show in	-	0	HudEditor.kt:298
 click	Exact	the place as numbers	-	0	PlacePages.kt
-click	As always, Own place	whether it has a place of its own on this island	-	0	PlacePages.kt
+click	Shared, Custom	whether it has a place of its own on this island	-	0	PlacePages.kt
 click	Copy to	the islands that get that place too	-	0	PlacePages.kt
 click	Chat, Tab list, F3	row Hide behind	-	0	PlacePages.kt
 click	Any item, the name of an item	row In hand; your own item stands there to choose	-	0	PlacePages.kt
 click	an island	shows or hides the part there	-	0	HudEditor.kt:309
 click	Snap: on, Snap: off	whether parts go to lines	-	0	HudEditor.kt:328
 click	Reset all	all parts	-	0	HudEditor.kt:329
-click	Hide, Show	the chosen part	-	0	HudEditor.kt:332
-click	Reset	the chosen part	-	0	HudEditor.kt:335
+click	Hide, Show	the selected part	-	0	HudEditor.kt:332
+click	Reset	the selected part	-	0	HudEditor.kt:335
 click	Undo	one step back; many arrow keys are one step	-	0	HudEditor.kt:337
 click	Back, Done	the list, then the screen before	-	0	HudEditor.kt:338
 wheel	the settings	more of them	-	0	HudEditor.kt:405
 text	Click a part to change it.	while none is chosen	-	0	HudEditor.kt:246
 right click	a part, while a menu or the chat is open	a small list: its view, order, lines, settings, Move HUD; only with editor.menu on	-	0	PartMenu.kt
 key	editor.over	opens this screen over the open menu, with the part under the mouse chosen	-	0	PartMenu.kt
-see	the panel	beside the chosen part, so you see it change	-	0	HudEditor.kt:149
+see	the panel	beside the selected part, so you see it change	-	0	HudEditor.kt:149

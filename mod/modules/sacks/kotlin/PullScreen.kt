@@ -71,13 +71,13 @@ internal class PullScreen(search: String) :
 
     private enum class From(val title: String) {
         GOAL("My goal"),
-        RECIPE("A recipe"),
-        FAVOURITES("Favourites"),
+        RECIPE("Recipe"),
+        FAVOURITES("Favorites"),
         SEARCH("Search"),
     }
 
     private enum class Take(val title: String) {
-        FILL("Fill what is missing"),
+        FILL("Fill missing"),
         STACK("One stack"),
         ALL("Fill inventory"),
         TYPED("Type amount"),
@@ -207,7 +207,7 @@ internal class PullScreen(search: String) :
         val parts = listOfNotNull(
             headline("Pull from sacks", goal?.let { "§7$it" }.orEmpty()),
             pictured(row("§7Fill for"), flow(ways)),
-            if (from == From.SEARCH) field(words, "Name of the item") else null,
+            if (from == From.SEARCH) field(words, "Item name") else null,
         )
         return groups(*parts.toTypedArray())
     }
@@ -221,18 +221,18 @@ internal class PullScreen(search: String) :
             }
         }
         val below = if (take == Take.TYPED) {
-            field(amount, "such as 2x64")
+            field(amount, "e.g. 2x64")
         } else {
-            text("§7One click sends one /gfs. Right click marks it for the HUD.")
+            text("§7Click sends /gfs. Right-click pins it to the HUD.")
         }
         return groups(flow(ways), below)
     }
 
     private fun nothing() = when (from) {
-        From.GOAL -> "You have no goal yet: /geode goals add 80 Flawless Ruby"
-        From.RECIPE -> "Look at a recipe first: C on an item, or /geode craft Divan's Drill"
-        From.FAVOURITES -> "Right click on an item in the search to mark it."
-        From.SEARCH -> "Nothing with this name. Geode knows a sack once you have opened it."
+        From.GOAL -> "No goals yet: /geode goals add 80 Flawless Ruby"
+        From.RECIPE -> "View a recipe first: C on an item, or /geode craft Divan's Drill"
+        From.FAVOURITES -> "Right-click a search result to pin it."
+        From.SEARCH -> "Nothing found. Open a sack once to load it."
     }
 
     private fun StyledComponents.card(wish: Wish): Box {

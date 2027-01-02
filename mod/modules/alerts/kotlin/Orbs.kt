@@ -39,7 +39,7 @@ fun Scope.orbs(weight: () -> Weight) {
         told.retainAll(near.map { it.first }.toSet())
         for ((id, name, seconds) in near) {
             if (seconds > SOON || near.any { it.second == name && it.third > SOON }) continue
-            if (told.add(id)) Alerts.raise("§e$name §fruns out in ${seconds}s", weight())
+            if (told.add(id)) Alerts.raise("§e$name §fends in ${seconds}s", weight())
         }
     }
 }

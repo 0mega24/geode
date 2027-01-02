@@ -26,14 +26,13 @@ import net.minecraft.network.chat.Component
 
 /** One faint line at the bottom left with the thing you work for. Gone while you write in the chat. */
 class Main : Module() {
-    override val title = "Goals"
     override val help = "/geode goals"
     override val screen get() = ::GoalsScreen
 
     override fun Scope.start() {
         lateinit var line: Line
-        val time = switch("time", "Time left") { line.read() }
-        val tells by switch("reached", "Send a message when you reach your goal")
+        val time = switch("time") { line.read() }
+        val tells by switch("reached")
         line = Line { time.value }
         Session.changed.listen { line.read() }
         Goals.changed.listen { line.read() }
@@ -44,15 +43,15 @@ class Main : Module() {
         }
         show(line)
         line.read()
-        val key by setting("key", "Goals key", "", Kind.Key)
+        val key by setting("key", "", Kind.Key)
         GameEvents.key.listen { if (it == key && it.isNotEmpty() && Boards.place.inSkyBlock) open() }
-        val adds by setting("adds", "Add goal key", "key.keyboard.b", Kind.Key.MENU)
+        val adds by setting("adds", "key.keyboard.b", Kind.Key.MENU)
         Menus.key.listen { press ->
             if (press.key != adds || press.stack.isEmpty) return@listen
             Chats.tell(Pointed.turn(press.stack) ?: return@listen)
             press.isUsed = true
         }
-        command("goals", "what you work for; behind it add 80 Flawless Ruby, remove or first", { typed ->
+        command("goals", "your goals; add 80 Flawless Ruby, remove or first", { typed ->
             when {
                 typed.isEmpty() -> listOf("add", "remove", "first")
                 typed.size == 1 && typed[0] != "add" -> Goals.all.map { it.item }
@@ -70,10 +69,10 @@ class Main : Module() {
         val rest = line.substringAfter(' ', "")
         val known = Goals.all.firstOrNull { it.item.equals(rest.trim(), ignoreCase = true) }
         when (word) {
-            "add" -> Goals.add(Goals.read(rest) ?: return "§cWrite what, such as /geode goals add 80 Flawless Ruby")
-            "remove" -> Goals.remove(known ?: return "§cNo goal has this name: $rest")
-            "first" -> Goals.first(known ?: return "§cNo goal has this name: $rest")
-            else -> return "§cUnknown: $word. §7It is add, remove or first"
+            "add" -> Goals.add(Goals.read(rest) ?: return "§cName an item, e.g. /geode goals add 80 Flawless Ruby")
+            "remove" -> Goals.remove(known ?: return "§cNo goal named $rest")
+            "first" -> Goals.first(known ?: return "§cNo goal named $rest")
+            else -> return "§cUnknown: $word. §7Use add, remove or first"
         }
         return Goals.all.joinToString("\n") { "§f$it §7${progress(it)}" }.ifEmpty { "§7You have no goals" }
     }

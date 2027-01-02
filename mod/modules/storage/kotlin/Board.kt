@@ -283,7 +283,7 @@ class Board(
         // The bars below must not shine through the words.
         if (hasGround) fill(0, line, screen.width, Room.STRIP, ARGB.opaque(Theme.strip))
         val total = when {
-            field.isNaming -> "Enter keeps it"
+            field.isNaming -> "Enter saves"
             arranging.isOn -> "Click adds, drag moves"
             else -> search.total
         }
@@ -370,7 +370,7 @@ class Board(
         const val LEFT = 1
         const val RIGHT = 3
         const val ARRANGE = "Arrange"
-        const val EMPTY = "Open your storage once: /storage. Geode remembers each page that you open."
+        const val EMPTY = "Open /storage once; Geode saves each page you open."
         const val LONGEST = 16
         const val SAYS_MS = 2000
         val CORNER = ScreenRectangle(MARGIN, MARGIN, Tabs.HIGH, Tabs.HIGH)

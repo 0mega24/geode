@@ -31,12 +31,11 @@ import net.minecraft.world.item.ItemStack
 
 /** Hotbar and inventory as one floating 9x4 grid, or only one of them. Slots never move; items grow, swing and hop. */
 class Main : Module() {
-    override val title = "Hotbar and inventory"
     override val onByDefault = false
 
     override fun Scope.start() {
-        val fuel by switch("fuel", "Drill fuel")
-        val ability by switch("ability", "Item ability cooldowns")
+        val fuel by switch("fuel")
+        val ability by switch("ability")
         lateinit var grid: Grid
         val place = part()
 
@@ -50,8 +49,8 @@ class Main : Module() {
                 show(grid)
             }
         }
-        val rows = setting("rows", "Shown rows", Rows.BOTH.word, Kind.Choice(Rows.entries.map { it.word }), ::put)
-        val use = setting("use", "Use animation", "press", UseMotion.STYLES) {
+        val rows = setting("rows", Rows.BOTH.word, Kind.Choice(Rows.entries.map { it.word }), ::put)
+        val use = setting("use", "press", UseMotion.STYLES) {
             UseMotion.style = it
         }
         UseMotion.style = use.value

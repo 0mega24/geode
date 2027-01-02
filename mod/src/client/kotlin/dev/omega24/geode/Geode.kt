@@ -143,7 +143,7 @@ class Geode : MixinCalls {
         }
         // The chat closes itself after the command, and would take the screen with it.
         Commands.open = { Minecraft.getInstance().let { it.schedule { it.gui.setScreen(SettingsScreen()) } } }
-        Commands.add("edit", "move the parts of the HUD") {
+        Commands.add("edit", "move HUD parts") {
             Minecraft.getInstance().let { it.schedule { it.gui.setScreen(HudEditor(null)) } }
             ""
         }
@@ -192,7 +192,7 @@ class Geode : MixinCalls {
         val values = listOf(dataDir, configDir).map { it.resolve("values").createDirectories() }
         HypixelValues.load(values)
         values.forEach { watcher.watch(it) { HypixelValues.load(values) } }
-        Commands.add("values", "texts and numbers of Hypixel that are changed on this PC") { HypixelValues.report() }
+        Commands.add("values", "hypixel values changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
         OwnPet.start(core, settings)
         PartMenu.start()
@@ -221,7 +221,7 @@ class Geode : MixinCalls {
             }
             if (hasRei) Rei.reload()
             // Nothing else shows that you look at new code.
-            if (game.player != null) Chats.tell("§7New code: Geode §f${ScreenTextReader.version}")
+            if (game.player != null) Chats.tell("§7New version: Geode §f${ScreenTextReader.version}")
         }
     }
 

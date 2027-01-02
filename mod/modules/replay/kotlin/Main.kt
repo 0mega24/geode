@@ -21,11 +21,10 @@ import java.util.Locale
  * not drawn, so ReplayMod's own stays there.
  */
 class Main : Module() {
-    override val title = "Recording indicator"
     override val help = "ReplayMod"
 
     override fun Scope.start() {
-        val style by setting("style", "Indicator style", DOT, Kind.Choice(listOf(DOT, TIME, "only when paused")))
+        val style by setting("style", DOT, Kind.Choice(listOf(DOT, TIME, "when paused")))
         val sign = Sign()
         MixinEvents.recordingSign.listen {
             sign.read(it, style)
@@ -36,7 +35,7 @@ class Main : Module() {
 }
 
 private const val DOT = "dot"
-private const val TIME = "dot and time"
+private const val TIME = "dot, time"
 
 private class Sign : HudPart("replay", Zone.CORNER, 0) {
     override val kind get() = PartKind.VALUE

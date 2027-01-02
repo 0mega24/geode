@@ -23,7 +23,7 @@ object Own {
 
     /** Fills each empty cell of [own] with that of [under], which may have fewer pixels. Both are square. */
     fun put(own: IntArray, width: Int, under: IntArray, underWidth: Int) {
-        require(width % underWidth == 0) { "$width is no multiple of $underWidth" }
+        require(width % underWidth == 0) { "$width is not a multiple of $underWidth" }
         val size = width / CELLS
         val times = width / underWidth
         for (cell in 0 until CELLS * CELLS) {

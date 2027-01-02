@@ -60,7 +60,7 @@ enum class Piece(val part: String, val title: String) {
     companion object {
         const val ALL = "all"
         const val IN_PANEL = "panel"
-        const val NUMBERED = "bar and number"
+        const val NUMBERED = "each bar"
         const val NOTHING = "nothing"
         val KEPT = listOf(ALL, IN_PANEL, NUMBERED, NOTHING)
     }

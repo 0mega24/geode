@@ -14,10 +14,10 @@ import kotlin.test.assertEquals
 
 class RowsTest {
     private val color = Kind.Choice(Theme.names + "rainbow") { Theme.named(it) != null }
-    private val mobs = ListSetting("Add a mob", color, "pink")
-    private val sounds = ListSetting("Add a sound", Kind.Number(0..200, 10, "%"), "0%") { Regex("[a-z.]+").matches(it) }
-    private val buttons = ListSetting("Add a button", isPair = true)
-    private val keys = ListSetting("Add a key", key = { Binds.keys(it).first })
+    private val mobs = ListSetting("Add mob", color, "pink")
+    private val sounds = ListSetting("Add sound", Kind.Number(0..200, 10, "%"), "0%") { Regex("[a-z.]+").matches(it) }
+    private val buttons = ListSetting("Add button", isPair = true)
+    private val keys = ListSetting("Add key", key = { Binds.keys(it).first })
 
     private fun ListSetting.seen(text: String) =
         split(text).map(::read).joinToString("; ") { "${it.first}|${it.second}${if (it.isRead) "" else "?"}" }

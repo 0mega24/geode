@@ -169,7 +169,7 @@ class TooltipCards(catalog: Catalog?) {
     companion object {
         /** What the game writes on leather, and our line for it. */
         val DYED = listOf("Dyed", "Color: #C83200")
-        const val COLOR = "Colour #C83200"
+        const val COLOR = "Color #C83200"
 
         /** Also where the data has no such item: with a picture there is more that can meet. */
         private val THING = Thing { null }

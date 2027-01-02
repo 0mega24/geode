@@ -34,7 +34,7 @@ class ChatLineTest {
     @TestFactory
     fun `things that belong together stand as you want it`() = table(
         Case(
-            "as it fits",
+            "auto",
             ChatLines.Together.FITS,
             listOf(
                 "§3Minion§8: §fRevenant I §7x2\n§3Minion§8: §fSnow XI",
@@ -50,7 +50,7 @@ class ChatLineTest {
             ),
         ),
         Case(
-            "a line each",
+            "separate",
             ChatLines.Together.EACH,
             listOf(
                 "§3Minion§8: §fRevenant I §7x2\n§3Minion§8: §fSnow XI",

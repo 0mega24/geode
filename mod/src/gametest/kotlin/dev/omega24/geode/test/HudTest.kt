@@ -141,7 +141,7 @@ class HudTest : FabricClientGameTest {
         for ((name, window) in SIZES) {
             val (width, height, scale) = window
             context.window(width, height, scale)
-            for (style in listOf("dot", "dot and time", "only when paused")) {
+            for (style in listOf("dot", "dot, time", "when paused")) {
                 context.command("replay style $style")
                 val widths = listOf(false, true).map { isPaused ->
                     for ((i, gem) in listOf("Ruby", "Sapphire", "Aquamarine").withIndex()) {
@@ -152,13 +152,13 @@ class HudTest : FabricClientGameTest {
                     }
                     check(!say(isPaused)) { "ReplayMod draws its own sign too" }
                     context.settle()
-                    waits(isPaused, isPaused || style != "only when paused")
+                    waits(isPaused, isPaused || style != "when paused")
                     shows("recording, $style, paused $isPaused, $name")
                     context.shot("recording-$name-$style-$isPaused".replace(' ', '-'))
-                    waits(isPaused, isPaused || style != "only when paused")
+                    waits(isPaused, isPaused || style != "when paused")
                     sign()
                 }
-                check((widths[0] == null) == (style == "only when paused") && widths[1] != null) { "$style: $widths" }
+                check((widths[0] == null) == (style == "when paused") && widths[1] != null) { "$style: $widths" }
             }
         }
         waitFor(context, { "the sign stays when nothing records" }) { sign() == null }
@@ -259,7 +259,7 @@ class HudTest : FabricClientGameTest {
         context.command("bars height 5")
         context.command("barlook maximum on")
         context.command("barlook between spaced /")
-        for ((fill, style) in listOf("from the right" to "vanilla", "from the middle" to "glass")) {
+        for ((fill, style) in listOf("from right" to "vanilla", "from middle" to "glass")) {
             context.command("barlook fill $fill")
             context.command("bars style $style")
             fake.actionBar(line)

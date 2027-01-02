@@ -46,7 +46,7 @@ class TallyTest {
         val old = Run(1, "Old", mapOf("Ruby" to Run.Total(100.0, hour), "Coal" to Run.Total(900.0, hour)))
         val new = Run(2, "", mapOf("Ruby" to Run.Total(75.0, hour / 2), "Gold" to Run.Total(5.0, 1000)))
         assertEquals(
-            listOf("§fRuby §7100 §8> §7150 §8an hour §a+50%", "§fCoal §7900 §8> §7- §8an hour"),
+            listOf("§fRuby §7100 §8> §7150 §8per hour §a+50%", "§fCoal §7900 §8> §7- §8per hour"),
             Run.compare(old, new).take(2),
         )
         val back = Run.read("1", old.json())

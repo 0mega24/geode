@@ -69,12 +69,12 @@ object BoardLines {
         "Trophy Fish",
         "Visitors",
     )
-    val LIST = ListSetting("Add a line", known = USUAL + listOf(BITS_LEFT, MAYOR, POWER) + BLOCKS)
+    val LIST = ListSetting("Add line", known = USUAL + listOf(BITS_LEFT, MAYOR, POWER) + BLOCKS)
 
     /** How much powder of a kind it says. */
     const val AVAILABLE = "available"
     const val TOTAL = "total"
-    const val BOTH = "available / total"
+    const val BOTH = "both"
     val AMOUNTS = Kind.Choice(listOf(AVAILABLE, TOTAL, BOTH))
 
     val SIDES = mapOf("left" to 0f, "middle" to 0.5f, "right" to 1f)

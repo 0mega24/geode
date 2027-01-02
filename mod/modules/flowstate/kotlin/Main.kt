@@ -23,8 +23,6 @@ import java.util.Locale
 
 /** The streak of the enchantment Flowstate: blocks, speed, time left and the best one of this profile. */
 class Main : Module() {
-    override val title = "Flowstate streak"
-
     private val streak = Streak()
     private val breaks = Breaks(Dates::now) { if (level > 0) streak.add(it, Dates.now()) }
     private val file = ProfileFile("flowstate.json")
@@ -36,11 +34,11 @@ class Main : Module() {
     private val best get() = file.json[BEST]?.asInt ?: 0
 
     override fun Scope.start() {
-        val time by switch("time", "Time until it ends")
-        val speed by switch("speed", "Mining Speed from it")
-        val record by switch("best", "Best streak")
-        val tells by switch("tell", "New best streak in chat")
-        val idle by switch("idle", "Show while not mining", false)
+        val time by switch("time")
+        val speed by switch("speed")
+        val record by switch("best")
+        val tells by switch("tell")
+        val idle by switch("idle", false)
         val card = NoteCard("flowstate", 3)
 
         fun end() {

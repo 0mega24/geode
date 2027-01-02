@@ -29,26 +29,24 @@ import dev.omega24.geode.core.Kind as SettingKind
 
 /** The sidebar in the Geode look, without the lines that another part shows and with what the island is about. */
 class Main : Module() {
-    override val title = "Scoreboard"
-
     override fun Scope.start() {
         lateinit var board: Board
 
-        fun option(name: String, title: String) = switch(name, title) { board.changed() }
-        val order = setting("order", "Lines and their order", BoardLines.USUAL.joinToString(), BoardLines.LIST) {
+        fun option(name: String) = switch(name) { board.changed() }
+        val order = setting("order", BoardLines.USUAL.joinToString(), BoardLines.LIST) {
             board.changed()
         }
-        val amount = setting("amount", "Amount of powder", BoardLines.AVAILABLE, BoardLines.AMOUNTS) { board.changed() }
-        val done = option("done", "Finished commissions")
-        val bars = setting("bars", "Commission bars", "started", BARS) { board.changed() }
-        val slayer = option("slayer", "Slayer quest")
-        val merge = option("merge", "Combine repeated lines")
-        val gaps = option("gaps", "Space between sections")
-        val lines = setting("lines", "Lines at most (0 = all)", 0, SettingKind.Number(0..40)) { board.changed() }
-        val heading = setting("title", "Own title", "", SettingKind.Text) { board.changed() }
-        val footer = setting("footer", "Own footer", "", SettingKind.Text) { board.changed() }
+        val amount = setting("amount", BoardLines.AVAILABLE, BoardLines.AMOUNTS) { board.changed() }
+        val done = option("done")
+        val bars = setting("bars", "started", BARS) { board.changed() }
+        val slayer = option("slayer")
+        val merge = option("merge")
+        val gaps = option("gaps")
+        val lines = setting("lines", 0, SettingKind.Number(0..40)) { board.changed() }
+        val heading = setting("title", "", SettingKind.Text) { board.changed() }
+        val footer = setting("footer", "", SettingKind.Text) { board.changed() }
         val sides = SettingKind.Choice(BoardLines.SIDES.keys.toList())
-        val align = setting("align", "Place of title and footer", "middle", sides) { board.changed() }
+        val align = setting("align", "middle", sides) { board.changed() }
         val spent = SpentPowder { board.changed() }
         spent.start(this)
         val seen = SeenInMenus { board.changed() }

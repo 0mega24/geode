@@ -4,8 +4,8 @@ package dev.omega24.geode.module.rates
 class DropTable {
     enum class Column(val title: String) {
         NAME("Item"),
-        TOTAL("Got"),
-        HOUR("An hour"),
+        TOTAL("Amount"),
+        HOUR("Per hour"),
         COINS("NPC value"),
     }
 

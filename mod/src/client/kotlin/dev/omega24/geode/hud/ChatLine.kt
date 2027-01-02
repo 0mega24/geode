@@ -172,10 +172,10 @@ data class ChatLine(
 
 /** The lines of Geode in the chat. A new one about the same thing takes the place of the one before. */
 object ChatLines {
-    enum class ChatLineStyle(val word: String) { PLAIN("plain"), PICTURE("small picture") }
+    enum class ChatLineStyle(val word: String) { PLAIN("plain"), PICTURE("small icon") }
 
     /** Whether things stand in one line. [FITS] is one line, but a line each for what you visit one by one. */
-    enum class Together(val word: String) { FITS("as it fits"), ONE("one line"), EACH("a line each") }
+    enum class Together(val word: String) { FITS("auto"), ONE("one line"), EACH("separate") }
 
     var look = ChatLineStyle.PLAIN
     var together = Together.FITS

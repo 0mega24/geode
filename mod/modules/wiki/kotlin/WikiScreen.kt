@@ -86,7 +86,7 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
             if (wanted != name) return@whenCompleteAsync
             if (error != null) log.warn("No wiki page for {}: {}", name, error.toString())
             if (found != null) Wiki.opened(found.title)
-            show(found, "The wiki has nothing about $name, or does not answer")
+            show(found, "No wiki page for $name, or the wiki is down")
         }, minecraft)
     }
 
@@ -110,9 +110,9 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
         val new = found.map { (name, stack) -> line(stack, LineText(name), press = Press { open(name) }) }
         val parts = listOfNotNull(
             rows(new).takeIf { new.isNotEmpty() },
-            list("Opened lately", lately).takeIf { lately.isNotEmpty() },
+            list("Recent", lately).takeIf { lately.isNotEmpty() },
         )
-        return if (parts.isEmpty()) text("§7Pages that you open stand here.") else groups(*parts.toTypedArray())
+        return if (parts.isEmpty()) text("§7Pages you open show here.") else groups(*parts.toTypedArray())
     }
 
     private fun top(pieces: StyledComponents) = with(pieces) {
@@ -133,7 +133,7 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
                     goals.turn(goal)
                     card.renew()
                 }
-                add((if (goal in goals) "No longer my goal" else "Make it my goal") to turn)
+                add((if (goal in goals) "Remove goal" else "Add goal") to turn)
             }
             add("Open in browser" to { Blaze3D.openUri(URI(Wiki.address(page?.title ?: wanted))) })
             if (history.isNotEmpty()) add("Back" to ::back)

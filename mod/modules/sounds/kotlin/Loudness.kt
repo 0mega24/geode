@@ -25,7 +25,7 @@ class Loudness(text: String) {
 
     companion object {
         private val NAME = Regex("[a-z_0-9.:]+(?: in [A-Z][\\w' ]+)?")
-        val ROWS = ListSetting("Add a sound", Kind.Number(0..200, 10, "%"), "0%", fits = NAME::matches)
+        val ROWS = ListSetting("Add sound", Kind.Number(0..200, 10, "%"), "0%", fits = NAME::matches)
         private val LINE = Regex("""(?:minecraft:)?([a-z_0-9.]+)(?: in ([A-Z][\w' ]*?))?(?:\s+(\d+)%?)?""")
     }
 }

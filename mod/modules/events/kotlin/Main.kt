@@ -21,15 +21,13 @@ import net.minecraft.client.Minecraft
 
 /** The event of the island and the next one, in place of boss bars and lines of the scoreboard. */
 class Main : Module() {
-    override val title = "Island events"
-
     private var next: String? = null
     private var starts = 0L
 
     override fun Scope.start() {
-        val zone by switch("zone", "Where it is")
-        val soon by switch("soon", "Starting soon")
-        val season by switch("season", "Calendar event")
+        val zone by switch("zone")
+        val soon by switch("soon")
+        val season by switch("season")
         val card = Card()
         // The boss bar and the scoreboard leave them out now.
         Sidebars.own(this, SidebarLineKind.HAPPENING)

@@ -22,7 +22,7 @@ object Sources {
             .mapNotNull(Stat::read)
             .distinctBy { it.name }
             .mapNotNull { stat -> line(stat, bare[stat.name], given[stat.name].orEmpty().sumOf { it }) }
-        return if (out.isEmpty()) out else listOf("§eWhere it comes from") + out
+        return if (out.isEmpty()) out else listOf("§eSources") + out
     }
 
     /** What one enchant gives; null when that is no plain stat. */

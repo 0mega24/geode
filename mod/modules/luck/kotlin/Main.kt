@@ -11,13 +11,12 @@ import kotlin.math.pow
 
 /** Sums about a drop, so you know what bad luck is. */
 class Main : Module() {
-    override val title = "Drop chances"
     override val help = "/geode chance 1/500 300 mf 150 got 2"
 
     override fun Scope.start() {
         command(
             "chance",
-            "1/500 300 mf 150 meter 40% got 2: the chance after 300 tries. A mob's name takes your kills",
+            "1/500 300 mf 150 meter 40% got 2: drop chance after 300 tries; a mob name uses your kills",
             {
                 when (it.size) {
                     0 -> listOf("1/500", "0.2%")
@@ -28,7 +27,7 @@ class Main : Module() {
         ) { line ->
             val kills = kills()
             Chance.answer(line) { name -> kills.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value }
-                ?: "§cSuch as: /geode chance 1/500 300 mf 150 got 2, or a mob that you killed for the 300"
+                ?: "§cExample: /geode chance 1/500 300 mf 150 got 2, or a mob name instead of 300"
         }
     }
 
@@ -89,7 +88,7 @@ class Chance(base: Double, magicFind: Int = 0, meter: Double = 0.0) {
             if (base <= 0 || base > 1) return null
             val chance = Chance(base, magicFind.toIntOrNull() ?: 0, (meter.toDoubleOrNull() ?: 0.0) / 100)
             val need = listOf(.5, .9, .95).joinToString("§7, ") { "${percent(it)}: §f${number(chance.tries(it))}" }
-            val lines = mutableListOf("§f${percent(chance.each)} §7for each try", "§7Tries for $need")
+            val lines = mutableListOf("§f${percent(chance.each)} §7per try", "§7Tries for $need")
             if (tries.isNotEmpty()) {
                 val count = tries.replace(",", "").toIntOrNull() ?: return null
                 val average = "%.2f".format(Locale.ROOT, chance.expected(count))

@@ -17,28 +17,26 @@ import java.util.Locale
 
 /** What the open chat has around its lines: a tab for each channel, a search, times, and where your words go. */
 class Main : Module() {
-    override val title = "Open chat"
-
     override fun Scope.start() {
-        val tabs = setting("tabs", "Tabs", TABS.join(WORDS), TABS) { OpenTabs.tabs = read(it) }
+        val tabs = setting("tabs", TABS.join(WORDS), TABS) { OpenTabs.tabs = read(it) }
         OpenTabs.tabs = read(tabs.value)
-        val count = switch("count", "Number of new messages on a tab") { OpenTabs.counts = it }
+        val count = switch("count") { OpenTabs.counts = it }
         OpenTabs.counts = count.value
-        val search = switch("search", "Search with Ctrl + F") { ChatBox.canSearch = it }
+        val search = switch("search") { ChatBox.canSearch = it }
         ChatBox.canSearch = search.value
-        val times = setting("times", "Time beside each message", OFF, Kind.Choice(listOf(OFF) + CLOCKS.keys)) {
+        val times = setting("times", OFF, Kind.Choice(listOf(OFF) + CLOCKS.keys)) {
             ChatBox.clock = CLOCKS[it]
         }
         ChatBox.clock = CLOCKS[times.value]
-        val keep = switch("keep", "The open tab stays when you close the chat", false) { OpenTabs.keeps = it }
+        val keep = switch("keep", false) { OpenTabs.keeps = it }
         OpenTabs.keeps = keep.value
-        val send = switch("send", "What you write in a tab goes to its channel", false) { TabWriter.isOn = it }
+        val send = switch("send", false) { TabWriter.isOn = it }
         TabWriter.isOn = send.value
-        val combine = switch("combine", "Right click a tab to see its lines in the open one too", false) {
+        val combine = switch("combine", false) {
             ChatButtons.canCombine = it
         }
         ChatButtons.canCombine = combine.value
-        val shows by switch("channel", "Channel that you write to")
+        val shows by switch("channel")
         val channel = Channel()
         Chats.heard.listen { channel.read(it.plain) }
         ChatBox.channel = { if (shows) channel.name else null }
@@ -56,16 +54,16 @@ class Main : Module() {
     }
 
     private fun Scope.extras() {
-        val hover by switch("hover", "Command of a click when you point at it")
-        val heads by switch("heads", "Head of a player before each message")
+        val hover by switch("hover")
+        val heads by switch("heads")
         Chats.finish = { line, name ->
             val told = if (hover) line.withCommands() else line
             if (heads && name != null) told.withHead(name) else told
         }
-        val menu = switch("menu", "Player menu with a right click") { ChatButtons.hasPeople = it }
+        val menu = switch("menu") { ChatButtons.hasPeople = it }
         ChatButtons.hasPeople = menu.value
         val prompt = Prompt()
-        val yes = switch("yes", "Say yes with a click anywhere", false) {
+        val yes = switch("yes", false) {
             prompt.forget()
             ChatButtons.prompt = prompt.takeIf { _ -> it }
         }

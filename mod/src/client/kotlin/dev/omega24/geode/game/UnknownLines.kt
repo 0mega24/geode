@@ -61,8 +61,8 @@ class UnknownLines(private val file: Path, private val version: String, private 
                 .get("count")
                 .asInt
         }
-        if (top.isEmpty()) return "Every line so far was known"
-        return "${top.size} unknown lines, in $file\n" +
+        if (top.isEmpty()) return "No unknown lines"
+        return "${top.size} unknown lines in $file\n" +
             top.take(10).joinToString("\n") { "${it.value.asJsonObject.get("count")}x ${it.key}" }
     }
 

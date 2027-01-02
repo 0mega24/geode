@@ -19,13 +19,12 @@ import net.minecraft.world.phys.Vec3
 
 /** The treasure chests that you dig out in the Crystal Hollows, with the time until each one is gone. */
 class Main : Module() {
-    override val title = "Powder chests"
     override val onByDefault get() = false
 
     override fun Scope.start() {
-        val time by switch("time", "Seconds left")
-        val lead by switch("lead", "Path to the next to vanish", false)
-        val spot by switch("lock", "Spot to look at on the lock")
+        val time by switch("time")
+        val lead by switch("lead", false)
+        val spot by switch("lock")
         val chests = Chests()
         val lock = Lock()
         var mine: Waypoint? = null

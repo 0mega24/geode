@@ -53,7 +53,6 @@ import kotlin.math.sin
  * Chat of other players is left out, and [Privacy] hides who they are.
  */
 class Main : Module() {
-    override val title = "Recorder"
     override val onByDefault get() = false
 
     private lateinit var tape: Tape
@@ -73,16 +72,16 @@ class Main : Module() {
         onStop(tape::close)
         tape.write("start") { addProperty("version", ScreenTextReader.version) }
 
-        val pauseKey by setting("pauseKey", "Pause key", "key.keyboard.f9", Kind.Key)
+        val pauseKey by setting("pauseKey", "key.keyboard.f9", Kind.Key)
         GameEvents.key.listen { if (it == pauseKey) paused = !paused }
-        command("note", "write a note into the recording, and save all that comes in the next minute") { words ->
+        command("note", "add a note to the recording and save the next minute") { words ->
             tape.write("note") { addProperty("text", words) }
             tape.liftLimits()
-            "Noted. For a minute all is saved"
+            "Note added. Saving the next minute"
         }
 
         GameEvents.packet.listen { if (!paused) packet(it) }
-        val wantsPackets by switch("packets", "Count and sample packets")
+        val wantsPackets by switch("packets")
         val packets = Packets(tape, privacy)
         GameEvents.packet.listen { if (!paused && wantsPackets) packets.read(it) }
         var all = 0

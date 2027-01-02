@@ -86,7 +86,7 @@ abstract class Plan(protected val screen: GeodeMenu) {
 private class Plain(screen: GeodeMenu) : Plan(screen) {
     override val buttons = (0 until screen.size).filter { NAVIGATION.matches(screen.stack(it).plainName) }
     override val own =
-        if (screen.isEditing) Own(ItemStack(Items.WRITABLE_BOOK), "As cards") { screen.edit(false) } else null
+        if (screen.isEditing) Own(ItemStack(Items.WRITABLE_BOOK), "Cards") { screen.edit(false) } else null
 
     /** The last row of the chest often has nothing else; then what is yours moves up. */
     private val less =

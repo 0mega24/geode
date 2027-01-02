@@ -62,7 +62,7 @@ object Formats {
             ' ' !in plain && PACKED.matches(plain) && plain.any(Char::isLetter) -> packed(decode(plain), here)
             else -> Found("the coordinates", coordinates(plain, here))
         }
-        require(found.groups.sumOf { it.points.size } in 1..MOST_POINTS) { "no points, or too many" }
+        require(found.groups.sumOf { it.points.size } in 1..MOST_POINTS) { "no waypoints, or too many" }
         return found
     }
 

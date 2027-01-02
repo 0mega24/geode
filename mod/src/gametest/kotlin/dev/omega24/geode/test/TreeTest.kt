@@ -26,7 +26,7 @@ class TreeTest : FabricClientGameTest {
             val recorded = (0 until SIZE).associateWith { slot -> replay.item(at(slot)) }
             show(recorded, top = 10)
             show(recorded, top = 5)
-            for (perks in listOf("names", "mouse", "side")) {
+            for (perks in listOf("names", "hover", "side")) {
                 context.command("menu perks $perks")
                 WINDOWS.forEach { (width, height) -> looks(perks, width, height, recorded) }
             }

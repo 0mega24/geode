@@ -32,7 +32,7 @@ class Runs {
     }
 
     fun list(): String {
-        val runs = file.numbers(RUNS).firstOrNull()?.second ?: return "§7No run yet"
+        val runs = file.numbers(RUNS).firstOrNull()?.second ?: return "§7No runs yet"
         return listOfNotNull("§eRuns: §7${grouped(runs)}", file.line("Loot", LOOT)).joinToString("\n")
     }
 

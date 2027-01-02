@@ -7,6 +7,8 @@ import com.google.gson.reflect.TypeToken
 import dev.omega24.geode.core.SafeFile
 import dev.omega24.geode.core.dataDir
 import net.minecraft.client.Minecraft
+import net.minecraft.client.resources.model.EquipmentClientInfo.LayerType
+import net.minecraft.client.resources.palette.PalettedTextureManager.Handle
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
@@ -16,13 +18,17 @@ import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.equipment.trim.ArmorTrim
 import java.util.Optional
 
-/** How you alone see one item. What is null stays as the server sent it. */
+/**
+ * How you alone see one item. What is null stays as the server sent it. With [trimColors] the material of the [trim] is
+ * the nearest one, which the picture in a slot shows.
+ */
 data class ItemLook(
     val name: List<NameLetter>? = null,
     val dye: Int? = null,
     val trim: String? = null,
     val glint: Boolean? = null,
     val model: String? = null,
+    val trimColors: List<Int>? = null,
 ) {
     @Transient private var built: ArmorTrim? = null
 
@@ -95,6 +101,9 @@ object ItemLooks {
     fun dye(stack: ItemStack, color: Int) = of(stack)?.dye?.let { it or 0xFF000000.toInt() } ?: color
 
     fun trim(stack: ItemStack, trim: ArmorTrim?) = of(stack)?.trim() ?: trim
+
+    fun trimTexture(stack: ItemStack, layer: LayerType, usual: Handle) =
+        of(stack)?.let { TrimTextures.of(it, layer) } ?: usual
 
     fun model(stack: ItemStack, model: Identifier?) =
         of(stack)?.model?.let(Identifier::tryParse) ?: GeodeTextures.model(stack) ?: model

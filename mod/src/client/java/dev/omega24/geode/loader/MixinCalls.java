@@ -12,6 +12,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -347,6 +349,13 @@ public interface MixinCalls {
 
     default @Nullable ArmorTrim trim(ItemStack stack, @Nullable ArmorTrim trim) {
         return trim;
+    }
+
+    default PalettedTextureManager.Handle trimTexture(
+            ItemStack stack,
+            EquipmentClientInfo.LayerType layer,
+            PalettedTextureManager.Handle usual) {
+        return usual;
     }
 
     default boolean isSameItem(ItemStack old, ItemStack now) {

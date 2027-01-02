@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.itemlook
 
+import dev.omega24.geode.game.Doll
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
 import dev.omega24.geode.game.MenuItemState
@@ -7,8 +8,6 @@ import dev.omega24.geode.game.uuid
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.ui.CanvasScreen
-import dev.omega24.geode.ui.Pick
-import dev.omega24.geode.ui.Picks
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.MenuPage
@@ -21,14 +20,12 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.controls
-import dev.omega24.geode.ui.components.dropDown
 import dev.omega24.geode.ui.components.large
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
 import dev.omega24.geode.ui.components.wordTip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.DyedItemColor
 
@@ -44,10 +41,10 @@ class LookScreen(private val parent: Screen?) :
 
     /** Something changed, so the next picture lays the page out again. A color moves with the mouse and needs none. */
     private var isOld = false
-    private val patterns = Wardrobe.patterns()
-    private val materials = Wardrobe.materials()
     private val wheel = PageWheel { isOld = true }
     private val name = NamePart(wheel)
+    private val trim = TrimPart(wheel) { stack }
+    private var doll: Doll? = null
     private val color = ColorPicker(
         wheel,
         Colored(
@@ -72,6 +69,7 @@ class LookScreen(private val parent: Screen?) :
     private fun pick(stack: ItemStack) {
         this.stack = stack
         name.show(stack)
+        doll = Wardrobe.doll(stack)
         isOld = true
     }
 
@@ -99,11 +97,16 @@ class LookScreen(private val parent: Screen?) :
             slot(one, state, press = Press(wordTip(one.hoverName.string)) { pick(one) })
         }
         return groups(
-            centred(large(stack, LARGE)),
+            if (doll != null && (topic == Topic.DYE || topic == Topic.TRIM)) worn() else centred(large(stack, LARGE)),
             shownName(),
             list("Items", listOf(slots(others, ACROSS))),
             button("Reset all") { reset { ItemLook() } },
         )
+    }
+
+    /** Color and trim look another way on you than in a slot. */
+    private fun StyledComponents.worn() = controls({ TALL }) { clicks, width ->
+        doll?.draw(graphics, clicks.place(0, 0, width, TALL), this@LookScreen.mouseX, this@LookScreen.mouseY)
     }
 
     /** The name on the other pages; on its own it stands there already, and large. */
@@ -146,7 +149,7 @@ class LookScreen(private val parent: Screen?) :
         return when (topic) {
             Topic.NAME -> with(name) { name() }
             Topic.DYE -> with(color) { colors() }
-            Topic.TRIM -> trims()
+            Topic.TRIM -> with(trim) { trims() }
             Topic.GLINT -> glint()
             Topic.MODEL -> models()
         }
@@ -157,7 +160,7 @@ class LookScreen(private val parent: Screen?) :
         val new = when (topic) {
             Topic.NAME -> look.copy(name = null)
             Topic.DYE -> look.copy(dye = null)
-            Topic.TRIM -> look.copy(trim = null)
+            Topic.TRIM -> look.copy(trim = null, trimColors = null)
             Topic.GLINT -> look.copy(glint = null)
             Topic.MODEL -> look.copy(model = null)
         }
@@ -169,33 +172,9 @@ class LookScreen(private val parent: Screen?) :
         return flow(ways.map { (title, way) -> button(title, look.glint == way) { change { copy(glint = way) } } })
     }
 
-    private fun StyledComponents.trims(): Box {
-        val now = look.trim?.split(' ').orEmpty()
-        val pattern = now.getOrNull(0) ?: patterns.firstOrNull()?.id ?: return text("§7This server has no trims")
-        val material = now.getOrNull(1) ?: materials.firstOrNull()?.id.orEmpty()
-        return rows(
-            choices("Pattern", patterns, now.getOrNull(0)) { change { copy(trim = "$it $material") } },
-            choices("Material", materials, now.getOrNull(1)) { change { copy(trim = "$pattern $it") } },
-        )
-    }
-
-    private fun StyledComponents.models() =
-        choices("Model", Wardrobe.models, look.model) { change { copy(model = it) } }
-
-    private fun StyledComponents.choices(
-        title: String,
-        all: List<Choice>,
-        chosen: String?,
-        pick: (String) -> Unit,
-    ): Box {
-        val now = all.indexOfFirst { it.id == chosen }
-        val name = Component.literal(all.getOrNull(now)?.title ?: "Vanilla")
-        return headed(
-            title,
-            dropDown(name, LIST) {
-                Picks(all.map { Pick(Component.literal(it.title), it.stack) }, now) { pick(all[it].id) }
-            },
-        )
+    private fun StyledComponents.models(): Box {
+        val now = Wardrobe.models.find { it.id == look.model }
+        return choices("Model", Wardrobe.models, now) { change { copy(model = it.id) } }
     }
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
@@ -226,10 +205,10 @@ class LookScreen(private val parent: Screen?) :
         /** How much larger than in a slot the item is. */
         const val LARGE = 5
 
+        /** You, with the item on. */
+        const val TALL = 100
+
         /** Slots in a row at the left. */
         const val ACROSS = 5
-
-        /** A list shows most names whole. */
-        const val LIST = 150
     }
 }

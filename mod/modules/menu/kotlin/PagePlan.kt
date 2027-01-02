@@ -42,8 +42,7 @@ abstract class PagePlan(screen: GeodeMenu) : Plan(screen) {
     override val isWhole get() = true
 
     /** A piece that tells about itself does so instead of the slot around it. */
-    override val tip: ItemStack? get() = page.pointed?.let { if (it.press.slot == null) ItemStack.EMPTY else null }
-    override val besideRail get() = page.besideRail
+    override val isSilent get() = page.pointed?.let { it.press.slot == null } == true
     override val card get() = page.card
     override val edge get() = page.left
     override val hole get() = page.hole

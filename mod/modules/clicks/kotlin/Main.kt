@@ -4,6 +4,7 @@ import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.RowPointer
@@ -28,8 +29,7 @@ class Main : Module() {
             if (!hints) return@listen
             val lines = at.row.hint + ends(at.row, runs, copies)
             if (lines.isEmpty()) return@listen
-            val font = Minecraft.getInstance().font
-            at.graphics.setTooltipForNextFrame(font, lines.flatMap { font.split(Theme.paint(it), WIDTH) }, at.x, at.y)
+            Beside(at.at).say(at.graphics, lines.map(Theme::paint))
         }
     }
 
@@ -53,9 +53,5 @@ class Main : Module() {
     private fun copy(line: String) {
         Minecraft.getInstance().keyboardHandler.clipboard = ScreenTextReader.report(line)
         Chats.tell("§7Copied, without names")
-    }
-
-    private companion object {
-        const val WIDTH = 200
     }
 }

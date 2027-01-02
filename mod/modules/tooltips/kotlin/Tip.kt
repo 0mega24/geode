@@ -5,7 +5,7 @@ import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.styled
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.ui.components.pieces
 import net.minecraft.client.Minecraft
@@ -109,7 +109,7 @@ class Tip(
     fun draw(
         graphics: GuiGraphicsExtractor,
         texts: List<FormattedCharSequence>,
-        beside: BesidePage?,
+        beside: Beside?,
         x: Int,
         y: Int,
     ): Boolean {
@@ -141,7 +141,7 @@ class Tip(
      * Where a button wants it, else beside the mouse, where there is room. The server sends an item again while you read, but the slot stays: it is
      * the key of how far you scrolled. With another key down it is another text, which starts at its top.
      */
-    private fun show(graphics: GuiGraphicsExtractor, card: Card, beside: BesidePage?, mouseX: Int, mouseY: Int) {
+    private fun show(graphics: GuiGraphicsExtractor, card: Card, beside: Beside?, mouseX: Int, mouseY: Int) {
         val window = Minecraft.getInstance().window
         val scale = window.guiScale
         val room = TallTooltip.room(window.guiScaledHeight)

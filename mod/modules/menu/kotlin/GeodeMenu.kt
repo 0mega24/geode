@@ -10,7 +10,7 @@ import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.around
@@ -79,11 +79,8 @@ abstract class Plan(protected val screen: GeodeMenu) {
     /** Whether it draws its slots by itself. */
     open val isWhole get() = false
 
-    /** Where the tooltip stands while the mouse is on a button of its own rail. */
-    open val besideRail: BesidePage? get() = null
-
-    /** The item whose tooltip shows, empty for none; null leaves it to the slot under the mouse. */
-    open val tip: ItemStack? get() = null
+    /** Whether the slot under the mouse has no tooltip, as the page tells about it. */
+    open val isSilent get() = false
 }
 
 /** Every slot where it was, but for the way back and the pages. */
@@ -387,17 +384,7 @@ class GeodeMenu(
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 
     override fun extractTooltip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
-        if (rail.tip(graphics)) return
-        val pressed = hoveredSlot?.item?.takeIf { !it.isEmpty && menu.carried.isEmpty }
-        val beside = plan.besideRail
-        if (beside != null && pressed != null) return beside.show(graphics, pressed)
-        val tip = plan.tip
-        if (tip == null) {
-            // Beside a list, so that it does not lie on the next rows.
-            val x = if (plan is Lines) leftPos + plan.width - 6 else mouseX
-            return super.extractTooltip(graphics, x, mouseY)
-        }
-        if (!tip.isEmpty) graphics.setTooltipForNextFrame(font, tip, mouseX, mouseY)
+        if (!rail.tip(graphics) && !plan.isSilent) super.extractTooltip(graphics, mouseX, mouseY)
     }
 
     /** What is in a slot, where the [canvas] is. */
@@ -414,6 +401,12 @@ class GeodeMenu(
     }
 
     private fun tile(x: Int, y: Int) = plan.tiles.firstOrNull { it.iconX == x && it.iconY == y }
+
+    override val card get() = plan.card ?: ScreenRectangle(leftPos, topPos, imageWidth, imageHeight)
+    override val pointedAt get() = hoveredSlot?.let { tile(it.x, it.y) }?.let(::placed)
+
+    /** In the window. */
+    fun placed(tile: Tile) = ScreenRectangle(leftPos + tile.x, topPos + tile.y, tile.width, tile.height)
 
     fun isOver(tile: Tile) = over(leftPos + tile.x, topPos + tile.y, tile.width, tile.height)
 

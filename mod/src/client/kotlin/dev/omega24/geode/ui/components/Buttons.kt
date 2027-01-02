@@ -106,7 +106,7 @@ fun StyledComponents.button(
 fun StyledComponents.choice(setting: Setting<String>, changed: () -> Unit): Box {
     val kind = setting.kind as Kind.Choice
     val names = kind.choices.map { Theme.paint(kind.name(it)) }
-    val (now, tip) = kind.choices.indexOf(setting.value) to WordTip(SettingPlaces.title(setting))
+    val (now, tip) = kind.choices.indexOf(setting.value) to wordTip(SettingPlaces.title(setting))
     return dropDown(Theme.paint(kind.name(setting.value)), dropDownWidth(names), tip) {
         Picks(names.map(::Pick), now) {
             setting.value = kind.choices[it]
@@ -163,7 +163,7 @@ private fun StyledComponents.press(press: PageButton, wide: Int, hasName: Boolea
     val side = RAIL * unit
     val hasTip = press.slot == null && !hasName
     val frame =
-        Frame(wide, side, Press(WordTip(press.title).takeIf { hasTip }, press.slot, press.click)) {
+        Frame(wide, side, Press(wordTip(press.title).takeIf { hasTip }, press.slot, press.click)) {
             width,
             height,
             isLit,

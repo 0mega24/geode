@@ -15,13 +15,15 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 
 /** The rows of the cards of the HUD while the mouse is free: with the chat or a menu open. */
 object RowPointer {
-    class PointedRow(val row: CardRow, val graphics: GuiGraphicsExtractor, val x: Int, val y: Int)
+    /** [at] is as wide as the card. */
+    class PointedRow(val row: CardRow, val graphics: GuiGraphicsExtractor, val at: ScreenRectangle)
 
     class PressedRow(val row: CardRow) {
         /** The chat or the menu does not get the click then. */
@@ -51,7 +53,9 @@ object RowPointer {
         val game = Minecraft.getInstance()
         if (!isFree(game.gui.screen())) return
         val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
-        pointed.send(PointedRow(at(x, y) ?: return, graphics, x, y))
+        val row = at(x, y) ?: return
+        val card = Hud.drawn.getValue(part(x, y) ?: return)
+        pointed.send(PointedRow(row, graphics, ScreenRectangle(card.left(), y - ROW / 2, card.width(), ROW)))
     }
 
     internal fun isFree(screen: Screen?) = screen is ChatScreen || screen is AbstractContainerScreen<*>
@@ -75,4 +79,7 @@ object RowPointer {
             !menu.`geode$isOutside`(x.toDouble(), y.toDouble(), menu.`geode$left`(), menu.`geode$top`()) ||
             OriginalButton.isAt(screen, x, y) || RecipeViewer.isOnList(x, y)
     }
+
+    /** As high as a line of the card. */
+    private const val ROW = 10
 }

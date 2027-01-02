@@ -50,9 +50,9 @@ class Tree private constructor(
         val perk = Perk(stack.plainName, stack.lore)
         val told by lazy { withMore(this) }
         val press = Press(
-            Tip { graphics, x, y ->
+            Tip { graphics, beside ->
                 last = this
-                if (!hasSide) itemTip(told).show(graphics, x, y)
+                if (!hasSide) beside.show(graphics, told)
             },
             slot,
             click = if (slot == null) ({ go(tier) }) else null,
@@ -99,7 +99,7 @@ class Tree private constructor(
         if (hasSide) ({ oneOf(seen.map { about(it) }) { seen.indexOf(last) } }) else null
 
     /** The perk tells about itself, with what the way to its last level costs. */
-    override val tip get() = ItemStack.EMPTY.takeIf { seen.any { it.slot == screen.hovered?.index } } ?: super.tip
+    override val isSilent get() = seen.any { it.slot == screen.hovered?.index } || super.isSilent
 
     override fun StyledComponents.content() = groups(
         headline(screen.name, coins.entries.joinToString("  ") { (coin, amount) -> coin(coin, amount) }),

@@ -2,7 +2,7 @@ package dev.omega24.geode.ui
 
 import dev.omega24.geode.core.SettingGroup
 import dev.omega24.geode.core.SettingPlaces
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.GamePart
 import dev.omega24.geode.hud.Hud
@@ -66,7 +66,7 @@ internal fun CanvasScreen.hud(
     canvas.at(place.left().toFloat(), place.top().toFloat()) {
         canvas.tile(place.width(), place.height(), Theme.selected, Theme.accent, cut = 1)
     }
-    BesidePage(place, hole).show(graphics, part.title)
+    Beside(place, hole).show(graphics, part.title)
 }
 
 /** The group with the settings of this part. */

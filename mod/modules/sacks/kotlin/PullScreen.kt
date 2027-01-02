@@ -24,11 +24,11 @@ import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
-import dev.omega24.geode.ui.components.WordTip
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.field
 import dev.omega24.geode.ui.components.picture
 import dev.omega24.geode.ui.components.plate
+import dev.omega24.geode.ui.components.wordTip
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
@@ -259,7 +259,7 @@ internal class PullScreen(search: String) :
             wish.stored == 0L -> "none left"
             else -> "${Sacks.sign(wish.id)}${short(wish.stored.toDouble())} in sacks"
         }
-        val tip = WordTip(if (count > 0) "${wish.name}: take ${short(count.toDouble())}" else wish.name)
+        val tip = wordTip(if (count > 0) "${wish.name}: take ${short(count.toDouble())}" else wish.name)
         val press = Press(tip) {
             wish.pull(count)
             read()

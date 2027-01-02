@@ -5,7 +5,7 @@ import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Names
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.StorageContents
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
@@ -272,7 +272,7 @@ class Board(
         }
     }
 
-    private fun Canvas.tell(words: String) = BesidePage.atMouse(graphics, words, mouseX, mouseY)
+    private fun Canvas.tell(words: String) = Beside.mouse(mouseX, mouseY).show(graphics, words)
 
     /**
      * The line at the bottom: sacks and chests that the search found, the search, buttons. The tabs are at the top, but

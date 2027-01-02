@@ -38,8 +38,9 @@ LIMITS = {
     "read-number": 10,
     "bare-cut": 6,
     "own-counter": 22,
-    "inside-comment": 334,
+    "inside-comment": 333,
     "unused-name": 0,
+    "own-tooltip": 0,
 }
 
 # A folder of the core uses only those before it. `ui/components` counts as `ui`.
@@ -266,6 +267,7 @@ def scan(root):
             files={f: t for f, t in tests.items() if "test/kotlin/" in f},
         ),
         # Meter measures the PC, and Dates is the clock itself.
+        "own-tooltip": lines(r"set\w*TooltipForNextFrame", ("hud/Beside.kt",)),
         "own-clock": lines(
             r"System\.(?:currentTimeMillis|nanoTime)|::currentTimeMillis"
             r"|\b(?:LocalDate|LocalDateTime|Instant|ZonedDateTime)\.now\b|getEpochMillis",

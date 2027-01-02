@@ -18,13 +18,13 @@ import dev.omega24.geode.ui.components.SideCard
 import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
-import dev.omega24.geode.ui.components.WordTip
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.controls
 import dev.omega24.geode.ui.components.large
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
+import dev.omega24.geode.ui.components.wordTip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.world.item.ItemStack
@@ -98,7 +98,7 @@ class LookScreen(private val parent: Screen?) :
         if (stack.isEmpty) return text("§7Wear a SkyBlock item or put one in your hotbar.")
         val others = all.map { one ->
             val state = MenuItemState.CHOSEN.takeIf { one.uuid == stack.uuid }
-            slot(one, state, press = Press(WordTip(one.hoverName.string)) { pick(one) })
+            slot(one, state, press = Press(wordTip(one.hoverName.string)) { pick(one) })
         }
         return groups(
             if (doll != null && (topic == Topic.DYE || topic == Topic.TRIM)) worn() else centred(large(stack, LARGE)),

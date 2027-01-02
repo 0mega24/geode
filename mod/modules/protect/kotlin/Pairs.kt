@@ -4,7 +4,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.LockedItems
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
 import net.minecraft.client.Minecraft
@@ -81,7 +81,7 @@ private class Waiting {
     fun tell(graphics: GuiGraphicsExtractor) {
         val game = Minecraft.getInstance()
         val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
-        BesidePage.atMouse(graphics, "Same key, other slot", x, y)
+        Beside.mouse(x, y).show(graphics, "Same key, other slot")
     }
 }
 

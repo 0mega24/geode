@@ -20,6 +20,7 @@ class BesideTest {
         Case("a button left of the page: not on the page", thing(76, 80) to page, Vector2i(12, 80)),
         Case("the same without room: on the page", thing(50, 80) to page, Vector2i(74, 80)),
         Case("there never on the title", thing(50, 40) to page, Vector2i(50, 64)),
+        Case("a number in the title: below the title", ScreenRectangle(200, 45, 30, 9) to page, Vector2i(200, 60)),
         Case("as wide as the window: below", ScreenRectangle(10, 80, 460, 20) to page, Vector2i(10, 104)),
         Case("nor below: above", ScreenRectangle(10, 170, 460, 20) to page, Vector2i(10, 146)),
         Case("it stays in the window", thing(200, 190) to page, Vector2i(224, 178)),

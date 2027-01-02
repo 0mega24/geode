@@ -48,7 +48,8 @@ class Beside(val at: ScreenRectangle, private val page: ScreenRectangle = at) : 
         val level = inside(at.top() + (at.height() - height) / 2, height, high)
         val along = inside(at.left(), width, wide)
         val sides = listOf(at.right() + Space.APART, at.left() - Space.APART - width).map { spot(it, level) }
-        val rows = listOf(at.bottom() + Space.APART, at.top() - Space.APART - height).map { spot(along, it) }
+        val below = (at.bottom() + Space.APART).let { if (at.overlaps(title)) maxOf(it, title.bottom()) else it }
+        val rows = listOf(below, at.top() - Space.APART - height).map { spot(along, it) }
         val good = (sides + rows).filter {
             inside(it.left(), width, wide) == it.left() && inside(it.top(), height, high) == it.top()
         }

@@ -16,11 +16,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/httprate"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/0mega24/geode/server/internal/ingest"
-	"github.com/0mega24/geode/server/internal/limit"
 	"github.com/0mega24/geode/server/internal/message"
 	"github.com/0mega24/geode/server/internal/prices"
 	"github.com/0mega24/geode/server/internal/profile"
@@ -93,24 +93,10 @@ func (h *Home) onlyOwner(next http.Handler) http.Handler {
 
 // perMinute is a limit for each name that who finds. The mod takes 429 as "later" and keeps its events.
 func perMinute(most int, who func(*http.Request) string) func(http.Handler) http.Handler {
-	count := limit.New(most)
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if count.Over(who(r)) {
-				tooMany(w)
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
-	}
+	return httprate.LimitBy(most, time.Minute, func(r *http.Request) (string, error) { return who(r), nil })
 }
 
 func everyone(*http.Request) string { return "" }
-
-func tooMany(w http.ResponseWriter) {
-	w.Header().Set("Retry-After", "60")
-	http.Error(w, "too many requests", http.StatusTooManyRequests)
-}
 
 func health(pool *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

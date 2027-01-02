@@ -30,7 +30,7 @@ const (
 	mostPCs     = 4        // of one player, the last ones used
 	mostPC      = 100      // bytes
 	mostCard    = 4 << 10  // bytes; about 2 KB with the signature of Mojang
-	mostRing    = 2 << 10  // bytes
+	mostRing    = 4 << 10  // bytes; 16 keys have about 3 KB
 )
 
 var (

@@ -177,7 +177,7 @@ func TestExpiredToken(t *testing.T) {
 			t.Error(text, err)
 		}
 	}
-	if err := db.SetToken(t.Context(), q.SetTokenParams{Account: ben, Hash: hash("old"), Until: time.Now().Add(-time.Second)}); err != nil {
+	if err := db.SetToken(t.Context(), q.SetTokenParams{Account: ben, Hash: hash("old one of Ben"), Until: time.Now().Add(-time.Second)}); err != nil {
 		t.Fatal(err)
 	}
 	_, _ = s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: s.Word()})

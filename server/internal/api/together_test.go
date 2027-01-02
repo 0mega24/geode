@@ -433,14 +433,15 @@ func TestCost(t *testing.T) {
 // The id comes back to the game, and may wait for a slow one.
 func TestLongID(t *testing.T) {
 	g := join(t, start(t, 1), 0, nil).plays()
-	for size, want := range map[int]int32{mostID: 0, mostID + 1: 1} {
+	join := func(size int) {
 		g.say(bus.Event{V: 1, ID: strings.Repeat("i", size), Topic: "goal/" + goalID(1), Kind: "join"})
-		if want == 0 {
-			<-g.said
-			continue
-		}
-		eventually(t, "the line ends", func() bool { return g.breaks.Load() > 0 })
 	}
+	join(mostID)
+	if got := <-g.said; len(got.Data) < mostID {
+		t.Error(string(got.Data))
+	}
+	join(mostID + 1)
+	eventually(t, "the line ends", func() bool { return g.breaks.Load() > 0 })
 }
 
 // What is the owner's is not at the address of the players, also not with the owner's token. Their own needs theirs.

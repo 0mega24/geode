@@ -17,7 +17,7 @@ import java.util.function.LongSupplier
 import javax.imageio.ImageIO
 import kotlin.math.abs
 
-/** You in the inventory and in the SkyBlock menu: your pet beside you, the sword beyond the frame, each when you want it. */
+/** You in the inventory and in the SkyBlock menu: your pet beside you when you want it, and all of the sword. */
 class PlayerPreviewTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
     private val faults = mutableListOf<String>()
@@ -42,8 +42,10 @@ class PlayerPreviewTest : FabricClientGameTest {
                 check(replay.show("menu", "SkyBlock Menu")) { "not recorded" }
                 fake.select(EMPTY)
                 pet("menu-$name")
+                context.input.setCursorPos(1.0, 1.0)
+                val empty = picture("menu-$name-empty", pet = false, sword = false)
                 fake.select(0)
-                sword("menu-$name", scale, isWhole = name != "small")
+                sword("menu-$name", scale, empty, isWhole = name != "small")
                 context.setScreen { null }
                 context.input.pressKey { it.keyInventory }
                 fake.select(EMPTY)
@@ -125,13 +127,18 @@ class PlayerPreviewTest : FabricClientGameTest {
         x < one.width * 2 / 3 && away(Color(one.getRGB(x, y)), Color(other.getRGB(x, y))) > CLEAR
     }
 
-    /** Your stats have their headline above the frame. A page that scrolls cuts the frame, so nothing sticks out there. */
-    private fun sword(name: String, scale: Int, isWhole: Boolean) {
+    /**
+     * The frame is as wide as you with what you hold: you see the sword, and nothing more of it comes when it may
+     * stick out. Your stats have their headline above the frame. A page that scrolls cuts the frame.
+     */
+    private fun sword(name: String, scale: Int, empty: BufferedImage, isWhole: Boolean) {
         val frame = Fits.find(context, "Stats").first.toInt() - HEADLINE * scale
         context.input.setCursorPos(1.0, 1.0)
         val plain = picture("$name-plain", pet = false, sword = false)
-        val changed = differs(plain, picture("$name-both", pet = true, sword = true), frame)
-        check(changed > SEEN == isWhole) { "$name: $changed pixels of the sword are left of the frame" }
+        val held = differs(empty, plain, plain.width * 2 / 3)
+        check(held > SEEN || !isWhole) { "$name: only $held pixels of the sword are in the frame" }
+        val cut = differs(plain, picture("$name-both", pet = true, sword = true), frame)
+        check(cut <= SEEN) { "$name: $cut pixels of the sword have no room in the frame" }
     }
 
     private fun picture(name: String, pet: Boolean, sword: Boolean): BufferedImage {
@@ -160,7 +167,7 @@ class PlayerPreviewTest : FabricClientGameTest {
         /** From the middle of the headline to where it starts, in pixels of the game. */
         const val HEADLINE = 15
 
-        /** The end of a sword has more pixels than this in each window. */
+        /** A sword has more pixels than this in each window, and so has its end. */
         const val SEEN = 20
 
         /** With a sword in the hand its swaying would count. */

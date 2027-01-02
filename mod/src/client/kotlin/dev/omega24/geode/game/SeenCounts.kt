@@ -12,6 +12,7 @@ object SeenCounts {
     class SeenCount(val count: Long, val at: Long)
 
     val changed = Signal<Unit>()
+    val names: Set<String> get() = file.json.keySet()
     private val file = ProfileFile("counts.json")
 
     /** Null while nothing said it. */
@@ -33,6 +34,19 @@ object SeenCounts {
         }
         if (old?.count == count) return
         file.save()
+        changed.send(Unit)
+    }
+
+    /** For a line that can be behind: what goes past the cap is not in it. */
+    fun seeAtLeast(name: String, count: Long) {
+        if (count > (of(name)?.count ?: -1)) see(name, count)
+    }
+
+    /** What came since it was seen. The next look wins. */
+    fun raise(name: String, by: Long) {
+        val old = of(name)
+        if (old == null || by == 0L) return
+        file.keep { getAsJsonObject(name).addProperty("count", old.count + by) }
         changed.send(Unit)
     }
 

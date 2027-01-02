@@ -37,6 +37,7 @@ class GoalsTest : FabricClientGameTest {
             old()
             kinds()
             slayers()
+            families()
             profiles()
             screen()
             sizes()
@@ -130,6 +131,58 @@ class GoalsTest : FabricClientGameTest {
         context.settle()
         picture("goals-search-wolf")
         Fits.find(context, "Slayer boss")
+        context.setScreen { null }
+    }
+
+    /** One goal of each family beside the others, with what the menus and lines of Hypixel say. */
+    private fun families() {
+        val goals =
+            listOf("mining 60", "catacombs 30", "diamond collection 200k", "5 infernal kuudra", "10 catacombs floor 7")
+        goals.forEach { context.command("goals add $it") }
+        have("Diamond Collection", null)
+        val mining =
+            item(
+                Items.STONE_PICKAXE,
+                "",
+                "§aMining LVIII",
+                "§7Dive into deep caves",
+                "",
+                "§7Progress to Level LIX: §e12%",
+            )
+        fake.menu("Your Skills", mapOf(22 to mining))
+        have("Mining", 58)
+        fake
+            .menu(
+                "Dungeoneering",
+                mapOf(12 to item(Items.PLAYER_HEAD, "", "§cThe Catacombs 10", "§7Complete this dungeon")),
+            )
+        have("Catacombs", 10)
+        val lore =
+            arrayOf(
+                "§7View all your Diamond Collection",
+                "§7progress and rewards!",
+                "",
+                "§7Progress to Diamond X: §e61%",
+            )
+        val diamond = item(Items.DIAMOND, "", "§eDiamond IX", *lore, "§2§l§m                 §f §e123,456§6/§e200k")
+        fake.menu("Mining Collections", mapOf(13 to diamond))
+        have("Diamond Collection", 123_456)
+        fake.closeMenu()
+        // What you gather comes on top, until the next look.
+        fake.give(10, item(Items.DIAMOND, "DIAMOND", "§fDiamond").copyWithCount(40))
+        have("Diamond Collection", 123_496)
+        fake.chat("  §b§lSKILL LEVEL UP §3Mining §8LVIII➜§359")
+        have("Mining", 59)
+        fake.chat("               §c§lMaster Mode The Catacombs§r §8- §eFloor V")
+        fake.chat("               §c☠ §eDefeated §cLivid §8in §a01m 23s")
+        have("Catacombs Floor 7", 0)
+        open()
+        click("Diamond Collection")
+        picture("goals-all")
+        open()
+        context.input.typeChars("diamond")
+        context.settle()
+        picture("goals-search-diamond")
         context.setScreen { null }
     }
 

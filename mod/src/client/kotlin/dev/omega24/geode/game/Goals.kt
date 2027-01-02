@@ -30,10 +30,10 @@ object Goals {
 
     internal fun start(scope: Scope) = with(scope) { StorageContents.changed.listen { changed.send(Unit) } }
 
-    /** `80 Flawless Ruby`, `2x Enchanted Lapis`, `5m coins`, `wolf slayer 7`, or any text. */
+    /** `80 Flawless Ruby`, `2x Enchanted Lapis`, `5m coins`, `wolf slayer 7`, `coal collection 100k`, or any text. */
     fun read(text: String): Goal? {
         val line = text.trim().ifEmpty { return null }
-        return inReach(level(line)?.takeIf { it.kind.isLevel } ?: amount(line))
+        return inReach(numberLast(line)?.takeIf { it.kind.source !in UNCOUNTED } ?: amount(line))
     }
 
     private fun amount(line: String): Goal {
@@ -41,10 +41,10 @@ object Goals {
         return Goal(item, readNumber(count)?.toLong() ?: return Goal(line, 0))
     }
 
-    /** `wolf slayer 7`: a name with its level, whether there is such a thing or not. */
-    fun level(text: String): Goal? {
-        val (name, level) = LEVEL.matchEntire(text.trim())?.destructured ?: return null
-        return Goal(name, level.toLong())
+    /** `wolf slayer 7`: a name with its number behind it, whether there is such a thing or not. */
+    fun numberLast(text: String): Goal? {
+        val (name, number) = BEHIND.matchEntire(text.trim())?.destructured ?: return null
+        return Goal(name, readNumber(number)?.toLong() ?: return null)
     }
 
     /** No slayer has 25 levels, so 25 wolf slayers are bosses. */
@@ -69,7 +69,7 @@ object Goals {
     /** A number to begin with for [name]: the next round one above what you have, so it is not reached at once. */
     fun start(name: String, kind: GoalKind): Long {
         val goal = Goal(name, 1)
-        if (kind == GoalKind.SLAYER) return minOf(have(goal)?.plus(1) ?: Long.MAX_VALUE, most(name))
+        if (kind.isLevel) return minOf(have(goal)?.plus(1) ?: HIGH, most(name))
         val have = have(goal) ?: 0
         if (kind == GoalKind.ITEM && have == 0L) return 1
         val step = if (kind ==
@@ -99,7 +99,7 @@ object Goals {
         val catalog = SkyItems.catalog
         val name = goal.kind.named(goal.item) ?: goal.item
         val new = if (catalog == null) goal.copy(item = name) else named(goal, catalog)
-        return if (new.kind.isCounted && new.got == null) new.copy(got = 0.0) else new
+        return if (new.kind.source == GoalSource.EVENTS && new.got == null) new.copy(got = 0.0) else new
     }
 
     /** Before somebody reads the file: what was gained last is not in it yet. */
@@ -141,29 +141,29 @@ object Goals {
     private fun hasName(coded: String, name: String) = coded.plain.equals(name, true)
 
     /** How much of it you have, or got since the start of a goal that counts from there. Null while nothing says it. */
-    fun have(goal: Goal): Long? = goal.got?.toLong() ?: when (goal.kind) {
-        GoalKind.ITEM -> owned(goal)
-        GoalKind.COINS -> coins().takeIf { it.isNotEmpty() }?.sumOf { it.second }
-        GoalKind.POWDER -> seen(goal.item)
-        GoalKind.SLAYER -> SeenCounts.of(goal.item)?.count
-        GoalKind.COMMISSIONS, GoalKind.RUNS, GoalKind.SLAYER_BOSS, GoalKind.NOTE -> null
+    fun have(goal: Goal): Long? = goal.got?.toLong() ?: when (goal.kind.source) {
+        GoalSource.ITEMS -> owned(goal)
+        GoalSource.COINS -> coins().takeIf { it.isNotEmpty() }?.sumOf { it.second }
+        GoalSource.POWDER -> seen(goal.item)
+        GoalSource.SEEN -> SeenCounts.of(goal.item)?.count
+        GoalSource.EVENTS, GoalSource.NONE -> null
     }
 
     private fun coins() = listOf(PURSE, BANK).mapNotNull { name -> seen(name)?.let { name to it } }
 
     /** Where it is, with how much of it is there. */
-    fun places(goal: Goal): List<Pair<String, Long>> = when (goal.kind) {
-        GoalKind.ITEM -> {
+    fun places(goal: Goal): List<Pair<String, Long>> = when (goal.kind.source) {
+        GoalSource.ITEMS -> {
             id(goal)?.let(Owned::places).orEmpty().map {
                 (if (it.shelf == null && it.name == "here") "Inventory" else it.name) to it.count
             }
         }
 
-        GoalKind.COINS -> {
+        GoalSource.COINS -> {
             coins()
         }
 
-        GoalKind.POWDER, GoalKind.COMMISSIONS, GoalKind.RUNS, GoalKind.SLAYER, GoalKind.SLAYER_BOSS, GoalKind.NOTE -> {
+        GoalSource.POWDER, GoalSource.EVENTS, GoalSource.SEEN, GoalSource.NONE -> {
             emptyList()
         }
     }
@@ -179,11 +179,11 @@ object Goals {
     }
 
     /** What this session brings of it in an hour; null while there is too little to say it. */
-    fun perHour(goal: Goal): Double? = when (goal.kind) {
-        GoalKind.ITEM -> Session.items.run { perHour(got(goal, this, SkyItems.catalog)) }
-        GoalKind.COINS -> Session.coins.run { perHour(names().sumOf(::total)) }
-        GoalKind.POWDER -> Session.points.run { perHour(names().filter { hasName(it, goal.item) }.sumOf(::total)) }
-        GoalKind.COMMISSIONS, GoalKind.RUNS, GoalKind.SLAYER, GoalKind.SLAYER_BOSS, GoalKind.NOTE -> null
+    fun perHour(goal: Goal): Double? = when (goal.kind.source) {
+        GoalSource.ITEMS -> Session.items.run { perHour(got(goal, this, SkyItems.catalog)) }
+        GoalSource.COINS -> Session.coins.run { perHour(names().sumOf(::total)) }
+        GoalSource.POWDER -> Session.points.run { perHour(names().filter { hasName(it, goal.item) }.sumOf(::total)) }
+        GoalSource.EVENTS, GoalSource.SEEN, GoalSource.NONE -> null
     }?.takeIf { it > 0 }
 
     /** What the sidebar and the tab list say now, or said when a goal needed it: only some islands show powder. */
@@ -242,6 +242,12 @@ object Goals {
         Session.gained.listen { if (it.kind == "item" || it.kind == "proc") news.add(it.name, it.amount, 0) }
         Commissions.completed.listen { news.add(GoalKind.COMMISSIONS.names.single(), 1.0, 0) }
         Slayers.follow(this) { boss -> news.add(boss, 1.0, 0) }
+        DungeonRuns.follow(this) { run -> news.add(run, 1.0, 0) }
+        Skills.follow(this)
+        MenuCounts.follow(this)
+        ScreenTextReader.tabRead.listen { tab ->
+            collected(tab).forEach { SeenCounts.see(it.name + MenuCounts.COLLECTION, it.have.toLong()) }
+        }
         SeenCounts.changed.listen { changed.send(Unit) }
         GameEvents.tick.listen {
             val now = Dates.now()
@@ -260,6 +266,7 @@ object Goals {
     private fun count(news: Tally): List<Goal> {
         val old = all.ifEmpty { return emptyList() }
         val catalog = SkyItems.catalog
+        catalog?.let { collect(old, news, it) }
         val new = old.map { goal ->
             val named = if (catalog == null) goal else named(goal, catalog)
             counted(named, news, catalog).let { it.copy(isReached = it.isReached || isFull(it)) }
@@ -269,9 +276,21 @@ object Goals {
         return new.filterIndexed { i, goal -> goal.isReached && !old[i].isReached }
     }
 
+    private fun collected(tab: TabList) = Collected.read(tab.section("Collection")?.lines.orEmpty())
+
+    /** What you gather goes into its collection, but for one that the tab list counts itself. */
+    private fun collect(goals: List<Goal>, news: Tally, catalog: Catalog) {
+        val told = collected(ScreenTextReader.tab).map { it.name }
+        for (goal in goals) {
+            val item = goal.item.removeSuffix(MenuCounts.COLLECTION)
+            if (goal.kind != GoalKind.COLLECTION || item in told || catalog.idOf(item) == null) continue
+            SeenCounts.raise(goal.item, got(Goal(item, 1), news, catalog).toLong())
+        }
+    }
+
     /** With what came since the last time: items, commissions, runs and bosses, each by its name. */
     fun counted(goal: Goal, news: Tally, catalog: Catalog?): Goal {
-        val before = goal.got ?: if (goal.kind.isCounted) 0.0 else return goal
+        val before = goal.got ?: if (goal.kind.source == GoalSource.EVENTS) 0.0 else return goal
         val name = goal.kind.named(goal.item)
         return goal.copy(got = before + if (name == null) got(goal, news, catalog) else news.total(name))
     }
@@ -284,7 +303,14 @@ object Goals {
     private const val SEEN = "seen"
     private const val PURSE = "Purse"
     private const val BANK = "Bank"
-    private val LEVEL = Regex("""^(.+?) (?:level |lvl )?(\d{1,3})$""", RegexOption.IGNORE_CASE)
+
+    /** For an item the number stands in front, and a note is a text that only ends in a number. */
+    private val UNCOUNTED = setOf(GoalSource.ITEMS, GoalSource.NONE)
+
+    /** A level to work for when nobody knows yours. */
+    private const val HIGH = 50L
+    private val BEHIND =
+        Regex("""^(.+?)(?: skill)?(?: level| lvl)? (\d[\d,.]*[kmb]?)$""", RegexOption.IGNORE_CASE)
     private val AMOUNT by HypixelValues.pattern("recipes.amount")
     private val BANK_LINE by HypixelValues.pattern("tab_list.bank")
     private val POWDER_LINE by HypixelValues.pattern("tab_list.powder")

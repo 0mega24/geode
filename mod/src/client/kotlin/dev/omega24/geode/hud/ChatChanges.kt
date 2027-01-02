@@ -11,12 +11,12 @@ import java.util.IdentityHashMap
  * that is not on the screen comes as a new line.
  */
 object ChatChanges {
-    private class Change(val old: Component, val new: () -> Component?)
+    private class NextText(val old: Component, val new: () -> Component?)
 
     private val game get() = Minecraft.getInstance()
     private val chat get() = game.gui.hud.chat
     private val lines get() = chat as ChatAccessor
-    private var change: Change? = null
+    private var change: NextText? = null
 
     /** When those came that got another text just now, so that they do not slide in again. */
     private val came = IdentityHashMap<GuiMessage, Long>()
@@ -24,7 +24,7 @@ object ChatChanges {
     /** The message that shows what [new] says by then is the next text of the [old] one. */
     fun change(old: Component, new: () -> Component?) {
         settle()
-        change = Change(old, new)
+        change = NextText(old, new)
     }
 
     /** The new text was hidden on its way, so only the old one goes. */

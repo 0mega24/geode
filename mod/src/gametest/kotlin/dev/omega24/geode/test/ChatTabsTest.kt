@@ -87,9 +87,9 @@ class ChatTabsTest : FabricClientGameTest {
         check(lines(context).size == 2) { "both: ${lines(context)}" }
         context.command("tabs combine reset")
 
-        context.command("tabs pinned co-op, all")
+        context.command("rules pinned co-op, all")
         check(context.on { OpenTabs.row() } == listOf(ChatTab.COOP, null)) { "other ones are pinned" }
-        context.command("tabs pinned reset")
+        context.command("rules pinned reset")
         context.window(SMALL, SMALL * 3 / 4, 3)
         val (row, others) = context.on { OpenTabs.row().let { it to OpenTabs.listed(it) } }
         check((row + others).toSet() == (ChatTab.entries + null).toSet()) { "a tab is nowhere" }

@@ -67,12 +67,12 @@ class BlurTest : FabricClientGameTest {
         context.setScreen { null }
         fake.tab("Area: §bHub")
         repeat(LINES) { fake.chat("§7$it") }
-        context.waitTicks(LINES)
+        still(context)
 
         fun picture(strength: Int): BufferedImage {
             context.command("dim blur $strength")
             context.input.pressKey { it.keyChat }
-            context.waitTicks(LINES)
+            still(context)
             return ImageIO.read(context.takeScreenshot("blur-chat-$strength").toFile()).also {
                 context.setScreen { null }
                 context.settle()
@@ -133,7 +133,7 @@ class BlurTest : FabricClientGameTest {
         const val STRENGTH = 9
         const val STEP = 15
 
-        /** Messages of one or two letters, and the same number of ticks until they all stand still. */
+        /** Messages of one or two letters. */
         const val LINES = 25
 
         /** So far the letters and the scroll bar go from both sides. */

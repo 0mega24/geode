@@ -94,8 +94,8 @@ object MenuBlur {
         val spread = strength + 0.5f
         val reach = 1 + (spread / SPREADS[halvings - 1] - 1) / SPREAD_OF_REACH
 
+        /** The next picture also reads around the places; the last one is on the screen, and there it ends with them. */
         fun pass(pipeline: RenderPipeline, from: Int, to: Int): PostPass {
-            // The next picture also reads around the places; the last one is on the screen, and there it ends with them.
             val around = if (to == 0) 0f else AROUND
             val (wide, high) = around / half(main.width, to) to around / half(main.height, to)
             val there = listOf(places.first(), places.last()).map {

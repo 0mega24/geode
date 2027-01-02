@@ -1,12 +1,16 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatMotion
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 
-/** A line that gets another text changes alone: in each picture around it all other lines are the same to the pixel. */
+/**
+ * A line that gets another text changes alone: in each picture around it all other lines are the same to the pixel. The
+ * ground of the chat lets nothing of the world through for that.
+ */
 class ChatChangeTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
     private lateinit var fake: FakeSkyBlock
@@ -21,7 +25,6 @@ class ChatChangeTest : FabricClientGameTest {
             fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
             waitFor(context, { "not on SkyBlock" }) { context.on { ChatBox.isOurs } }
             val before = context.on { it.options.textBackgroundOpacity().get() }
-            // Nothing of the world shines through, so the pictures differ only by the lines.
             context.on { it.options.textBackgroundOpacity().set(1.0) }
             around("closed")
             context.input.pressKey { it.keyChat }
@@ -44,7 +47,7 @@ class ChatChangeTest : FabricClientGameTest {
         fake.chat("§7One line between")
         fake.chat(BLOCKS)
         for (word in listOf("first", "second", "third")) fake.chat("§7The $word line after them")
-        context.waitTicks(SLIDE)
+        still(context)
         changes("$name-sum", "Pristine") { fake.chat(pristine(4)) }
         changes("$name-count", "There are blocks") { fake.chat(BLOCKS) }
         changes("$name-both", "There are blocks", "Pristine") {
@@ -88,7 +91,9 @@ class ChatChangeTest : FabricClientGameTest {
 
     /** A line that has faded comes again below all others, or nobody would see that it counts up. */
     private fun gone() {
-        context.waitTicks(FADED)
+        waitFor(context, { "it does not fade" }) {
+            context.on { it.gui.hud.guiTicks - ChatBox.all.first().parent().addedTime > FADED }
+        }
         fake.chat("§7Another one")
         fake.chat(BLOCKS)
         waitFor(context, { "${lines()}" }) { lines().first().startsWith("There are blocks") }
@@ -103,10 +108,12 @@ class ChatChangeTest : FabricClientGameTest {
         const val LINE = 9
         const val FRAMES = 10
 
-        /** Ticks until a line that comes in stands still. */
-        const val SLIDE = 20
-
         /** Ticks after which the closed chat does not show a line any more. */
         const val FADED = 220
     }
+}
+
+/** Until no line of the chat slides any more. */
+fun still(context: ClientGameTestContext) = waitFor(context, { "the chat moves" }) {
+    context.on { ChatBox.all.all { ChatMotion.slide(it) == 0f } }
 }

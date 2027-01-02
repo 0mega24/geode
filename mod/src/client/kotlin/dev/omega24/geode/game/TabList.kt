@@ -39,9 +39,11 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
         }
 
     /** The levels that it shows; it stops at the cap. */
-    val skills get() = section("Skills")?.lines.orEmpty().mapNotNull { line ->
-        val (name, level) = SKILL.find(line.plain)?.destructured ?: return@mapNotNull null
-        level.toIntOrNull()?.let { name to it }
+    val skills by lazy {
+        section("Skills")?.lines.orEmpty().mapNotNull { line ->
+            val (name, level) = SKILL.find(line.plain)?.destructured ?: return@mapNotNull null
+            level.toIntOrNull()?.let { name to it }
+        }
     }
 
     fun skillLevel(name: String) = skills.firstOrNull { it.first == name }?.second

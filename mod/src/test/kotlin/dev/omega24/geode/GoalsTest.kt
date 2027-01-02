@@ -173,7 +173,11 @@ class GoalsTest {
         "nucleus" gives listOf("Nucleus runs" to "Runs"),
         "floor 7" gives listOf("Catacombs Floor 7" to "Runs", "Master Mode Floor 7" to "Runs"),
         "gemstone p" gives listOf("Gemstone Powder" to "Powder"),
-    ) { part -> (GoalKind.entries - GoalKind.COLLECTION).flatMap { kind -> kind.find(part).map { it to kind.title } } }
+    ) { part ->
+        (GoalKind.entries - GoalKind.COLLECTION - GoalKind.BESTIARY).flatMap { kind ->
+            kind.find(part).map { it to kind.title }
+        }
+    }
 
     /** The text of a perk in the tree, as Hypixel writes it. */
     @TestFactory

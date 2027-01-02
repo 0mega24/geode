@@ -25,8 +25,8 @@
   "skill_up": {
     "match": "^\\s+SKILL LEVEL UP (\\w+) (?:[IVXLC\\d]+➜)?([IVXLC\\d]+)\\s*$",
     "yes": [
-      "  SKILL LEVEL UP Combat XXXIII➜XXXIV",
-      "  SKILL LEVEL UP Fishing 22➜23"
+      "  SKILL LEVEL UP Combat XX➜XXI",
+      "  SKILL LEVEL UP Fishing 7➜8"
     ],
     "no": [
       "[MVP+] Somebody: SKILL LEVEL UP Combat X➜XI"
@@ -49,8 +49,8 @@
   "name_level": {
     "match": "^(?:The )?(.+?)(?: ([IVXLC]+|\\d+))?$",
     "yes": [
-      "Combat XXXIII",
-      "The Catacombs 10",
+      "Combat XX",
+      "The Catacombs 20",
       "Healer"
     ]
   },
@@ -165,11 +165,11 @@
   "collection_next": {
     "match": "^([\\d,]+)/([\\d,.]+[kMB]?)$",
     "yes": [
-      "3,539/5k",
+      "12,345/20k",
       "123,456/1M"
     ],
     "no": [
-      "3.2M"
+      "1.2M"
     ]
   },
   "dungeon_runs": [
@@ -229,5 +229,249 @@
     "no": [
       "[MVP+] Somebody: KUUDRA DOWN!"
     ]
-  }
+  },
+  "levels": [
+    "SkyBlock Level, SkyBlock Leveling, Level, 0",
+    "Heart of the Mountain, Heart of the Mountain, Tier, 10",
+    "Heart of the Forest, Heart of the Forest, Tier, 8",
+    "Garden Level, Desk, Garden Level, 15",
+    "Bestiary Milestone, Bestiary Milestones, Bestiary Milestone, 0"
+  ],
+  "level_done": {
+    "match": "^(?:UNLOCKED|Click to claim!)$",
+    "yes": [
+      "UNLOCKED",
+      "Click to claim!"
+    ],
+    "no": [
+      "Click to unlock!"
+    ]
+  },
+  "level_now": {
+    "match": "^Progress to Level [IVXLC\\d]+:",
+    "yes": [
+      "Progress to Level XIII: 12.3%"
+    ],
+    "no": [
+      "Progress to Level Up:"
+    ]
+  },
+  "level_rank": {
+    "match": "^Your level: (\\d+)$",
+    "yes": [
+      "Your level: 123"
+    ]
+  },
+  "level_tab": {
+    "match": "^\\s*SB Level: \\[(\\d+)]",
+    "yes": [
+      " SB Level: [123] 45/100 XP"
+    ]
+  },
+  "garden_tab": {
+    "match": "^([IVXLC\\d]+)(?: \\([\\d.]+%\\))?$",
+    "yes": [
+      "XII (12.3%)",
+      "XV"
+    ]
+  },
+  "milestone_up": {
+    "match": "^\\s+[IVXLC\\d]+➡([IVXLC\\d]+)\\s*$",
+    "yes": [
+      "                                LXIII➡LXIV"
+    ]
+  },
+  "bestiary_menu": {
+    "match": "^(?:(?:\\(\\d+/\\d+\\) )?[^➜]+ ➜ .+|Search Results)$",
+    "yes": [
+      "(1/2) Bestiary ➜ The Catacombs",
+      "Fishing ➜ Spooky",
+      "The End ➜ Zealot",
+      "Search Results"
+    ],
+    "no": [
+      "Bestiary Milestones"
+    ]
+  },
+  "bestiary_entry": {
+    "match": "^([^\\[].*?)(?: ([IVXLC]+|\\d+))?$",
+    "yes": [
+      "Cave Spider IV",
+      "Cave Spider 5",
+      "Cave Spider"
+    ],
+    "no": [
+      "[Lv40] Endermite"
+    ]
+  },
+  "bestiary_first": {
+    "match": "^Progress to Tier [I1]:",
+    "yes": [
+      "Progress to Tier I: 26%",
+      "Progress to Tier 1: 26%"
+    ],
+    "no": [
+      "Progress to Tier II: 26%",
+      "Progress to Tier 14: 26%"
+    ]
+  },
+  "bestiary_kills": {
+    "match": "^Kills: [\\d,]+$",
+    "yes": [
+      "Kills: 123,456"
+    ]
+  },
+  "bestiary_tab": {
+    "match": "^\\s*(.+) (\\d+): (?:MAX|[\\d,]+/[\\d,]+)$",
+    "yes": [
+      " Diamond Goblin 12: 34/50",
+      " Golden Goblin 15: MAX"
+    ]
+  },
+  "bestiary_up": {
+    "match": "^\\s+(.+?) [IVXLC\\d]+ ➡ ([IVXLC\\d]+)\\s*$",
+    "yes": [
+      "                           Flaming Worm VII ➡ VIII"
+    ],
+    "no": [
+      "[MVP+] Somebody: Zealot I ➡ II"
+    ]
+  },
+  "progress": [
+    "Museum Items, Your Museum",
+    "Fairy Souls, the Fairy Souls Guide"
+  ],
+  "museum_menu": {
+    "match": "^Your Museum$",
+    "yes": [
+      "Your Museum"
+    ]
+  },
+  "essences": [
+    "Crimson Essence",
+    "Diamond Essence",
+    "Dragon Essence",
+    "Forest Essence",
+    "Fossil Essence",
+    "Gold Essence",
+    "Ice Essence",
+    "Safari Essence",
+    "Spider Essence",
+    "Sun Gecko Essence",
+    "Undead Essence",
+    "Wither Essence"
+  ],
+  "essence_menu": {
+    "match": "^(.+ Essence) Shop$",
+    "yes": [
+      "Gold Essence Shop"
+    ]
+  },
+  "essence_has": {
+    "match": "^Your .+ Essence: ([\\d,]+)$",
+    "yes": [
+      "Your Undead Essence: 123,456",
+      "Your Sun Gecko Essence: 123"
+    ]
+  },
+  "trophy_fish": [
+    "Blobfish",
+    "Flyfish",
+    "Golden Fish",
+    "Gusher",
+    "Karate Fish",
+    "Lavahorse",
+    "Mana Ray",
+    "Moldfin",
+    "Obfuscated-1",
+    "Obfuscated-2",
+    "Obfuscated-3",
+    "Skeleton Fish",
+    "Slugfish",
+    "Soul Fish",
+    "Steaming-Hot Flounder",
+    "Sulphur Skitter",
+    "Vanille",
+    "Volcanic Stonefish"
+  ],
+  "trophy_menu": {
+    "match": "^Trophy Fish$",
+    "yes": [
+      "Trophy Fish"
+    ]
+  },
+  "trophy_tier": {
+    "match": "^\\s*(?:Bronze|Silver|Gold|Diamond) (?:✔ \\(([\\d,]+)\\)|✖)$",
+    "yes": [
+      "Bronze ✔ (56)",
+      "Diamond ✖"
+    ],
+    "no": [
+      "Discovered"
+    ]
+  },
+  "trophy_caught": {
+    "match": "^\\W*TROPHY FISH! You caught (.+) [A-Z]+!$",
+    "yes": [
+      "  TROPHY FISH! You caught Blobfish BRONZE!"
+    ],
+    "no": [
+      "[MVP+] Somebody: TROPHY FISH! You caught Blobfish BRONZE!"
+    ]
+  },
+  "icons": [
+    "Combat, stone_sword",
+    "Farming, golden_hoe",
+    "Fishing, fishing_rod",
+    "Mining, stone_pickaxe",
+    "Foraging, jungle_sapling",
+    "Enchanting, enchanting_table",
+    "Alchemy, brewing_stand",
+    "Carpentry, crafting_table",
+    "Runecrafting, magma_cream",
+    "Taming, polar_bear_spawn_egg",
+    "Social, emerald",
+    "Hunting, lead",
+    "Catacombs, 17b8ef7e8e0af19399cc32485f2ee47b2bb4d5802c71b3021f4d5d6b5f3afe03",
+    "Healer, splash_potion",
+    "Mage, blaze_rod",
+    "Berserk, iron_sword",
+    "Archer, bow",
+    "Tank, leather_chestplate",
+    "Zombie Slayer, rotten_flesh",
+    "Spider Slayer, cobweb",
+    "Wolf Slayer, mutton",
+    "Enderman Slayer, ender_pearl",
+    "Vampire Slayer, redstone",
+    "Blaze Slayer, blaze_powder",
+    "SkyBlock Level, 3255327dd8e90afad681a19231665bea2bd06065a09d77ac1408837f9e0b242",
+    "Heart of the Mountain, 86f06eaa3004aeed09b3d5b45d976de584e691c0e9cade133635de93d23b9edb",
+    "Heart of the Forest, 5ef539b165125cfa46b06ffb9659e7cf89084bbd3ede1b314edc8f443343d61c",
+    "Garden Level, sunflower",
+    "Bestiary Milestone, lime_terracotta",
+    "Museum Items, 438cc3f8e54afc3b3f91d20a49f324dca1486007fe545399055524c17941f4dc",
+    "Bonzo Collection, 12716ecbf5b8da00b05f316ec6af61e8bd02805b21eb8e440151468dc656549c",
+    "Scarf Collection, 7de7bbbdf22bfe17980d4e20687e386f11d59ee1db6f8b4762391b79a5ac532d",
+    "The Professor Collection, 9971cee8b833a62fc2a612f3503437fdf93cad692d216b8cf90bbb0538c47dd8"
+  ],
+  "examples": [
+    "Items, 80 Flawless Ruby",
+    "Coins, 5m Coins",
+    "Powder, 500k Gemstone Powder",
+    "Commissions, 50 Commissions",
+    "Nucleus runs, 25 Nucleus runs",
+    "Slayer levels, Wolf Slayer 7",
+    "Slayer bosses, 100 Sven Packmaster",
+    "Skills, Mining 60",
+    "Collections, 100k Cobblestone Collection",
+    "Catacombs and classes, Catacombs 30",
+    "Dungeon runs, 10 Catacombs Floor 7",
+    "Kuudra runs, 5 Infernal Kuudra",
+    "SkyBlock and other levels, SkyBlock Level 300",
+    "Bestiary, Zealot Bestiary 10",
+    "Essence, 1000 Gold Essence",
+    "Trophy fish, 20 Trophy Blobfish",
+    "Museum and fairy souls, 200 Museum Items",
+    "Notes, Ask a friend for help"
+  ]
 }

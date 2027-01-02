@@ -97,7 +97,7 @@ Early work. What runs now:
 - **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.
 - **Streamer mode**: names and the lobby are other words in all text on the screen (`/geode privacy on`). Skins stay.
 - **Backup and sharing**: a copy of all you set, once a day (`/geode restore`), and your settings in the clipboard for a
-  friend (`/geode party-share`). `/geode copy` puts an item, menu or tab list there, to make rules with.
+  friend (`/geode share`). `/geode copy` puts an item, menu or tab list there, to make rules with.
 
 ## Good to know
 

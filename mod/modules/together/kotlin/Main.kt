@@ -108,7 +108,8 @@ class Main : Module() {
     }
 
     private fun page(parent: Screen?): Screen =
-        server?.takeIf { kept?.isAllowed == false }?.let { ConsentScreen(this, it, parent) } ?: ShareScreen(this, parent)
+        server?.takeIf { kept?.isAllowed == false }?.let { ConsentScreen(this, it, parent) }
+            ?: ShareScreen(this, parent)
 
     private fun renew(address: String, choices: Choices) {
         isNew = false
@@ -116,14 +117,15 @@ class Main : Module() {
         sharing = null
         server = serverOf(address)
         val server = server
-        if (server == null && address.isNotEmpty()) Chats.tell("§cNot a server address: §f$address§c. §7It begins with https://")
+        val isWrong = server == null && address.isNotEmpty()
+        if (isWrong) Chats.tell("§cNot a server address: §f$address§c. §7It begins with https://")
         kept = server?.let { Kept(dataDir.resolve("together"), it) }
         val kept = kept
         if (server != null && kept != null) {
             if (!kept.isAllowed) {
                 ask()
             } else if (!choices.isNothing) {
-                sharing = Sharing(server, kept, Mojang(game), choices).also { it.enter(place.run) }
+                sharing = Sharing(server, kept, Mojang(game), choices).apply { enter(place.run) }
             }
         }
         mayAsk = true

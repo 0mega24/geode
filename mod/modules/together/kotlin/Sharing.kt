@@ -47,7 +47,10 @@ class Sharing(val server: URI, private val kept: Kept, mojang: Mojang, val choic
     /** [name] as the game writes it. */
     fun gained(name: String, amount: Long) {
         val goals = goals ?: return
-        val wanted = goals.all.filter { it.state == GoalMembership.JOINED }.flatMap { it.items.keys }.toSet()
+        val wanted = goals.all
+            .filter { it.state == GoalMembership.JOINED }
+            .flatMap { it.items.keys }
+            .toSet()
         if (wanted.isEmpty()) return
         val item = SkyItems.catalog?.idOf(name) ?: return
         portions.of(item, amount, wanted).forEach(goals::gained)

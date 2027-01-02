@@ -8,7 +8,6 @@ import dev.omega24.geode.together.PartyRun
 import dev.omega24.geode.together.Ping
 import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.MenuPage
-import dev.omega24.geode.ui.components.PageFit
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents

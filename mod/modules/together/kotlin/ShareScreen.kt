@@ -1,7 +1,6 @@
 package dev.omega24.geode.module.together
 
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.GoalKind
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.short
@@ -31,7 +30,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
     private var isSure = false
     private val page = MenuPage(
         widths = WIDTH..WIDTH,
-        still = StillParts(top = { headline("Sharing", main.server?.authority?.let { "§b$it" }.orEmpty()) }),
+        still = StillParts(top = { headline("Sharing", main.server?.let { "§b${it.authority}" }.orEmpty()) }),
         fit = PageFit(isFull = true),
     ) { groups(*listOfNotNull(state(), main.sharing?.goals?.let { goals(it) }, data()).toTypedArray()) }
 
@@ -45,9 +44,8 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
     override fun mouseScrolled(x: Double, y: Double, sideways: Double, amount: Double) = page.wheel(amount)
 
     private fun StyledComponents.state(): Box {
-        val sharing = main.sharing ?: return text(
-            if (main.server == null) "§7No server yet. Its address goes into the settings" else "§7You share nothing now",
-        )
+        if (main.server == null) return text("§7No server yet. Its address goes into the settings")
+        val sharing = main.sharing ?: return text("§7You share nothing now")
         val facts = sharing.line.facts
         val state = when {
             sharing.line.state == ConnectionState.TOGETHER -> "§aConnected"
@@ -55,7 +53,9 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             facts.run == null -> "§7Starts when Hypixel says that you are on another SkyBlock server"
             else -> "§eThe server does not answer. What you find is sent later"
         }
-        val party = main.place.party.map(main::nameOf).ifEmpty { listOf("nobody") }
+        val party = main.place.party
+            .map(main::nameOf)
+            .ifEmpty { listOf("nobody") }
         return rows(
             listOfNotNull(
                 text(state),
@@ -73,12 +73,15 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
 
     /** Your goal of now, for all who are in your party. */
     private fun StyledComponents.offer(goals: SharedGoals): Box? {
-        val goal: Goal = Goals.now?.takeIf { it.kind == GoalKind.ITEM && it.amount > 0 } ?: return text("§7Only a goal for an item can be shared")
+        val goal = Goals.now?.takeIf { it.kind == GoalKind.ITEM && it.amount > 0 }
+            ?: return text("§7Only a goal for an item can be shared")
         val item = Goals.id(goal) ?: return null
         if (goals.all.any { item in it.items && it.state == GoalMembership.JOINED }) return null
         val party = main.place.party
         if (party.isEmpty()) return text("§7In a party you can share §f$goal")
-        return button("Share $goal with your party") { goals.make(GoalCounting.GAINED, mapOf(item to goal.amount), party) }
+        return button("Share $goal with your party") {
+            goals.make(GoalCounting.GAINED, mapOf(item to goal.amount), party)
+        }
     }
 
     private fun StyledComponents.goal(goals: SharedGoals, goal: SharedGoal): Box {
@@ -103,7 +106,8 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             val share = now?.let { (it.have.toFloat() / amount).coerceAtMost(1f) }
             line(SkyItems.stack(item), LineText(SkyItems.name(item), "$have${short(amount.toDouble())}", share = share))
         }
-        return rows(listOf(headed(row(words + who.joinToString(transform = main::nameOf)), beside(*buttons.toTypedArray()))) + items)
+        val head = row(words + who.joinToString(transform = main::nameOf))
+        return rows(listOf(headed(head, beside(*buttons.toTypedArray()))) + items)
     }
 
     private fun StyledComponents.data(): Box? {
@@ -121,8 +125,12 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
                 onClose()
             },
         )
-        val about = "§7Delete all takes it from the server and from this PC, ends the goals that you made and turns sharing off"
-        return list("What the server has of you", listOf(text(about, isSmall = true), flow(buttons)) + main.answer.map { text(it) })
+        val about = "§7Delete all takes it from the server and from this PC. " +
+            "The goals that you made end, and sharing is off"
+        return list(
+            "What the server has of you",
+            listOf(text(about, isSmall = true), flow(buttons)) + main.answer.map { text(it) },
+        )
     }
 
     private companion object {

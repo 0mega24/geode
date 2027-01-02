@@ -1,15 +1,17 @@
 package dev.omega24.geode.module.together
 
-import com.google.gson.JsonElement
-import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
+import dev.omega24.geode.together.ACCOUNT
+import dev.omega24.geode.together.Messages
+import dev.omega24.geode.together.field
+import dev.omega24.geode.together.list
+import dev.omega24.geode.together.text
 import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse.BodyHandlers
 import java.time.Duration
-import java.time.OffsetDateTime
-import java.time.ZoneId
 
 /** All that a server keeps of you: to read it, and to have it gone. Each waits for the network, and fails with an [IOException]. */
 class OwnData(private val server: URI, private val token: String) {
@@ -39,22 +41,23 @@ class OwnData(private val server: URI, private val token: String) {
         private const val MOST = 16L * 1024 * 1024
 
         /** What stands in the answer, in words. The copy has all of it. An [IllegalArgumentException] for another form. */
-        fun words(text: String): List<String> = try {
-            val all = JsonParser.parseString(text).asJsonObject
-            val goals = all["goals"].asJsonArray.map { it.asJsonObject }
-            val pcs = all["pcs"].asJsonArray.size()
-            listOf(
-                "Account" to all["account"].asString,
-                "Signed in until" to (all["signedInUntil"].takeUnless(JsonElement::isJsonNull)?.let(::date) ?: "no"),
-                "Keys of your PCs" to "$pcs",
-                "Shared goals" to "${goals.size}, made by you: ${goals.count { it["isMine"].asBoolean }}",
-                "What you gained for them, locked" to "${goals.count { !it["report"].isJsonNull }}",
-            ).map { (name, value) -> "§7$name: §f${value.replace("§", "")}" }
-        } catch (e: RuntimeException) {
-            throw IllegalArgumentException("an answer that Geode cannot read", e)
+        fun words(text: String): List<String> {
+            val all = Messages.parse(text)
+            val goals = all.list("goals", MOST_GOALS)
+            val isSignedIn = !all.field("signedInUntil").isJsonNull
+            return listOf(
+                "Account" to all.text("account", ACCOUNT),
+                "Signed in until" to if (isSignedIn) all.text("signedInUntil", DATE).take(DAY) else "no",
+                "Keys of your PCs" to "${all.list("pcs", MOST_PCS).size()}",
+                "Shared goals" to
+                    "${goals.size()}, made by you: ${goals.count { it.field("isMine") == JsonPrimitive(true) }}",
+                "What you gained for them, locked" to "${goals.count { !it.field("report").isJsonNull }}",
+            ).map { (name, value) -> "§7$name: §f$value" }
         }
 
-        private fun date(json: JsonElement) =
-            "${OffsetDateTime.parse(json.asString).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate()}"
+        private val DATE = Regex("""\d{4}-\d\d-\d\dT[0-9:.+Z-]+""")
+        private const val DAY = 10
+        private const val MOST_GOALS = 1000
+        private const val MOST_PCS = 100
     }
 }

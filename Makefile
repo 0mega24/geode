@@ -125,6 +125,9 @@ check/scripts: ## Lint of the shell and Python scripts, and their tests
 check/server: ## The server alone: format, generated code, web page, lint, tests with a Postgres in Docker
 	nix develop .#server -c scripts/server-check
 
+check/back: ## The last server that went online still runs on the tables of this one; REF=<commit> for another one
+	nix develop .#server -c scripts/server-back $(REF)
+
 check/services: ## All parts of the server on one virtual machine: each runs, and a new one leaves the others as they are
 	nix build --no-link --print-build-logs .#checks.x86_64-linux.services
 

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# The tests of the last server that went online, on the tables of this one. So a bad version can always be set back without a
+# change of the database. Each version that goes online gets a tag server-<number>; before the first there is nothing to hold.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+last=${1:-$(git tag --list 'server-*' --sort=-version:refname | head -n 1)}
+[ -n "$last" ] || { echo "no server went online yet, so the tables may still change freely"; exit 0; }
+
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+git archive "$last" server | tar -x -C "$dir"
+echo "the tests of $last on the tables of this version"
+export GEODE_TEST_TABLES=$PWD/server/migrations
+scripts/with-postgres go test -C "$dir/server" -count=1 ./...

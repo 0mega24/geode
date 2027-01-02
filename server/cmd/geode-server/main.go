@@ -1,5 +1,6 @@
 // Command geode-server is where players meet, and the home server of its owner. `geode-server jobs` is the child that it
-// starts for prices and the owner's profile. All settings are environment variables; secrets are files named by them.
+// starts for prices and the owner's profile, and `geode-server take-over` puts this version in the place of the one that
+// runs. All settings are environment variables; secrets are files named by them.
 package main
 
 import (
@@ -41,8 +42,11 @@ var silent = 90 * time.Second
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	do := run
-	if slices.Equal(os.Args[1:], []string{"jobs"}) {
+	switch {
+	case slices.Equal(os.Args[1:], []string{"jobs"}):
 		do = runJobs
+	case slices.Equal(os.Args[1:], []string{"take-over"}):
+		do = takeOver
 	}
 	err := do(ctx)
 	stop()
@@ -79,6 +83,9 @@ func run(ctx context.Context) error {
 
 	// The rest ends with the server too, not only with a signal, so the pools are not closed under it.
 	ctx, end := context.WithCancel(ctx)
+	// The next version is there: the jobs are its own now, and the players go over.
+	moving, stay := signal.NotifyContext(ctx, syscall.SIGUSR1)
+	defer stay()
 	var wait sync.WaitGroup
 	defer wait.Wait()
 	defer end()
@@ -90,13 +97,13 @@ func run(ctx context.Context) error {
 			readPrices(ctx, board)
 		}
 	}}
-	wait.Go(func() { child.Run(ctx) })
+	wait.Go(func() { child.Run(moving) })
 
 	home := &api.Home{Pool: owner, Prices: board, Token: token, Words: words}
 	homeAt := cmp.Or(os.Getenv("GEODE_LISTEN_HOME"), "127.0.0.1:8077")
 	servers := []*http.Server{listener(homeAt, home.Handler())}
 	if address, accounts := os.Getenv("GEODE_ADDRESS"), os.Getenv("GEODE_PLAYERS"); address != "" && accounts != "" {
-		open, err := forPlayers(ctx, players, address, strings.Fields(accounts))
+		open, err := forPlayers(ctx, moving, players, address, strings.Fields(accounts))
 		if err != nil {
 			return err
 		}
@@ -104,10 +111,10 @@ func run(ctx context.Context) error {
 	} else {
 		slog.Info("no players together: GEODE_ADDRESS and GEODE_PLAYERS are not both set")
 	}
-	return serve(ctx, servers)
+	return serve(ctx, moving, servers)
 }
 
-func forPlayers(ctx context.Context, pool *pgxpool.Pool, address string, accounts []string) (*api.Players, error) {
+func forPlayers(ctx, moving context.Context, pool *pgxpool.Pool, address string, accounts []string) (*api.Players, error) {
 	db := q.New(pool)
 	key, err := login.Key(ctx, db)
 	if err != nil {
@@ -125,7 +132,7 @@ func forPlayers(ctx context.Context, pool *pgxpool.Pool, address string, account
 	lines := bus.New()
 	return &api.Players{
 		Pool: pool, Proxies: proxies, Login: in, Bus: lines, Party: party.New(lines.Wake),
-		Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: ctx,
+		Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: ctx, Moving: moving,
 	}, nil
 }
 
@@ -144,23 +151,24 @@ func listener(address string, h http.Handler) *http.Server {
 	}
 }
 
-// serve ends all servers when ctx ends or one of them fails.
-func serve(ctx context.Context, servers []*http.Server) error {
+// serve ends all servers when ctx ends or one of them fails. When the players are moving it listens no more, and gives them
+// the time to go.
+func serve(ctx, moving context.Context, servers []*http.Server) error {
 	failed := make(chan error, len(servers))
 	for _, s := range servers {
-		l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", s.Addr)
+		l, err := (&net.ListenConfig{Control: shareAddress}).Listen(ctx, "tcp", s.Addr)
 		if err != nil {
 			return err
 		}
 		go func() { failed <- s.Serve(l) }()
 		slog.Info("listening", "address", s.Addr)
 	}
-	notify("READY=1")
+	ready()
 	go watchdog(ctx, servers[0].Addr)
 	select {
 	case err := <-failed:
 		return err
-	case <-ctx.Done():
+	case <-moving.Done():
 	}
 	last, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
@@ -169,6 +177,10 @@ func serve(ctx context.Context, servers []*http.Server) error {
 		if err := s.Shutdown(last); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			all = errors.Join(all, err)
 		}
+	}
+	select {
+	case <-ctx.Done():
+	case <-time.After(api.LeaveWithin + time.Second):
 	}
 	return all
 }

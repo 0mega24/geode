@@ -131,11 +131,15 @@ in
         description = "The data sources of Grafana.";
       };
       prometheus = package "Prometheus";
+      passwordFile = mkOption {
+        type = types.path;
+        description = "File with the first password of the user admin. Later Grafana keeps its own. It is not in the store.";
+      };
       keyFile = mkOption {
         type = types.path;
         description = "File with a long random text, with which Grafana locks its secrets. It is not in the store.";
       };
-      listen = address "127.0.0.1:3000" "Address and port for Grafana. Its first login is admin, admin: change it at once.";
+      listen = address "127.0.0.1:3000" "Address and port for Grafana. Use one of the home network or the VPN.";
     };
   };
 
@@ -167,6 +171,9 @@ in
 
       systemd.services.geode-server = {
         description = "Geode server";
+        # A new version starts beside the old one and takes its place. Only a new token, sandbox or limit of memory needs
+        # a real restart.
+        reloadIfChanged = true;
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
         requires = [ "postgresql.target" ];
@@ -190,6 +197,8 @@ in
         };
         serviceConfig = hardening // {
           ExecStart = lib.getExe cfg.server.package;
+          ExecReload = "${lib.getExe cfg.server.package} take-over";
+          NotifyAccess = "all"; # the new one is no child of the old one
           User = user;
           Group = user;
           LoadCredential = lib.mapAttrsToList (name: file: "${name}:${toString file}") credentials;
@@ -201,7 +210,7 @@ in
           WatchdogSec = 60;
           Restart = "on-failure";
           RestartSec = 5;
-          MemoryMax = "512M";
+          MemoryMax = "640M"; # two for some seconds
           OOMPolicy = "continue"; # the jobs go first, and the server starts them again
         };
       };
@@ -271,7 +280,10 @@ in
             http_addr = hostOf cfg.charts.listen;
             http_port = lib.toInt (portOf cfg.charts.listen);
           };
-          security.secret_key = "$__file{/run/credentials/grafana.service/geode-key}";
+          security = {
+            admin_password = "$__file{/run/credentials/grafana.service/geode-password}";
+            secret_key = "$__file{/run/credentials/grafana.service/geode-key}";
+          };
         };
         provision = {
           enable = true;
@@ -289,7 +301,10 @@ in
           GEODE_DB_HOST = "/run/postgresql";
           GEODE_DB_SSLMODE = "disable";
         };
-        serviceConfig.LoadCredential = [ "geode-key:${toString cfg.charts.keyFile}" ];
+        serviceConfig.LoadCredential = [
+          "geode-password:${toString cfg.charts.passwordFile}"
+          "geode-key:${toString cfg.charts.keyFile}"
+        ];
       };
     })
   ];

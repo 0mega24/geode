@@ -225,9 +225,6 @@ DELETE FROM shared_goal_members WHERE goal = @goal::text::uuid AND account = @ac
 -- name: EndSharedGoal :exec
 DELETE FROM shared_goals WHERE id = @id::text::uuid;
 
--- name: PlayerPC :one
-SELECT card FROM player_pcs WHERE account = @account::text::uuid AND pc = @pc;
-
 -- name: SetPlayerPC :exec
 INSERT INTO player_pcs (account, pc, card) VALUES (@account::text::uuid, @pc, @card)
 ON CONFLICT (account, pc) DO UPDATE SET card = excluded.card, seen_at = now();

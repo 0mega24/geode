@@ -4,6 +4,7 @@ package pgtest
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"math/rand/v2"
 	"net/url"
 	"os"
@@ -13,12 +14,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/0mega24/geode/server/internal/pg"
+	"github.com/0mega24/geode/server/migrations"
 )
 
 // few connections, so that a request which holds one while it waits is found, and many tests fit into one Postgres.
 const few = 2
 
 // New gives the address of the database. It skips the test without GEODE_TEST_DB; `make check server` sets it.
+// GEODE_TEST_TABLES names a folder with the tables of a later version; scripts/server-back uses it.
 func New(tb testing.TB) string {
 	tb.Helper()
 	address := os.Getenv("GEODE_TEST_DB")
@@ -41,7 +44,11 @@ func New(tb testing.TB) string {
 	// The roles belong to all databases, and two migrations at once would make them twice.
 	_, err = admin.Exec(ctx, "SELECT pg_advisory_lock(1)")
 	must(tb, err)
-	must(tb, pg.Migrate(ctx, own.String()))
+	var tables fs.FS = migrations.FS
+	if newer := os.Getenv("GEODE_TEST_TABLES"); newer != "" {
+		tables = os.DirFS(newer)
+	}
+	must(tb, pg.MigrateTo(ctx, own.String(), tables))
 	_, err = admin.Exec(ctx, "SELECT pg_advisory_unlock(1)")
 	must(tb, err)
 	return own.String()

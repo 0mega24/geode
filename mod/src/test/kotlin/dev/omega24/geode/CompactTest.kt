@@ -93,6 +93,18 @@ class CompactTest {
         ),
     ) { lines -> read(*lines.toTypedArray()) }
 
+    @TestFactory
+    fun `lines of a dungeon and the party get small`() = table(
+        Case(
+            "an ability",
+            "§6Ragnarok §ais ready to use! Press §6§lDROP§a to activate it!",
+            "§6Ragnarok §ais ready to use! Press §6DROP§a to activate it!",
+        ),
+        Case("the end", "§cWarning! The instance will close in 10s.", "§cWarning! The instance will close in 10s."),
+        Case("the party", "§eYou left the party.", "§eYou left the party."),
+        Case("of a person", "§b[MVP§c+§b] Stranger§f: You left the party.", null),
+    ) { line -> read(line).single() }
+
     /** From the patterns and examples of SkyHanni (LGPL-2.1) and Skyblocker (LGPL-3.0). */
     @TestFactory
     fun `lines of potions, fights, farming and factory get short`() = table(
@@ -432,6 +444,34 @@ class CompactTest {
         assertEquals(listOf(TOAST + sunflowers, TOAST + worms), blocks(Compact { Show.TOAST }, sunflower + worm + line))
     }
 
+    private val run = listOf(
+        "§f                        §cThe Catacombs §8- §eEntrance",
+        "§f                 Team Score: §a206 §f(§eB§f) §d§l(NEW RECORD!)",
+        "§f                  §c☠ §eDefeated §cThe Watcher §ein §a08m 50s",
+        "§f                             §6> §e§lEXTRA STATS §6<",
+        "§f                       §8+§3237 Catacombs Experience",
+        "§f                       §8+§3231.4 Berserk Experience",
+        "§f                 §8+§357.9 Mage Experience §b(Team Bonus)",
+        line,
+    )
+
+    @TestFactory
+    fun `the end of a dungeon is one line`() = table(
+        Case("as recorded", run, listOf(OVER)),
+        Case("asked for again, it is all there", run + run, listOf(OVER) + run.dropLast(1)),
+        Case("without its divider", run.dropLast(1), listOf(OVER)),
+        Case(
+            "a floor of the Master Mode",
+            listOf(
+                "§f               §cMaster Mode The Catacombs §8- §eFloor V",
+                "§f                 Team Score: §a300 §f(§6S+§f)",
+                line,
+            ),
+            listOf("§cMaster Floor 5 300 S+ §8- §bstats"),
+        ),
+        Case("a form that nobody knows", run.take(1) + line, run.take(1) + line),
+    ) { blocks(Compact(), it) }
+
     /** What stands in the chat at the end. A block with another form is there as it came. */
     private fun blocks(reader: Compact, lines: List<String>): List<String> {
         val seen = ArrayList<String>()
@@ -519,6 +559,27 @@ class CompactTest {
         same("a loot share without a thing", "§e§lLOOT SHARE §fYou received loot for assisting §bSomebody§f!"),
         same("a person", "§8[§b201§8] §b[MVP§c+§b] Stranger§f: PRISTINE! You found Flawed Ruby Gemstone x11!"),
     ) { lines -> Compact({ true }).let { chat(it, lines) } }
+
+    /** The count of this island when something knows it, else how many you found. */
+    @TestFactory
+    fun `a found soul is one line with its count once`() = table(
+        Case("one", null to listOf(SOUL, TIA), listOf("§dFairy Soul", TIA)),
+        Case("three", null to listOf(SOUL, TIA, SOUL, TIA, SOUL, TIA), listOf(TIA, "§dFairy Soul §7x3")),
+        Case("the island", "13/80" to listOf(SOUL, TIA, SOUL), listOf(TIA, "§dFairy Soul§8: §f13/80")),
+        Case("another sort", null to listOf(SOUL, SOUL, ENIGMA), listOf("§dFairy Soul §7x2", "§dEnigma Soul")),
+        Case("a person", null to listOf("§b[MVP§c+§b] Stranger§f: SOUL! You found a Fairy Soul!"), null),
+    ) { (count, lines) ->
+        chat(Compact(adds = { true }, souls = { count }), lines).takeIf { it != lines }
+    }
+
+    @Test
+    fun `souls of another island are counted from one`() {
+        val reader = Compact(adds = { true })
+        reader.arrived("Hub")
+        assertEquals(listOf("§dFairy Soul §7x2"), chat(reader, listOf(SOUL, SOUL)))
+        reader.arrived("The End")
+        assertEquals(listOf("§dFairy Soul"), chat(reader, listOf(SOUL)))
+    }
 
     /** Hypixel says it again and again. Items and materials are two stashes. */
     @TestFactory
@@ -950,6 +1011,8 @@ class CompactTest {
     ) { (show, line) -> said(Compact { if (it == Topic.SAFARI) show else it.default }.read(line)) }
 
     private companion object {
+        const val OVER = "§cEntrance 206 B in 08m 50s§8: §fCatacombs XP §7x237§8, §fBerserk XP §7x231§8, " +
+            "§fMage XP §7x57 §8- §dnew record §8- §bstats"
         const val TOAST = "toast: "
         const val REWARD = "§eUnclaimed event reward§8: §f1 §8- §bclaim"
         val EVENT_REWARD = listOf(
@@ -968,6 +1031,9 @@ class CompactTest {
         const val HIDE = "hidden"
         const val AGAIN = "again: "
         const val AD = "§6§lHOLIDAYS! §bTemporarily earn §a30% §bmore skill AND dungeon experience!"
+        const val SOUL = "§d§lSOUL! §fYou found a §dFairy Soul§f!"
+        const val ENIGMA = "§5§lSOUL! §fYou unlocked an §5Enigma Soul§f!"
+        const val TIA = "§7Talk to §dTia the Fairy §7in §bWilderness §7to learn about how souls work!"
         const val SACKS = "§6[Sacks] §a+1,345§e items§e, §c-1,280§e items§e.§8 (Last 11s.)"
     }
 }

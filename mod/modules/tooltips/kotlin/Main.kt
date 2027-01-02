@@ -66,6 +66,7 @@ class Main : Module() {
         val options = Options()
         val writer = Writer(enchants) { SkyItems.catalog }
         var last: Tip? = null
+        var lastSlot: Int? = null
         val words = Words(options, writer)
 
         fun forget() {
@@ -77,7 +78,7 @@ class Main : Module() {
             val kind = Kind.Own(PetInfo.LEVEL) { PetInfo.tooltipWay(settings) }
             setting("petLevel", "", kind)
         }
-        MenuTips.own(this, { !options.needsKeyForSet || Keys.isDown(options.adviceKey) }, { options.hasPlace })
+        MenuTips.own(this, { !options.needsKeyForSet || Keys.isDown(options.adviceKey) })
         val museum = Museum()
         Menus.filled.listen { if (options.hasMuseum) museum.see(it.slots) }
         val extras = Extras(options, writer, museum)
@@ -96,15 +97,17 @@ class Main : Module() {
             val isButton = tip.stack.hidden
                 ?.getStringOr("id", "")
                 .isNullOrEmpty()
+            val slot = Menus.pointed?.index
             val isWanted = tip.lines.isNotEmpty() && (!isButton || (options.hasButtons && hasName(tip)))
             val isOurs = isWanted && (last?.from == tip.lines || isShort(tip))
             val now = when {
                 !isOurs -> null
-                last?.let { isSame(it.stack, tip.stack) } == true -> last
+                lastSlot == slot && last?.let { isSame(it.stack, tip.stack) } == true -> last
                 isButton -> Tip(tip.stack, null, writer, options)
                 else -> read(tip, options, writer, extras)
             }
             last = now
+            lastSlot = slot
             if (now == null) return@listen
             val (hasAlt, hasShift) = listOf(options.wholeKey, options.adviceKey).map { !isButton && Keys.isDown(it) }
             now.lay(tip.lines, sight(hasAlt, hasShift))

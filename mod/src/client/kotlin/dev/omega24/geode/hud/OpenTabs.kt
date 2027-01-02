@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component
 
 /** Which tabs the open chat has, and whose lines show. */
 object OpenTabs {
+    /** Without the module of the tabs. */
+    val PLAIN = listOf(null) + ChatTab.PLAIN
     val heard = HeardLines()
 
     /** The tab that is open; null for all. */
@@ -61,20 +63,35 @@ object OpenTabs {
     /** Whether they stand along the top edge of the open chat, or below the lines. */
     val areOnTop get() = ChatBox.split == ChatBox.Split.TOP
 
-    /**
-     * More than fit along the chat stand in rows. Where three are not enough, all are in one and the last ones go. A count
-     * is not reckoned with, or the lines would jump when a message comes.
-     */
-    val rows: Int get() {
-        val titles = (listOf(null) + all).map(ChatTab::title) + listOf(ChatTab.SEARCH).filter { ChatBox.canSearch }
-        val font = Minecraft.getInstance().font
-        val widths = titles.map(font::width)
-        val room = ChatBox.right - 2 * ChatTab.TIGHT
-        return (1..3).firstOrNull { rows -> ChatTab.rows(widths, rows).all { ChatTab.wide(it) <= room } } ?: 1
-    }
-    internal val high get() = if (areShown) rows * ChatTab.PITCH else 0
+    /** Those in the row, in this order; null is the tab for all. The others are in a list behind them. */
+    var pinned = PLAIN
 
-    /** From the top of the screen to the first row; [line] is where the line that you write starts. */
+    /**
+     * What is [pinned], as far as the chat is wide enough; the last ones are in the list then. A count is not reckoned
+     * with, or tabs would go there when a message comes.
+     */
+    fun row(): List<ChatTab?> {
+        val font = Minecraft.getInstance().font
+
+        fun wide(tab: ChatTab?) = font.width(ChatTab.title(tab))
+        val every = listOf(null) + all
+        val row = pinned.filter { it in every }
+        val search = listOf(ChatTab.SEARCH).filter { ChatBox.canSearch }.map(font::width)
+        val room = ChatBox.right - 2 * ChatTab.TIGHT
+        return (row.size downTo 0)
+            .map(row::take)
+            .firstOrNull { some ->
+                val longest = (every - some.toSet()).maxOfOrNull(::wide)?.let { maxOf(it, font.width(ChatTab.MORE)) }
+                ChatTab.wide(some.map(::wide) + listOfNotNull(longest?.plus(ChatTab.ARROW)) + search) <= room
+            }.orEmpty()
+    }
+
+    /** The others, which are in the list. */
+    fun listed(row: List<ChatTab?>) = (listOf(null) + all) - row.toSet()
+
+    internal val high get() = if (areShown) ChatTab.PITCH else 0
+
+    /** From the top of the screen to the row; [line] is where the line that you write starts. */
     fun top(line: Int) = if (areOnTop) ChatInput.top else line - high
 
     private fun changed() {

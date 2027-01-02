@@ -105,6 +105,9 @@ object ScreenTextReader {
     /** Whether a part of the HUD shows your true defense, so the line above the hotbar does not. */
     var ownsTrueDefense = false
 
+    /** The same for the secrets of a dungeon room. */
+    var ownsSecrets = false
+
     /** Another look for what is left above the hotbar. */
     var paint: ((Component) -> Component)? = null
 
@@ -137,8 +140,12 @@ object ScreenTextReader {
         val known = bar.health != null || bar.defense != null || bar.mana != null || bar.skill != null ||
             bar.riftTime != null
         if (barOwners == 0 || !known) return message.also { left = it }
-        val notes = if (ownsTrueDefense) bar.notes.filterNot { ActionBar.TRUE_DEFENSE in it.plain } else bar.notes
-        return Component.literal((notes + bar.rest).joinToString("     ")).also { left = it }
+        return Component.literal((bar.notes.filterNot(::isOwned) + bar.rest).joinToString("     ")).also { left = it }
+    }
+
+    private fun isOwned(note: String): Boolean {
+        val plain = note.plain
+        return (ownsTrueDefense && ActionBar.TRUE_DEFENSE in plain) || (ownsSecrets && ActionBar.SECRETS in plain)
     }
 
     private const val SAVE_TICKS = 20 * 60

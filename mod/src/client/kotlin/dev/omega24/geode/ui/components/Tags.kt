@@ -40,7 +40,7 @@ private fun StyledComponents.tag(tag: Tag, high: Int, longest: Int) = Box(LEAST_
     val isCut = builder.width(ink) * size > free
     val name = if (isCut) cut(ink, free / size) else ink
     val picture = ItemPicture()
-    val press = Press(WordTip(tag.name).takeIf { isCut }, click = tag.click)
+    val press = Press(wordTip(tag.name).takeIf { isCut }, click = tag.click)
     val frame = Frame(room, high * unit, press) { width, height, isLit ->
         when {
             !isLow -> row(width, height, isLit, MenuItemState.CHOSEN.takeIf { tag.isChosen })

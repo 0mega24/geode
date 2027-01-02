@@ -95,8 +95,8 @@ class Loadouts private constructor(screen: GeodeMenu, outfits: Outfits, private 
         }
 
     /** The slots at the left keep their own text. */
-    override val tip get() =
-        if (!MenuTips.hasSet() && cards.any { it.slot == screen.hovered?.index }) ItemStack.EMPTY else super.tip
+    override val isSilent get() =
+        (!MenuTips.hasSet() && cards.any { it.slot == screen.hovered?.index }) || super.isSilent
 
     override fun StyledComponents.content(): Box {
         val worn = list("Equipped", listOf(live(WORN, WORN_WIDE) { it % ROW == WORN_WIDE - 1 && it != PET }))

@@ -9,7 +9,6 @@ import dev.omega24.geode.game.OneActionPerPress
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plainName
-import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Box
@@ -17,18 +16,21 @@ import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Tip
+import dev.omega24.geode.ui.components.amount
+import dev.omega24.geode.ui.components.asWide
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.counted
 import dev.omega24.geode.ui.components.details
+import dev.omega24.geode.ui.components.exact
 import dev.omega24.geode.ui.components.gap
-import dev.omega24.geode.ui.components.headed
-import dev.omega24.geode.ui.components.itemTip
 import dev.omega24.geode.ui.components.line
+import dev.omega24.geode.ui.components.middle
 import dev.omega24.geode.ui.components.oneOf
 import dev.omega24.geode.ui.components.picture
 import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
+import dev.omega24.geode.ui.components.told
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.util.Util
@@ -50,9 +52,9 @@ class Tree private constructor(
         val perk = Perk(stack.plainName, stack.lore)
         val told by lazy { withMore(this) }
         val press = Press(
-            Tip { graphics, x, y ->
+            Tip { graphics, beside ->
                 last = this
-                if (!hasSide) itemTip(told).show(graphics, x, y)
+                if (!hasSide) beside.show(graphics, told)
             },
             slot,
             click = if (slot == null) ({ go(tier) }) else null,
@@ -99,21 +101,29 @@ class Tree private constructor(
         if (hasSide) ({ oneOf(seen.map { about(it) }) { seen.indexOf(last) } }) else null
 
     /** The perk tells about itself, with what the way to its last level costs. */
-    override val tip get() = ItemStack.EMPTY.takeIf { seen.any { it.slot == screen.hovered?.index } } ?: super.tip
+    override val isSilent get() = seen.any { it.slot == screen.hovered?.index } || super.isSilent
 
     override fun StyledComponents.content() = groups(
-        headline(screen.name, coins.entries.joinToString("  ") { (coin, amount) -> coin(coin, amount) }),
+        if (coins.isEmpty()) headline(screen.name) else headline(row(screen.name), coins()),
         rows(cells.map { (tier, all) -> tier(tier, all) }),
     )
 
-    private fun coin(coin: String, amount: Long): String {
-        val color = COLORS.entries
-            .firstOrNull { it.key in coin }
-            ?.value
-            .orEmpty()
-        return color + if (coin.startsWith("Token")) "$amount tokens" else short(amount.toDouble())
+    private fun StyledComponents.coins(): Box {
+        val all = coins.map { (coin, amount) ->
+            val color = COLORS.entries
+                .firstOrNull { it.key in coin }
+                ?.value
+                .orEmpty()
+            if (coin.startsWith("Token")) {
+                told(row("$color$amount tokens"), exact(amount, coin))
+            } else {
+                amount(amount, coin, color)
+            }
+        }
+        return beside(*all.toTypedArray(), gap = Space.EDGE)
     }
 
+    /** The tree is what you look at, so the column of the tiers is as wide as their text. */
     private fun StyledComponents.tier(tier: Int, all: List<Cell?>): Box {
         if (all.all { it == null }) {
             val press = Press(click = { go(tier) })
@@ -121,7 +131,9 @@ class Tree private constructor(
         }
         val boxes = all.map { if (it == null) gap() else cell(it) }
         val perks = boxes.drop(1).let { if (hasNames) grid(it, COLUMNS - 1) else slots(it, COLUMNS - 1) }
-        return headed(boxes.first(), perks, TIER.takeIf { hasNames })
+        val widest = plate(row(if (hasNames) "$tiers" else "Tier $tiers"))
+        val tree = beside(asWide(boxes.first(), widest), perks, gap = Space.APART)
+        return if (hasNames) tree else middle(tree)
     }
 
     private fun StyledComponents.cell(cell: Cell): Box {
@@ -207,7 +219,6 @@ class Tree private constructor(
         /** How wide the page is when each perk has its name, what is beside it, and the tier in front of them. */
         private const val NAMED = 594
         private const val BESIDE = 40
-        private const val TIER = 28
 
         /** So a tier is as high as a perk with its name. */
         private const val HIGH = Space.APART + Space.NEAR

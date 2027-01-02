@@ -79,6 +79,9 @@ fun StyledComponents.even(least: Int, all: List<Box>): List<Box> {
     return all.map { box -> Box(wide) { box.lay(box.need).run { FinishedLayout(marks, wide, height, low, rows) } } }
 }
 
+/** [box] in the width that [like] asks for. */
+fun StyledComponents.asWide(box: Box, like: Box) = like.need.whole().let { wide -> Box(wide) { box.lay(wide) } }
+
 /** A [box] with its corner at [x] and [y], [wide]; all in pixels of the game. */
 class Placed(val x: Int, val y: Int, val wide: Int, val box: Box)
 

@@ -2,6 +2,7 @@ package dev.omega24.geode.module.sacks
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Calculator
 import dev.omega24.geode.data.MissingIngredients
@@ -16,6 +17,7 @@ import dev.omega24.geode.game.short
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
@@ -24,8 +26,9 @@ import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
-import dev.omega24.geode.ui.components.WordTip
+import dev.omega24.geode.ui.components.Tip
 import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.exact
 import dev.omega24.geode.ui.components.field
 import dev.omega24.geode.ui.components.picture
 import dev.omega24.geode.ui.components.plate
@@ -259,7 +262,7 @@ internal class PullScreen(search: String) :
             wish.stored == 0L -> "none left"
             else -> "${Sacks.sign(wish.id)}${short(wish.stored.toDouble())} in sacks"
         }
-        val tip = WordTip(if (count > 0) "${wish.name}: take ${short(count.toDouble())}" else wish.name)
+        val tip = Tip { graphics, beside -> beside.say(graphics, exact(wish, count)) }
         val press = Press(tip) {
             wish.pull(count)
             read()
@@ -268,6 +271,13 @@ internal class PullScreen(search: String) :
         val lines = rows(row(color + wish.name), ends(row(have), row("§7$stored")))
         return plate(pictured(picture(wish.stack), lines), press = press, around = Space.NEAR)
     }
+
+    /** All numbers of its card, which are short there. */
+    private fun exact(wish: Wish, count: Long) = listOfNotNull(
+        if (wish.wanted > 0) exact(wish.here, wish.wanted, wish.name) else exact(wish.here, wish.name),
+        "§7${grouped(wish.stored)} in sacks",
+        if (count > 0) "§eClick to take ${grouped(count)}" else null,
+    ).map(Theme::paint)
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
         if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT) return super.mouseClicked(event, isDouble)

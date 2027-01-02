@@ -76,9 +76,11 @@ object TooltipRules {
         Rule("the rows of one line start below its first word", wrong = ::hanging),
     )
 
+    /** The words of a button may need less than a card of an item has, and then there is no more. */
     private fun width(seen: Seen): String? {
         val (window, card) = seen.window to seen.layout
-        val room = window.least * window.scale - card.unit..window.most * window.scale
+        val least = if (seen.keys == Keys.BUTTON) 0 else window.least * window.scale - card.unit
+        val room = least..window.most * window.scale
         return "${card.width} wide".takeIf { card.width !in room }
     }
 

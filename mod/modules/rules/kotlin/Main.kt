@@ -11,7 +11,7 @@ import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Theme
 
-/** Your own list of what to do with a message. The idea and the options are from Skyblocker (LGPL-3.0). */
+/** Your own list of what to do with a message, and your tabs. The idea and the options are from Skyblocker (LGPL-3.0). */
 class Main : Module() {
     override val help = "/geode rule add slain by > hide"
     override val commands = listOf("rule")
@@ -23,9 +23,12 @@ class Main : Module() {
         val tabs = OwnTabs()
         val own = setting("tabs", "", OwnTabs.ROWS) { text -> OpenTabs.own = tabs.read(text) }
         OpenTabs.own = tabs.read(own.value)
+        val pinned = setting("pinned", PinnedTabs.USUAL, PinnedTabs.ROWS) { OpenTabs.pinned = PinnedTabs.read(it) }
+        OpenTabs.pinned = PinnedTabs.read(pinned.value)
         onStop {
             ChatBox.hidden = emptyList()
             OpenTabs.own = emptyList()
+            OpenTabs.pinned = OpenTabs.PLAIN
         }
         val mine = Hidden()
         var ticks = 0

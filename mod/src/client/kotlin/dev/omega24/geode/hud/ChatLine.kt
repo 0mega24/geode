@@ -20,6 +20,7 @@ enum class About(val color: Char, val picture: String) {
     REWARD('d', "bundle"),
     COMMISSION('9', "writable_book"),
     EVENT('e', "cookie"),
+    RUN('c', "bone"),
     LEVEL('b', "experience_bottle"),
     FORGE('a', "lava_bucket"),
     MINION('3', "armor_stand"),
@@ -200,7 +201,7 @@ object ChatLines {
     fun put(key: String, text: Component) = put(key, Message(text))
 
     fun put(key: String, message: Message) {
-        drop(key)
+        said[key]?.shown?.let { old -> ChatChanges.change(old) { said[key]?.shown } }
         said[key] = message
     }
 
@@ -214,7 +215,7 @@ object ChatLines {
         .addServerSystemMessage(text)
 
     fun drop(key: String) {
-        said.remove(key)?.let { ChatBox.remove(it.shown) }
+        said.remove(key)?.let { ChatChanges.remove(it.shown) }
     }
 
     /** The line about [key] stays for good, and the next one stands beside it. */

@@ -1,7 +1,7 @@
 package dev.omega24.geode.module.storage
 
 import dev.omega24.geode.core.grouped
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Theme
@@ -41,9 +41,7 @@ class Away(private val view: View, clicks: Clicks) : Clickable by clicks {
         val width = wide(words)
         button(words, x, y, width, Tabs.HIGH) { view.mark(shelf) }
         val at = shelf.at?.takeIf { over(x, y, width, Tabs.HIGH) } ?: return
-        BesidePage
-            .ofLine(ScreenRectangle(x, y, width, Tabs.HIGH))
-            .show(graphics, "Mark the chest at ${at.x} ${at.y} ${at.z}")
+        Beside(ScreenRectangle(x, y, width, Tabs.HIGH)).show(graphics, "Mark the chest at ${at.x} ${at.y} ${at.z}")
     }
 
     /** The tabs tell of the pages, and your own items are in sight. */

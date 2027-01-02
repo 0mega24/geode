@@ -39,11 +39,13 @@ object ChatInput {
      * starts left of its end is below all of it, and the rest is beside the line.
      */
     internal fun look(height: Int) {
-        overParts = maxOf(if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0, ChatRoom.overMiddle)
+        var overPlaced = 0
         for ((part, at) in Hud.drawn) {
-            if (isUnder(part, at, height)) overParts = maxOf(overParts, height - at.top() + HudPositions.GAP)
+            if (isUnder(part, at, height)) overPlaced = maxOf(overPlaced, height - at.top() + HudPositions.GAP)
         }
-        floor = if (ChatBox.isOurs) maxOf(overParts, ChatRoom.ofGame - HIGH) else overParts
+        overParts = maxOf(if (Hud.hasStrip) Hud.STRIP_HEIGHT else 0, ChatRoom.overMiddle, overPlaced)
+        val least = if (Hud.hasStrip) Hud.STRIP_HEIGHT - BELOW else ChatRoom.ofGame - HIGH
+        floor = if (ChatBox.isOurs) maxOf(least, ChatRoom.overStaying, overPlaced) else overParts
         right = ChatRoom.right
         for ((part, at) in Hud.drawn) if (isBeside(part, at, height)) right = minOf(right, at.left() - HudPositions.GAP)
         bottom = height - floor
@@ -52,7 +54,16 @@ object ChatInput {
     /** The open chat with [lines] of this height, the tabs and the line that you write. */
     private fun all(lines: Int) = HIGH + OpenTabs.high + ceil(lines * ChatBox.scale).toInt()
 
-    private val wanted get() = all(linesHeight)
+    private val wanted get() = all(linesHeight) + hintBesideTabs
+
+    /** How high the hint or the list of commands is that the game has above the line that you write; 0 without one. */
+    var hint = 0
+
+    private val lowTabs get() = if (OpenTabs.areShown && !OpenTabs.areOnTop) OpenTabs.high else 0
+
+    /** What stands between the line that you write and the messages: tabs go away for a command. */
+    internal val overLine get() = maxOf(hint, lowTabs)
+    private val hintBesideTabs get() = overLine - lowTabs
 
     /** How high the lines of the open chat are in the game, however few there are. */
     internal val heightOfGame: Int get() {
@@ -63,7 +74,7 @@ object ChatInput {
 
     /** No higher than the messages need, so nothing is empty between them and the tabs. */
     internal val linesHeight: Int get() {
-        val room = (bottom - HudPositions.GAP - HIGH - OpenTabs.high) / ChatBox.scale
+        val room = (bottom - HudPositions.GAP - HIGH - OpenTabs.high - hintBesideTabs) / ChatBox.scale
         return ChatRows.height(minOf(heightOfGame, room.toInt()))
     }
 
@@ -83,8 +94,11 @@ object ChatInput {
 
     /** Whether the open chat needs the room of a part that stands [at] this place. */
     internal fun covers(at: ScreenRectangle) = ChatBox.isOurs && ChatBox.isTall &&
-        at.left() < ChatBox.right && at.top() < bottom && at.bottom() > top
+        at.left() - HudPositions.GAP < ChatBox.right && at.top() < bottom && at.bottom() > top
 
     /** The line that you write, with its ground. */
     internal const val HIGH = 14
+
+    /** The ground of that line ends so far above its end. */
+    internal const val BELOW = 2
 }

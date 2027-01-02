@@ -25,7 +25,7 @@ click	the stone button at the left	folds the buttons below (setting strip)	-	0	B
 slot	the slots of the game	items go in and out as in the game	-	0	Bag.kt:133
 slot	the crafting grid	with the setting craft; then no shortcuts	-	0	Bag.kt:67
 hover	a button without a name	its name	-	0	Bag.kt:172
-hover	an item	where you have more of it, at the left	-	0	Bag.kt:230
+hover	an item	where you have more of it, in its tooltip	-	0	Extras.kt:36
 see	you	you, looking at the mouse	-	0	Bag.kt:187
 text	xp of the pet	how far the next level is, with a bar	-	0	Vitals.kt:77
 text	seen 5m ago	how old the stats are	-	0	Vitals.kt:63

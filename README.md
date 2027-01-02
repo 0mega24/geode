@@ -55,6 +55,8 @@ Early work. What runs now:
   the mobs you hunt while you can see them, block outline and where an etherwarp goes. What a Treecapitator, a
   builder's wand or Pickobulus will take is one lit area. Titanium, glowing mushrooms and frozen treasure get a line
   when you can see them, and your slayer boss a bar with its health and time.
+- **Dungeons**: how many secrets the room has and you found, your score with what is missing for the next letter, one line
+  with what to do next, and the end of the run as one line in the chat.
 - **Island events**: the raffle, the goblin raid or the festival of now with its time and place, and the one that is about to
   start, in one small card in place of boss bars and lines of the scoreboard.
 - **Fishing hotspots**: a ring that turns green when your bobber is inside, a waypoint from the Hotspot Radar, and

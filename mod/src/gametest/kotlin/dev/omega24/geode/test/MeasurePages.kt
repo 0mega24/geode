@@ -1,12 +1,15 @@
 package dev.omega24.geode.test
 
 import com.mojang.blaze3d.platform.InputConstants
+import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.loader.Clock
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
@@ -52,6 +55,14 @@ class MeasureMenusTest : MeasurePages(Parts.MENUS)
 
 /** The menus that have several looks. */
 class MeasureLooksTest : MeasurePages(Parts.LOOKS)
+
+/** Each page has the tooltip of a thing beside that thing, as a card of ours, and never on the title or on the thing. */
+class TipPlacesTest : MeasurePages(emptyList()) {
+    override fun before() {
+        val faults = Parts.ALL.flatMap { page -> shown(page) { tips(page) } }
+        check(faults.isEmpty()) { faults.joinToString("\n") }
+    }
+}
 
 /**
  * Each page in each size by the numbers of the rules. What was wrong before this test stands in `page-faults.tsv`: a
@@ -151,12 +162,52 @@ abstract class MeasurePages(val mine: List<String>) : FabricClientGameTest {
 
     /** With a picture of each when it has a [name]. */
     private fun pages(pages: List<String>, name: String = "") = pages.associateWith { page ->
+        shown(page) {
+            Fits.measure(context).also {
+                if (name.isNotEmpty()) context.takeScreenshot("$page $name".replace('/', '-'))
+            }
+        }
+    }
+
+    /** What is wrong with the tooltips of this page: one thing of each size is pointed at. */
+    protected fun tips(page: String): List<String> {
+        val things =
+            Fits.measure(context).things.distinctBy { Triple(it.kind, it.at.width.toInt(), it.at.height.toInt()) }
+        return things.mapNotNull { thing ->
+            var tip: TallTooltip.Seen? = null
+            val (x, y) = (thing.at.left + thing.at.right) / 2 to (thing.at.top + thing.at.bottom) / 2
+            context.input.setCursorPos(x.toDouble(), y.toDouble())
+            context.settle()
+            context.on { TallTooltip.seen = { tip = it } }
+            context.waitTick()
+            val scale = context.on { game -> game.window.guiScale.also { TallTooltip.seen = null } }
+            tip?.let { fault(it, scale, x.toInt() / scale, y.toInt() / scale) }?.let { "$page: $thing at $x $y: $it" }
+        }
+    }
+
+    private fun fault(tip: TallTooltip.Seen, scale: Int, x: Int, y: Int): String? {
+        val sides = tip.sides ?: return "not our card"
+        val beside = tip.beside ?: return "at the mouse"
+        val (left, top) = sides.first / scale to tip.top / scale
+        val card = ScreenRectangle(left, top, (sides.last - sides.first) / scale, (tip.bottom - tip.top) / scale)
+        val at = beside.at
+        val across = maxOf(at.left() - card.right(), card.left() - at.right())
+        val along = maxOf(at.top() - card.bottom(), card.top() - at.bottom())
+        return when {
+            !at.containsPoint(x, y) -> "beside something else, $at"
+            card.overlaps(at) -> "on the thing"
+            maxOf(across, along) > Space.APART + 1 -> "far away from the thing"
+            card.overlaps(beside.title) -> "on the title"
+            else -> null
+        }
+    }
+
+    protected fun <T> shown(page: String, act: () -> T): T {
         open(page)
         waitFor(context, { "$page does not open" }) { Minecraft.getInstance().gui.screen() != null }
         if (page in Parts.editors) edit()
         middle()
-        Fits.measure(context).also {
-            if (name.isNotEmpty()) context.takeScreenshot("$page $name".replace('/', '-'))
+        return act().also {
             if (page in Parts.editors) edit()
             close()
             listOf("scoreboard column", "storage ideas").forEach { context.command("$it reset") }

@@ -87,7 +87,7 @@ class ComponentsTest : FabricClientGameTest {
     private class OneWindow(above: Int) : CanvasScreen("Window") {
         val page = MenuPage {
             val small = List(above) { text("§7Small text", isSmall = true) }
-            rows(small + plate(window(50, 4, Window { _, _, _, _ -> })))
+            rows(small + plate(window(0.65f, 4, Window { _, _, _, _ -> })))
         }
 
         override fun Canvas.draw() {

@@ -163,6 +163,12 @@ object StorageContents {
         return null
     }
 
+    /** What the open menu with this [title] shows; null for any other menu. */
+    internal fun shown(title: String): Shelf? {
+        if (title == "Chest" || title == "Large Chest") return shelves.find { it.at != null && it.at == chest }
+        return page(title)?.let { (kind, number) -> shelves.find { it.kind == kind && it.number == number } }
+    }
+
     /** The storage menu names all pages, so it also tells which are gone and which are new. */
     private fun overview(slots: List<ItemStack>) {
         val sizes = LinkedHashMap<Pair<Shelf.StorageKind, Int>, Int>()

@@ -1,17 +1,27 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.game.Sign
+import dev.omega24.geode.game.onSide
 import dev.omega24.geode.module.waypoints.Form
 import dev.omega24.geode.module.waypoints.Formats
 import dev.omega24.geode.module.waypoints.Group
 import dev.omega24.geode.module.waypoints.Groups
 import dev.omega24.geode.module.waypoints.Point
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.core.Direction.DOWN
+import net.minecraft.core.Direction.EAST
+import net.minecraft.core.Direction.NORTH
+import net.minecraft.core.Direction.UP
+import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import org.junit.jupiter.api.TestFactory
 import java.util.Base64
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** People share these texts, and yours must never be lost by a bad one. */
 class WaypointsTest {
@@ -241,5 +251,36 @@ class WaypointsTest {
             "AQAAAAIAAmExQjgAAEMpAADCMAAAfz8AAA9DcnlzdGFsIEhvbGxvd3MAB8KnYVZlaW4AAmIywOAAAEKMAABBEAAAAD" +
                 "9/AANIdWIAAA=="
         const val CAT = "Dwarven Mines: one at 0, 1, -1 #0080FF; 2 at 1, 2, 3"
+    }
+
+    private val middle = Vec3(0.5, 0.5, 0.5)
+
+    /** The mark of the block at 0 0 0, where only these sides have no block before them. */
+    private fun mark(eye: Vec3, vararg open: Direction) = onSide(eye, AABB(BlockPos.ZERO), middle, open::contains)
+
+    @TestFactory
+    fun `a mark near you is on the side of the block that you see`() = table(
+        Case("in a wall, straight", Vec3(0.5, 0.5, -2.0) to listOf(NORTH), "0.5 0.5 0.0"),
+        Case("in a wall, from the side", Vec3(-4.0, 1.0, -1.5) to listOf(NORTH), "0.5 0.5 0.0"),
+        Case("in the floor", Vec3(4.0, 2.6, 1.0) to listOf(UP), "0.5 1.0 0.5"),
+        Case("in the ceiling", Vec3(-3.0, -2.0, 1.0) to listOf(DOWN), "0.5 0.0 0.5"),
+        Case("free, straight", Vec3(0.5, 0.5, -3.0) to Direction.entries, "0.5 0.5 0.0"),
+        Case("free, at its corner", Vec3(-2.0, 0.5, -2.0) to Direction.entries, "0.25 0.5 0.25"),
+        Case("behind the wall", Vec3(0.5, 0.5, 4.0) to listOf(NORTH), "0.5 0.5 0.5"),
+        Case("half far", Vec3(0.5, 0.5, -9.5) to listOf(NORTH), "0.5 0.5 0.25"),
+        Case("far", Vec3(0.5, 0.5, -20.0) to listOf(NORTH), "0.5 0.5 0.5"),
+    ) { (eye, open) -> mark(eye, *open.toTypedArray()).let { "${it.x} ${it.y} ${it.z}" } }
+
+    @Test
+    fun `a mark never jumps as you walk around its block or away from it`() {
+        val around = (0..3600).map { Math.toRadians(it / 10.0) }.map { Vec3(0.5 + 3 * cos(it), 1.6, 0.5 + 3 * sin(it)) }
+        val away = (0..1500).map { Vec3(1.0, 1.6, -it / 100.0) }
+        for (way in listOf(around, away)) {
+            for (open in listOf(Direction.entries.toList(), listOf(NORTH), listOf(NORTH, EAST))) {
+                val marks = way.map { mark(it, *open.toTypedArray()) }
+                val most = marks.zipWithNext { a, b -> a.distanceTo(b) }.max()
+                assertTrue(most < 0.03, "$open: it jumps by $most")
+            }
+        }
     }
 }

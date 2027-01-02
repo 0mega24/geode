@@ -24,22 +24,22 @@ import kotlin.math.roundToInt
  */
 object TallTooltip {
     /**
-     * Draws the tooltip with these texts; false leaves it to the game. The texts of other mods are among them. That of a
-     * button stands [BesidePage], all others at the mouse.
+     * Draws the tooltip with these texts; false leaves it to the game. The texts of other mods are among them. It
+     * stands [beside] what it is about; only one of a list of another mod is at the mouse.
      */
     fun interface Card {
         fun draw(
             graphics: GuiGraphicsExtractor,
             texts: List<FormattedCharSequence>,
-            beside: BesidePage?,
+            beside: Beside?,
             x: Int,
             y: Int,
         ): Boolean
     }
 
     /**
-     * All in the pixels of the tooltip. [offset] is how far it is scrolled, [most] how far it can be. Only a card of
-     * ours, which is in the pixels of the screen, knows its [sides].
+     * All in the pixels of the tooltip. [offset] is how far it is scrolled, [most] how far it can be. A card of [ours]
+     * is in the pixels of the screen.
      */
     class Seen(
         val top: Int,
@@ -47,8 +47,14 @@ object TallTooltip {
         val room: Int,
         val offset: Int,
         val most: Int,
-        val sides: IntRange? = null,
-    )
+        private val ours: Ours? = null,
+    ) {
+        val sides get() = ours?.sides
+        val beside get() = ours?.beside
+    }
+
+    /** From its left edge to its right one, and the thing that it is [beside]. */
+    class Ours(val sides: IntRange, val beside: Beside?)
 
     private var percent: () -> Int = { 100 }
     private var canScroll: () -> Boolean = { false }
@@ -106,8 +112,8 @@ object TallTooltip {
         y: Int,
     ): Boolean {
         val card = card.takeIf { isOn } ?: return false
-        val beside = positioner as? BesidePage
-        if (beside == null && positioner !is DefaultTooltipPositioner) return false
+        if (positioner !is Beside && positioner !is DefaultTooltipPositioner) return false
+        val beside = positioner as? Beside ?: Beside.slot()
         // A picture among the lines, such as a bundle, only the game can draw.
         val texts = lines.map { (it as? TooltipTextAccessor)?.`geode$text`() ?: return false }
         var isDrawn = false

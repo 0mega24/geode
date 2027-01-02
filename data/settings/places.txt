@@ -107,7 +107,7 @@ chat | chat.look=Geode message style | chat.split=Chat tabs | chat.peek=Peek cha
 ## Chat lines
 chatlines | chatlines.motion=Chat animation | chatlines.fit=Fit centered text and dividers | chatlines.id=Click to write profile ID | chatlines.markdown=Markdown in messages | chatlines.emotes=Emotes in messages
 ## Open chat
-tabs | tabs.tabs=Tabs | tabs.keep=Remember selected tab | tabs.send=Send in selected tab | tabs.combine=Right-click to combine tabs | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times | tabs.heads=Player heads | tabs.menu=Player menu + tabs.hover=Command on hover | tabs.yes=Click to say yes
+tabs | tabs.tabs=Tabs | rules.pinned=Pinned tabs | tabs.keep=Remember selected tab | tabs.send=Send in selected tab | tabs.combine=Right-click to combine tabs | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times | tabs.heads=Player heads | tabs.menu=Player menu + tabs.hover=Command on hover | tabs.yes=Click to say yes
 ## Compact chat
 chat.stack=Stack repeated messages | chat.next=Only stack consecutive repeats | chat.together=Group related messages | chat.adds=Combine repeated rewards | chat.near=Hide buffs for other islands
 ## Message filters
@@ -184,7 +184,7 @@ damage | damage.style=Damage number style | hand.hit=Mob hit tint | hand.hitStre
 ## Slayer
 boss.slayer=Slayer boss bar | scoreboard.slayer=Slayer quest on scoreboard | highlights.boss=Highlight your slayer boss | highlights.mini=Highlight slayer minibosses | alerts.boss=Slayer boss alert | alerts.miniboss=Slayer miniboss alert
 ## Dungeons
-highlights.starred=Highlight starred mobs | highlights.keys=Highlight Wither and Blood keys | protect.dungeons=Allow drop key in dungeons
+dungeons | dungeons.secrets=Secrets in this room | dungeons.score=Dungeon score | dungeons.next=Next step | chat.runs=End of run message | dungeons.looks=Appearance | dungeons.nextLooks=Appearance: next step | highlights.starred=Highlight starred mobs | highlights.keys=Highlight Wither and Blood keys | protect.dungeons=Allow drop key in dungeons + dungeons.without=Hidden lines | dungeons.hidden=Hide on islands | dungeons.least=Minimum size | dungeons.column=Screen side | dungeons.way=When space is limited | dungeons.menus=Show in menus | dungeons.nextHidden=Hide on islands: next step | dungeons.nextLeast=Minimum size: next step
 ## Drops
 alerts.rareDrop=Rare drop alert | alerts.rareFind=Drop alert from rarity | alerts.orb=Power orb expiry alert
 > Item beams

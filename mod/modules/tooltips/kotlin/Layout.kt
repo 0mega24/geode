@@ -80,7 +80,7 @@ class Layout(
     private val names = lines.filterIsInstance<Line.Names>()
     private val boxes = lines.associateWith(::box)
 
-    /** The width for the content. */
+    /** The width for the content. That of a button is not wider than its words. */
     val inner: Int
     private val laid: FinishedLayout
     val marks get() = laid.marks
@@ -107,11 +107,12 @@ class Layout(
     init {
         val widest = minOf(options.widest, frame.screen.width - EDGES) * scale
         val most = widest / unit * unit - 2 * pad - SIDE * unit
-        val least = minOf(up(options.narrowest * scale - 2 * pad), most)
+        val least = if (frame.item == null) 0 else minOf(up(options.narrowest * scale - 2 * pad), most)
+        val name = if (frame.item == null) builder.width(name(lines[0] as Line.Head)) * sizes.getValue(Size.NAME) else 0
         val below = others.map { builder.text(OtherInk(it), unit, Stats.PITCH).saying(null) }
         val needs = (boxes.values + below).map { it.need } + (hint?.let { builder.width(it) * small } ?: 0)
         val texts = lines.filterIsInstance<Line.Words>().filter { it.wraps }.map { ink(it) to sizes.getValue(it.size) }
-        val from = up(needs.max().coerceIn(least, most))
+        val from = up((needs + name).max().coerceIn(least, most))
         inner = builder.widen(texts, from, minOf(most, from + from / 5), 2 * unit)
         laid = builder.stack(listOf(card(nestle(lines))) + below).lay(inner)
         content = laid.bottom
@@ -192,10 +193,12 @@ class Layout(
     /** The picture of the item takes a third of the card at most. */
     private val side get() = if (item == null) 0 else minOf(Picture.SIDE * scale * options.pictureSize / 100, inner / 3)
 
+    private fun name(line: Line.Head) = frame.given[line.name]?.let(::SignedInk) ?: ink(line.name, frame.chroma)
+
     /** The name gets smaller, down to the stats, before it breaks. */
-    private fun name(line: Line.Head): Pair<List<Ink>, Int> {
+    private fun fitted(line: Line.Head): Pair<List<Ink>, Int> {
         val room = if (side == 0) inner else inner - side - BETWEEN * unit
-        val name = frame.given[line.name]?.let(::SignedInk) ?: ink(line.name, frame.chroma)
+        val name = name(line)
         val largest = sizes.getValue(Size.NAME)
         val least = minOf(unit, largest)
         val size = (largest downTo least).firstOrNull { builder.width(name) * it <= room } ?: least
@@ -206,12 +209,12 @@ class Layout(
     private fun nestle(lines: List<Line>): List<Line> {
         val head = lines[0] as Line.Head
         val looks = lines.filterIsInstance<Line.Words>().filter { it.isLook }
-        if (looks.isEmpty() || name(head).first.size > 1) return lines
+        if (looks.isEmpty() || fitted(head).first.size > 1) return lines
         return listOf(Line.Head(head.name, head.stars, looks.map { it.text } + head.notes)) + (lines.drop(1) - looks)
     }
 
     private fun head(line: Line.Head): Box {
-        val (name, size) = name(line)
+        val (name, size) = fitted(line)
         val stars = if (line.stars.isEmpty()) emptyList() else listOf(builder.text(ink(line.stars), size))
         val notes = line.notes.map { builder.text(ink(it), small) }
         val texts = builder.stack(name.map { builder.line(it, size) } + stars + notes)

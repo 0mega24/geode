@@ -237,11 +237,19 @@ object Fits {
     }
 
     /** All texts of one frame of the open screen, also what the game draws by itself, such as a hover text. */
-    fun frame(context: ClientGameTestContext): String {
-        var out = ""
+    fun frame(context: ClientGameTestContext) = texts(context).joinToString("") { words(TEXT.get(it)) + "\n" }
+
+    /** Where the topmost of these [words] starts in such a frame, from the top of the screen. */
+    fun top(context: ClientGameTestContext, words: String) = texts(context)
+        .filter { words(TEXT.get(it)) == words }
+        .mapNotNull { it.bounds()?.top() }
+        .minOrNull()
+
+    private fun texts(context: ClientGameTestContext): List<GuiTextRenderState> {
+        var out = emptyList<GuiTextRenderState>()
         context.on { game ->
             ScreenEvents.afterExtract(checkNotNull(game.gui.screen())).register { _, graphics, _, _, _ ->
-                out = buildString { graphics.guiRenderState.forEachText { appendLine(words(TEXT.get(it))) } }
+                out = buildList { graphics.guiRenderState.forEachText(::add) }
             }
         }
         context.settle()

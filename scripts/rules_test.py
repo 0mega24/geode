@@ -45,6 +45,7 @@ CASES = [
     ("own-counter", CORE, "if (++ticks % 20 == 0) a()\n", 1),
     ("inside-comment", CORE, "class A {\n    // fine\n    fun a() {\n        // not fine\n    }\n}\n", 4),
     ("unused-name", CORE, "val a = 1\nval b = a\n", 2),
+    ("own-tooltip", CORE, "graphics.setTooltipForNextFrame(a, b, c)\n", 1),
 ]
 
 

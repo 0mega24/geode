@@ -2,7 +2,7 @@ package dev.omega24.geode.module.wiki
 
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Shape
@@ -82,7 +82,7 @@ internal class WikiDrawing(
 
     private fun Canvas.icon(item: Item, stack: ItemStack, clicks: Clickable) {
         graphics.item(stack, 0, 0)
-        if (clicks.over(0, 0, SIDE, SIDE)) tip(stack, clicks)
+        if (clicks.over(0, 0, SIDE, SIDE)) tip(stack, clicks.place(0, 0, SIDE, SIDE))
         item.link?.let { clicks.spot(0, 0, SIDE, SIDE) { open(it) } }
     }
 
@@ -93,7 +93,7 @@ internal class WikiDrawing(
         val inside = (item.slot - SIDE) / 2
         graphics.item(stack, inside, inside)
         graphics.itemDecorations(font, stack, inside, inside)
-        if (isOver) tip(stack, clicks)
+        if (isOver) tip(stack, clicks.place(0, 0, item.slot, item.slot))
         item.link?.let { clicks.spot(0, 0, item.slot, item.slot) { open(it) } }
     }
 
@@ -126,15 +126,9 @@ internal class WikiDrawing(
         if (isOver) tip(if (isMine) "Remove goal" else "Add goal: $goal", clicks.place(0, 0, PLUS, PLUS))
     }
 
-    private fun Canvas.tip(stack: ItemStack, clicks: Clickable) = tip(clicks) { x, y ->
-        graphics.setTooltipForNextFrame(font, stack, x, y)
-    }
+    private fun Canvas.tip(stack: ItemStack, at: ScreenRectangle) = Beside(at, page()).show(graphics, stack)
 
-    private fun Canvas.tip(words: String, at: ScreenRectangle) = BesidePage(at, page()).show(graphics, words)
-
-    /** The game wants to know where the mouse is in the window. */
-    private fun tip(clicks: Clickable, show: (x: Int, y: Int) -> Unit) =
-        clicks.place(clicks.mouseX, clicks.mouseY, 1, 1).run { show(left(), top()) }
+    private fun Canvas.tip(words: String, at: ScreenRectangle) = Beside(at, page()).show(graphics, words)
 
     private companion object {
         /** An item of the game. */

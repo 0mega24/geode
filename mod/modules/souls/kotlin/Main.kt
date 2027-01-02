@@ -8,8 +8,10 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.FilledMenu
+import dev.omega24.geode.game.FoundSouls
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Progress
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.SeenCounts
@@ -38,6 +40,7 @@ class Main : Module() {
     private var missing = emptyList<NamedSpot>()
     private var goal: Waypoint? = null
     private var isPaused = false
+    private var heard: Message? = null
 
     /** When you clicked the soul that the way led to; 0 once the answer came. */
     private var usedAt = 0L
@@ -102,10 +105,12 @@ class Main : Module() {
             if (leads && Waypoints.goal == null && isNextDue()) next(false)
         }
         GameEvents.usedBlock.listen { at -> if (goal?.at?.closerThan(at, 2.0) == true) use() }
-        Chats.heard.listen { message ->
-            val line = message.plain.trim()
-            if (line == souls.new || line == souls.old) take(line == souls.new)
+        Chats.heard.listen(::hear)
+        FoundSouls.count = { message ->
+            hear(message)
+            Routes.map?.let { counts.here(it, all().size) }
         }
+        onStop { FoundSouls.count = { null } }
         waypoints {
             val here = Minecraft.getInstance().player?.position() ?: return@waypoints emptyList()
             missing
@@ -188,6 +193,14 @@ class Main : Module() {
         val game = Minecraft.getInstance()
         game.schedule { game.gui.setScreen(screen(null)) }
         return ""
+    }
+
+    /** The chat asks for the count maybe before this module hears of the line, and it counts once. */
+    private fun hear(message: Message) {
+        if (message === heard) return
+        heard = message
+        val line = message.plain.trim()
+        if (line == souls.new || line == souls.old) take(line == souls.new)
     }
 
     /** Both lines come when you click one, so a soul from before Geode is known after one click too. */

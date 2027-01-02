@@ -24,6 +24,8 @@ data class ActionBar(
     val riftTime: String? = null,
     /** Hypixel only says it when you have some. It stands in [notes] too, for whoever does not show it. */
     val trueDefense: Int? = null,
+    /** Of the room of a dungeon that you stand in. It stands in [notes] too. */
+    val secrets: NowAndMax? = null,
     /** Known text that has no place of its own yet, as it came. */
     val notes: List<String> = emptyList(),
     /** The pieces that no pattern knows, as they came. */
@@ -51,6 +53,7 @@ data class ActionBar(
         // The area is on the strip already.
         private val AREA by HypixelValues.pattern("action_bar.area")
         val TRUE_DEFENSE by HypixelValues.pattern("action_bar.true_defense")
+        val SECRETS by HypixelValues.pattern("action_bar.secrets")
         private val NOTE by HypixelValues.pattern("action_bar.note")
         private val SKILL by HypixelValues.pattern("action_bar.skill")
         private val GAP = Regex(" {3,}")
@@ -73,6 +76,9 @@ data class ActionBar(
                     ?: AREA.find(plain)?.let { bar }
                     ?: TRUE_DEFENSE.find(plain)?.let {
                         bar.copy(trueDefense = number(it.groupValues[1]), notes = bar.notes + piece.trim())
+                    }
+                    ?: SECRETS.find(plain)?.let {
+                        bar.copy(secrets = amount(it), notes = bar.notes + piece.trim())
                     }
                     ?: NOTE.find(plain)?.let { bar.copy(notes = bar.notes + piece.trim()) }
                     ?: bar.copy(rest = bar.rest + piece.trim())

@@ -2,7 +2,7 @@ package dev.omega24.geode.ui
 
 import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.StandsFor
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
@@ -89,7 +89,7 @@ object OriginalButton {
         val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
         val at = place(screen)?.takeIf { it.containsPoint(x, y) } ?: return
         val title = if (screen is StandsFor) "Vanilla menu" else "Back to Geode"
-        BesidePage.ofRail(at).show(graphics, title)
+        Beside(at, Beside.page(screen) ?: at).show(graphics, title)
     }
 
     fun isAt(screen: Screen, x: Int, y: Int) = isOn(screen) && place(screen)?.containsPoint(x, y) == true

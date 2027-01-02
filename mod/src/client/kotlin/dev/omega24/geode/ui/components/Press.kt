@@ -1,30 +1,18 @@
 package dev.omega24.geode.ui.components
 
-import dev.omega24.geode.hud.BesidePage
-import net.minecraft.client.Minecraft
+import dev.omega24.geode.hud.Beside
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.item.ItemStack
 
-/** Says more about a thing at the mouse, which is at [x] and [y]. */
+/** Says more about a thing, [beside] it. */
 fun interface Tip {
-    fun show(graphics: GuiGraphicsExtractor, x: Int, y: Int)
-
-    /** The same for one that stands [beside] what it is about and not at the mouse. */
-    fun show(graphics: GuiGraphicsExtractor, x: Int, y: Int, beside: BesidePage) = show(graphics, x, y)
+    fun show(graphics: GuiGraphicsExtractor, beside: Beside)
 }
 
-/** Says [words] about a button, beside the page. */
-class WordTip(private val words: String) : Tip {
-    override fun show(graphics: GuiGraphicsExtractor, x: Int, y: Int) = BesidePage.atMouse(graphics, words, x, y)
-
-    override fun show(graphics: GuiGraphicsExtractor, x: Int, y: Int, beside: BesidePage) =
-        beside.show(graphics, words)
-}
+fun wordTip(words: String) = Tip { graphics, beside -> beside.show(graphics, words) }
 
 /** As the game says it of an item. */
-fun itemTip(stack: ItemStack) = Tip { graphics, x, y ->
-    graphics.setTooltipForNextFrame(Minecraft.getInstance().font, stack, x, y)
-}
+fun itemTip(stack: ItemStack) = Tip { graphics, beside -> beside.show(graphics, stack) }
 
 /**
  * What the mouse can do with a piece: it reads the [tip] and all of it takes the [click]. One that stands for a [slot]

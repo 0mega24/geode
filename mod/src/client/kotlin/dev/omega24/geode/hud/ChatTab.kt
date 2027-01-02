@@ -43,16 +43,22 @@ class ChatTab(
         /** Around the words of a tab, at least so much of it, and from one to the next. */
         const val AROUND = 12
         const val TIGHT = 4
+
+        /** The sign on the list with the gap before it. */
+        const val ARROW = 9
         const val BETWEEN = 3
 
-        /** From one row of tabs to the next. */
+        /** How high the row of tabs is. */
         const val PITCH = 15
 
-        /** The button behind the tabs. */
+        /** The button at the end of the row. */
         const val SEARCH = "Search"
 
-        /** [all] in so many [rows], the first ones above. */
-        fun <T> rows(all: List<T>, rows: Int) = all.chunked((all.size + rows - 1) / rows)
+        /** What the list of the others is called while none of them is open. */
+        const val MORE = "More"
+
+        /** In the row at first; null is the tab for all. */
+        val PINNED = listOf(null, PLAYERS, PARTY, GUILD)
 
         /** What a row takes at least, for the widths of its [words]. */
         fun wide(words: List<Int>) = words.sumOf { it + TIGHT + BETWEEN } - BETWEEN

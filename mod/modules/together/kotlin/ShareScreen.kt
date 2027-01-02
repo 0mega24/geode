@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.together
 
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.GoalKind
 import dev.omega24.geode.game.Goals
@@ -20,6 +21,7 @@ import dev.omega24.geode.ui.components.PageFit
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.exact
 import dev.omega24.geode.ui.components.line
 import net.minecraft.client.gui.screens.Screen
 
@@ -113,7 +115,14 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             val now = goals.progress(goal.id, item)
             val have = now?.let { "§7you ${short(it.mine.toDouble())} · §f${short(it.have.toDouble())}§7/" }.orEmpty()
             val share = now?.let { (it.have.toFloat() / amount).coerceAtMost(1f) }
-            line(SkyItems.stack(item), LineText(SkyItems.name(item), "$have${short(amount.toDouble())}", share = share))
+            val name = SkyItems.name(item)
+            val exact = if (now == null) {
+                exact(amount, name)
+            } else {
+                "${grouped(now.mine)} from you, ${exact(now.have, amount, name)}"
+            }
+            val value = "$have${short(amount.toDouble())}"
+            line(SkyItems.stack(item), LineText(name, value, share = share, exact = exact))
         }
         val head = row(words + who.joinToString(transform = main::nameOf))
         val members = if (isMine) {

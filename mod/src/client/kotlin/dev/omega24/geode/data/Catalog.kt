@@ -50,6 +50,8 @@ class Catalog(
     /** The colours of each dye by its id, as `0xRRGGBB`: one, or all that it runs through. */
     val dyes: Map<String, List<Int>> = emptyMap(),
     val pets: PetLevels? = null,
+    /** The families of the bestiary by their names. */
+    val bestiary: Set<String> = emptySet(),
 ) {
     private val made = HashMap<String, MutableList<Recipe>>()
     private val used = HashMap<String, MutableList<Recipe>>()
@@ -204,6 +206,7 @@ class Catalog(
                     constants("gemstones", ::gems).orEmpty(),
                     constants("dyes", ::dyes).orEmpty(),
                     constants("pets", ::PetLevels),
+                    constants("bestiary", ::families).orEmpty(),
                 )
             }
 
@@ -244,6 +247,15 @@ class Catalog(
                 .map { it.asString.removePrefix("#").toInt(16) }
             return each(json.getAsJsonObject("static"), ::colors) + each(json.getAsJsonObject("animated"), ::colors)
         }
+
+        /** Each island has a list, and some have parts with a list of their own. */
+        private fun families(json: JsonObject): Set<String> = json
+            .entrySet()
+            .filter { it.value.isJsonObject }
+            .flatMapTo(LinkedHashSet()) { (_, value) ->
+                val part = value.asJsonObject
+                part.list("mobs").map { it.asJsonObject.text("name").plain } + families(part)
+            }
 
         private fun museum(json: JsonObject): Set<String> {
             val sets = json.getAsJsonObject("sets_to_items") ?: return emptySet()

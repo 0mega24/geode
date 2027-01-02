@@ -43,7 +43,8 @@ object Goals {
 
     /** `wolf slayer 7`: a name with its number behind it, whether there is such a thing or not. */
     fun numberLast(text: String): Goal? {
-        val (name, number) = BEHIND.matchEntire(text.trim())?.destructured ?: return null
+        val (words, number) = BEHIND.matchEntire(text.trim())?.destructured ?: return null
+        val name = if (GoalKind.of(words, 1) == GoalKind.ITEM) words.replace(LEVEL, "") else words
         return Goal(name, readNumber(number)?.toLong() ?: return null)
     }
 
@@ -52,9 +53,9 @@ object Goals {
         goal: Goal,
     ) = if (canReach(goal)) goal else goal.copy(item = Slayers.of(goal.item)?.boss ?: goal.item)
 
-    fun canReach(goal: Goal) = goal.kind != GoalKind.SLAYER || goal.amount <= most(goal.item)
+    fun canReach(goal: Goal) = !goal.kind.isLevel || goal.amount <= most(goal.item)
 
-    private fun most(name: String) = Slayers.of(name)?.most ?: Long.MAX_VALUE
+    private fun most(name: String) = Slayers.of(name)?.most ?: Progress.most(name) ?: Long.MAX_VALUE
 
     /** A goal for the same item takes the place of the old one. */
     fun add(goal: Goal) {
@@ -245,6 +246,7 @@ object Goals {
         DungeonRuns.follow(this) { run -> news.add(run, 1.0, 0) }
         Skills.follow(this)
         MenuCounts.follow(this)
+        Progress.follow(this)
         ScreenTextReader.tabRead.listen { tab ->
             collected(tab).forEach { SeenCounts.see(it.name + MenuCounts.COLLECTION, it.have.toLong()) }
         }
@@ -310,7 +312,8 @@ object Goals {
     /** A level to work for when nobody knows yours. */
     private const val HIGH = 50L
     private val BEHIND =
-        Regex("""^(.+?)(?: skill)?(?: level| lvl)? (\d[\d,.]*[kmb]?)$""", RegexOption.IGNORE_CASE)
+        Regex("""^(.+) (\d[\d,.]*[kmb]?)$""", RegexOption.IGNORE_CASE)
+    private val LEVEL = Regex("""(?: skill)?(?: level| lvl)?$""", RegexOption.IGNORE_CASE)
     private val AMOUNT by HypixelValues.pattern("recipes.amount")
     private val BANK_LINE by HypixelValues.pattern("tab_list.bank")
     private val POWDER_LINE by HypixelValues.pattern("tab_list.powder")

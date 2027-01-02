@@ -1,4 +1,9 @@
 {
+ "constants/bestiary.json": {
+  "brackets": {"1": [1, 2]},
+  "combat_3": {"name": "The End", "mobs": [{"name": "§aZealot", "cap": 5000, "bracket": 4}]},
+  "fishing": {"fishing": {"name": "Fishing", "mobs": [{"name": "§aBarbarian Duke X", "cap": 100, "bracket": 2}]}}
+ },
  "items/ASPECT_OF_THE_END.json": {
   "itemid": "minecraft:diamond_sword",
   "displayname": "§9Aspect of the End",

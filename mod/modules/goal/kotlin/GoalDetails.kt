@@ -18,6 +18,7 @@ import dev.omega24.geode.game.Icons
 import dev.omega24.geode.game.MenuCounts
 import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Procs
+import dev.omega24.geode.game.Progress
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.SeenCounts
@@ -45,27 +46,30 @@ internal fun picture(goal: Goal): ItemStack = when (goal.kind) {
     GoalKind.POWDER -> Cards.powderIcon(goal.item)
     GoalKind.COMMISSIONS -> Icons.of("hotm")
     GoalKind.RUNS -> run(goal.item)
-    GoalKind.SKILL -> Icons.of("skills")
-    GoalKind.DUNGEON -> ItemStack(Items.WITHER_SKELETON_SKULL)
-    GoalKind.COLLECTION -> named(goal.item.removeSuffix(MenuCounts.COLLECTION)) ?: Icons.of("collection")
-    GoalKind.SLAYER, GoalKind.SLAYER_BOSS -> boss(goal.item) ?: ItemStack(Items.IRON_SWORD)
-    GoalKind.ITEM -> Goals.id(goal)?.let(SkyItems::stack) ?: ItemStack(Items.PAPER)
-    GoalKind.NOTE -> SkyItems.catalog?.idOf(goal.item)?.let(SkyItems::stack) ?: ItemStack(Items.PAPER)
+    GoalKind.SKILL -> Icons.counted(goal.item) ?: Icons.of("skills")
+    GoalKind.DUNGEON -> Icons.counted(goal.item) ?: dungeon()
+    GoalKind.SLAYER, GoalKind.SLAYER_BOSS -> Slayers.of(goal.item)?.let { Icons.counted(it.name) } ?: Icons.of("skills")
+    GoalKind.LEVEL, GoalKind.PROGRESS -> Icons.counted(goal.item) ?: Icons.of("levels")
+    GoalKind.BESTIARY -> ItemStack(Items.ENDER_EYE)
+    GoalKind.TROPHY_FISH -> named("${goal.item.substringAfter(' ')} BRONZE") ?: ItemStack(Items.TROPICAL_FISH)
+    GoalKind.COLLECTION -> collected(goal.item)
+    GoalKind.ESSENCE, GoalKind.ITEM, GoalKind.NOTE -> named(goal.item)
+        ?: Goals.id(goal)?.takeIf { goal.kind == GoalKind.ITEM }?.let(SkyItems::stack)
+        ?: ItemStack(Items.PAPER)
 }
 
 private fun named(item: String) = SkyItems.catalog?.idOf(item)?.let(SkyItems::stack)
+
+private fun collected(name: String) =
+    Icons.counted(name) ?: named(name.removeSuffix(MenuCounts.COLLECTION)) ?: Icons.of("collection")
+
+private fun dungeon() = Icons.counted("Catacombs") ?: ItemStack(Items.WITHER_SKELETON_SKULL)
 
 /** Kuudra has a key for each tier; the first is only a Kuudra Key. */
 private fun run(name: String) = when {
     name == Procs.NUCLEUS_RUNS -> ItemStack(Items.AMETHYST_CLUSTER)
     name in DungeonRuns.tiers -> named("$name Key") ?: named("Kuudra Key") ?: ItemStack(Items.MAGMA_CREAM)
-    else -> ItemStack(Items.WITHER_SKELETON_SKULL)
-}
-
-/** The item data has each boss by its tier. */
-private fun boss(name: String): ItemStack? {
-    val id = Slayers.of(name)?.run { "${boss.uppercase().replace(' ', '_')}_1_BOSS" } ?: return null
-    return id.takeIf { SkyItems.catalog?.items?.containsKey(it) == true }?.let(SkyItems::stack)
+    else -> dungeon()
 }
 
 internal fun share(goal: Goal, have: Long?) = ((have ?: 0).toDouble() / goal.amount).toFloat()
@@ -77,7 +81,7 @@ internal class GoalDetails(
     private val onRemove: (Goal) -> Unit,
 ) {
     fun StyledComponents.all(goal: Goal?): Box {
-        if (goal == null) return text("§7Type the item above")
+        if (goal == null) return text("§7Type a goal above, or pick one to begin with")
         val parts = listOfNotNull(
             pictured(picture(picture(goal)), text("$goal")),
             pictured(row(if (goal.kind.isLevel) "§7Level" else "§7Amount"), field(amount, "e.g. 2x64")).takeIf {
@@ -117,7 +121,7 @@ internal class GoalDetails(
 
     private fun unknown(goal: Goal) = when (goal.kind.source) {
         GoalSource.POWDER -> "Go to the Dwarven Mines once to count"
-        GoalSource.SEEN -> "Open ${goal.kind.menu.ifEmpty { goal.item }} once to count"
+        GoalSource.SEEN -> "Open ${goal.kind.menu.ifEmpty { Progress.menu(goal.item) }} once to count"
         GoalSource.COINS -> "Purse not seen yet"
         GoalSource.ITEMS, GoalSource.EVENTS, GoalSource.NONE -> ""
     }

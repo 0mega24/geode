@@ -9,8 +9,11 @@ import dev.omega24.geode.data.HypixelValues
  * written is after CollectionApi of SkyHanni (LGPL-2.1).
  */
 object MenuCounts {
-    /** [count] is null where the menu has only rounded parts of it. [next] is what one works for from there. */
-    data class Shown(val name: String, val count: Long?, val next: Long?)
+    /**
+     * [count] is null where the menu has only rounded parts of it, or what you do not have yet. [next] is what one works
+     * for from there. With [isLeast] you can have more.
+     */
+    data class Shown(val name: String, val count: Long?, val next: Long?, val isLeast: Boolean = false)
 
     private val SKILLS by HypixelValues.pattern("counts.skills_menu")
     private val DUNGEONS by HypixelValues.pattern("counts.dungeons_menu")
@@ -36,7 +39,8 @@ object MenuCounts {
         Menus.filled.listen { menu ->
             for (stack in menu.slots) {
                 val shown = read(menu.title, stack.plainName, stack.lore) ?: continue
-                SeenCounts.see(shown.name, shown.count ?: continue)
+                val count = shown.count ?: continue
+                if (shown.isLeast) SeenCounts.seeAtLeast(shown.name, count) else SeenCounts.see(shown.name, count)
             }
         }
     }
@@ -62,7 +66,7 @@ object MenuCounts {
         }
 
         else -> {
-            null
+            Progress.read(title, name, lore)
         }
     }
 

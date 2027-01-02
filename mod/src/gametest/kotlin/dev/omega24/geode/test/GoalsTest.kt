@@ -39,6 +39,8 @@ class GoalsTest : FabricClientGameTest {
             kinds()
             slayers()
             families()
+            others()
+            examples()
             profiles()
             screen()
             sizes()
@@ -192,6 +194,54 @@ class GoalsTest : FabricClientGameTest {
         context.settle()
         picture("goals-search-diamond")
         context.setScreen { null }
+    }
+
+    /** Levels that are no skill, the bestiary, essence and the museum: from a menu, a line and the tab list. */
+    private fun others() {
+        val goals = listOf("heart of the mountain 8", "zealot bestiary 10", "1k gold essence", "200 museum items")
+        goals.forEach { context.command("goals add $it") }
+        have("Zealot Bestiary", null)
+        val tiers = listOf(7 to "§eTier 7", 6 to "§aTier 6", 5 to "§aTier 5").map { (tier, name) ->
+            val end = if (tier == 7) "§2§l§m         §f §e12,345§6/§e150k" else "§a§lUNLOCKED"
+            item(Items.PLAYER_HEAD, "", name, "§7Rewards", "", end)
+        }
+        fake.menu("Heart of the Mountain", mapOf(0 to tiers[0], 9 to tiers[1], 18 to tiers[2]))
+        have("Heart of the Mountain", 6)
+        val gold = item(Items.GOLD_INGOT, "", "§dGold Essence Shop", "§7Your Gold Essence: §d517")
+        fake.menu("Gold Essence Shop", mapOf(4 to gold))
+        have("Gold Essence", 517)
+        val museum = item(Items.PLAYER_HEAD, "", "§9Museum", "§7Items Donated: §e18.9%", "§2§l§m      §f §e123§6/§e647")
+        fake.menu("Your Museum", mapOf(4 to museum))
+        have("Museum Items", 123)
+        val zealot = item(Items.ENDER_PEARL, "", "§aZealot VII", "§7Kills: §a1,234", "", "§7Progress to Tier VIII: §b9%")
+        fake.menu("Bestiary ➜ The End", mapOf(10 to zealot))
+        have("Zealot Bestiary", 7)
+        press(10)
+        check(first("Zealot Bestiary") == Goal("Zealot Bestiary", 8)) { "the key made ${Goals.all}" }
+        fake.closeMenu()
+        fake.chat("                           §3§lBESTIARY")
+        fake.chat("                           §3Zealot §b§bVII §8➡§b §bVIII")
+        have("Zealot Bestiary", 8)
+        open()
+        click("Heart of the Mountain")
+        picture("goals-others")
+        context.setScreen { null }
+    }
+
+    /** What can be a goal stands on the page while you look for nothing, and a press writes the example. */
+    private fun examples() {
+        val before = context.on { Goals.all }
+        context.on { Goals.change { emptyList() } }
+        open()
+        picture("goals-examples")
+        click("Slayer levels")
+        check(Fits.says(context, "Wolf Slayer 7")) { "the example is not found: ${Fits.all(context)}" }
+        check(Fits.says(context, "What can be a goal", wanted = false)) { "the examples are still there" }
+        picture("goals-example-pressed")
+        click("Wolf Slayer 7")
+        check(context.on { Goals.all } == listOf(Goal("Wolf Slayer", 7, isReached = true))) { "added ${Goals.all}" }
+        context.setScreen { null }
+        context.on { Goals.change { before } }
     }
 
     private fun picture(name: String) {

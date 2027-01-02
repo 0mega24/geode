@@ -125,8 +125,8 @@ private class Grid(
     /** Around the slot that you hold. */
     private fun Canvas.frame(selected: Int) {
         if (frame.value < 0) frame.value = selected.toFloat()
-        val row = cell(selected) / 9f
-        at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1), row * (SLOT_HEIGHT + 1)) {
+        val row = cell(selected) / 9
+        at(frame.step(selected.toFloat(), seconds) * (SLOT_WIDTH + 1), row * (SLOT_HEIGHT + 1f)) {
             light(0, 0, SLOT_WIDTH, SLOT_HEIGHT)
         }
     }

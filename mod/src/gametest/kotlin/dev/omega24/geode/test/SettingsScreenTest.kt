@@ -12,9 +12,11 @@ import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import kotlin.io.path.Path
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import kotlin.math.abs
 
 /** `/geode` opens the settings, and a player gets to each of the six tasks with three clicks and without the search. */
 class SettingsScreenTest : FabricClientGameTest {
@@ -34,6 +36,7 @@ class SettingsScreenTest : FabricClientGameTest {
             search()
             look()
             changed()
+            steady()
             editor()
             pictures()
             previews(world)
@@ -192,6 +195,64 @@ class SettingsScreenTest : FabricClientGameTest {
         check(shown("bars style") == before) { "after Reset it is ${shown("bars style")}" }
         sees("Bar style")
     }
+
+    /** The lines right below another one that have no word of their own, such as "All fish" below "Fish". */
+    private fun echoes(): List<String> {
+        fun words(line: Thing) = line.words.split(' ', ',').map(String::lowercase) - setOf("all", "")
+        val lines = Fits.measure(context).things.filter { it.words.isNotBlank() }
+        return lines
+            .filter { line ->
+                lines.any { above ->
+                    abs(line.at.left - above.at.left) < above.at.height && line.at.top > above.at.top &&
+                        line.at.top < above.at.bottom + above.at.height / 2 && words(above).containsAll(words(line))
+                }
+            }.map { it.words }
+    }
+
+    /** Home, each topic, the search and the changed ones stand in one place, and no second line says the first again. */
+    private fun steady() {
+        // The group that is open is in none of the topics that are read.
+        val away = SettingPlaces.topics.last().title
+        open(SettingPlaces.all.last { it.topic == away }.key)
+        for ((size, width, scale) in SIZES) {
+            context.window(width, width * 9 / 16, scale)
+            val places = mutableMapOf<String, ScreenRectangle>()
+            val heads = mutableMapOf<String, List<Pair<Double, Double>>>()
+
+            fun note(page: String) {
+                context.settle()
+                places[page] = context.on { (it.gui.screen() as SettingsScreen).place }
+                if (page != "home") heads[page] = listOf("Home", "Changed").map { Fits.find(context, it) }
+            }
+            open(null)
+            note("home")
+            click("Changed")
+            note("changed")
+            open(null)
+            context.input.typeChars("health bar")
+            context.settle()
+            context.takeScreenshot("settings-steady-search-$size")
+            note("search")
+            // All of them once: what fits says the window, not the topic.
+            for (topic in if (size == SIZES[0].first) SettingPlaces.topics else SettingPlaces.topics.take(2)) {
+                open(null)
+                click(topic.title)
+                note(topic.title)
+                val echoes = echoes()
+                check(echoes.isEmpty()) { "${topic.title}: says the line above it again: $echoes" }
+            }
+            val home = places.getValue("home")
+            val others = places.filterValues { it.isOff(home) }
+            check(others.isEmpty()) { "$size: home is at $home, but $others" }
+            check(heads.values.distinct().size == 1) { "$size: Home and Changed jump: $heads" }
+        }
+        context.window(1920, 1056, 3)
+    }
+
+    /** A page that is drawn smaller ends on pixels of the window that are not whole ones of the game. */
+    private fun ScreenRectangle.isOff(other: ScreenRectangle) =
+        listOf(left() - other.left(), right() - other.right(), top() - other.top(), bottom() - other.bottom())
+            .any { abs(it) > 1 }
 
     /** A right click on a part in the editor opens its settings, and Done leads back to the editor. */
     private fun editor() {

@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
@@ -435,9 +436,13 @@ public interface MixinCalls {
     /** In each frame with the mouse over an item list of more than one page. */
     default void listScrolls() {}
 
-    /** Draws the tooltip at the mouse our way; false leaves it to the game. */
+    /** Draws the tooltip our way; false leaves it to the game. */
     default boolean tooltipDraws(
-            GuiGraphicsExtractor graphics, List<ClientTooltipComponent> lines, int x, int y) {
+            GuiGraphicsExtractor graphics,
+            List<ClientTooltipComponent> lines,
+            ClientTooltipPositioner positioner,
+            int x,
+            int y) {
         return false;
     }
 
@@ -493,8 +498,8 @@ public interface MixinCalls {
         return 1;
     }
 
-    /** Where the name tag of {@code entity} hangs, from its feet. */
-    default Vec3 nameTag(Entity entity, Vec3 at) {
+    /** Where the name tag of {@code entity} hangs, from its feet; null for none. */
+    default @Nullable Vec3 nameTag(Entity entity, Vec3 at) {
         return at;
     }
 

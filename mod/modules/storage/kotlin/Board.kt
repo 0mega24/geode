@@ -5,9 +5,10 @@ import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Names
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.StorageContents
-import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.storage.Packing.BETWEEN
 import dev.omega24.geode.module.storage.Packing.MARGIN
@@ -18,7 +19,6 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
-import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
 import net.minecraft.util.Util
 import net.minecraft.world.item.ItemStack
@@ -278,8 +278,7 @@ class Board(
         }
     }
 
-    private fun Canvas.tell(words: String) =
-        graphics.setTooltipForNextFrame(font, Component.literal(words), mouseX, mouseY)
+    private fun Canvas.tell(words: String) = BesidePage.atMouse(graphics, words, mouseX, mouseY)
 
     /**
      * The line at the bottom: sacks and chests that the search found, the search, buttons. The tabs are at the top, but

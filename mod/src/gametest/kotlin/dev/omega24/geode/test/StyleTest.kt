@@ -424,6 +424,7 @@ class StyleTest : FabricClientGameTest {
 
     /** The key on a slot of the bag and on the second one of the hotbar; then a shift click swaps them, and back. */
     private fun pair() {
+        waits()
         for (slot in listOf(10, 37)) {
             context.hover(slot)
             context.input.pressKey(InputConstants.KEY_B)
@@ -439,6 +440,36 @@ class StyleTest : FabricClientGameTest {
         context.input.pressKey(InputConstants.KEY_B)
         context.settle()
         check(context.on { LockedItems.partner(10) } == null) { "the key did not end the pair" }
+        context.command("protect pairKey reset")
+    }
+
+    /** Without a key it does nothing. A slot that waits says so at the mouse, until Escape or until the menu closes. */
+    private fun waits() {
+        fun says() = "Same key, other slot" in Fits.frame(context)
+
+        fun start() {
+            context.hover(10)
+            context.input.pressKey(InputConstants.KEY_B)
+            context.hover(12)
+        }
+        start()
+        check(!says()) { "a slot waits without a key for that" }
+        context.command("protect pairKey key.keyboard.b")
+        start()
+        for (scale in listOf(4, 3)) {
+            context.window(SMALL.first, SMALL.second, scale)
+            context.hover(12)
+            context.takeScreenshot("pair-waits-$scale")
+            check(says()) { "nothing says in one line that a slot waits: ${Fits.frame(context)}" }
+        }
+        context.input.pressKey(InputConstants.KEY_ESCAPE)
+        check(context.on { it.gui.screen() } != null) { "Escape closed the menu" }
+        check(!says()) { "after Escape the slot still waits" }
+        start()
+        context.setScreen { null }
+        context.on { it.gui.setScreen(InventoryScreen(it.player!!)) }
+        context.hover(12)
+        check(!says()) { "in the next menu the slot still waits" }
     }
 
     /** A click of the test input never has Shift in it. */

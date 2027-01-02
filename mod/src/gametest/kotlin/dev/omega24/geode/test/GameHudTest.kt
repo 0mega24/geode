@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Modules
+import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.Pulse
@@ -9,7 +10,10 @@ import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.CameraType
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.renderer.state.gui.GuiRenderState
 import net.minecraft.util.ARGB
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -114,9 +118,36 @@ class GameHudTest : FabricClientGameTest {
                 }
             }
         }
+        mapOf("both" to 3, "hotbar" to 0).forEach(::held)
         listOf("grid rows reset", "grid off", "strip off").forEach(context::command)
         context.window(1920, 1056, SCALE)
         context.settle()
+    }
+
+    /** The light lies on the slot that you hold, one pixel larger on each side: the hotbar is [row] of the grid. */
+    private fun held(rows: String, row: Int) {
+        context.command("grid rows $rows")
+        for (slot in listOf(0, 4, 8)) {
+            fake.select(slot)
+            context.settle()
+            context.takeScreenshot("grid-held-$rows-${slot + 1}")
+        }
+        for (slot in 0..8) {
+            fake.select(slot)
+            val wanted = ScreenRectangle(slot * PITCH - 1, row * PITCH - 1, PITCH + 1, PITCH + 1)
+            waitFor(context, { "$rows: no light on slot $slot at $wanted" }) { wanted in drawn("grid") }
+        }
+        fake.select(0)
+    }
+
+    /** Where each shape of this part of the HUD lies in it. */
+    private fun drawn(part: String): List<ScreenRectangle> {
+        val game = Minecraft.getInstance()
+        val (drawn, found) = GuiRenderState() to mutableListOf<ScreenRectangle?>()
+        val canvas = Canvas(GuiGraphicsExtractor(game, drawn, 0, 0), game.font, game.window.guiScale, 0f)
+        canvas.part(Hud.drawn.keys.first { it.name == part })
+        drawn.forEachElement({ found += it.bounds() }, GuiRenderState.TraverseRange.ALL)
+        return found.filterNotNull()
     }
 
     private fun row(rows: String, count: Int, hasStrip: Boolean, where: String) {
@@ -301,6 +332,9 @@ class GameHudTest : FabricClientGameTest {
         ImageIO.read(context.takeScreenshot("gamehud-${name.replace(' ', '-')}").toFile())
 
     private companion object {
+        /** From one slot of the grid to the next. */
+        const val PITCH = 19
+
         const val SCALE = 3
         const val NEAR = 6
 

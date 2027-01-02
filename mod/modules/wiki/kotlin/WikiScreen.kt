@@ -44,7 +44,7 @@ class WikiScreen(private var wanted: String, private val parent: Screen?) :
     private var picture = ItemStack.EMPTY
     private var message = ""
     private val goals = WikiGoals()
-    private val drawing = WikiDrawing(goals, ::open)
+    private val drawing = WikiDrawing(goals, { card.place }, ::open)
     private var found = emptyList<Pair<String, ItemStack>>()
     private val history = ArrayDeque<String>()
     private val search = EditBox(Minecraft.getInstance().font, 0, 0, LIST, 9, Component.literal("Search")).apply {

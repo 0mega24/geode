@@ -26,11 +26,7 @@ class Main : Module() {
         onStop(LockedItems::stop)
         val itemKey by setting("itemKey", "key.keyboard.v", Kind.Key)
         val slotKey by setting("slotKey", "key.keyboard.y", Kind.Key)
-        val pairKey by setting(
-            "pairKey",
-            "key.keyboard.b",
-            Kind.Key.MENU,
-        )
+        val pairKey by setting("pairKey", "", Kind.Key.MENU)
         val inDungeons by switch("dungeons")
 
         val coop by switch("coop")

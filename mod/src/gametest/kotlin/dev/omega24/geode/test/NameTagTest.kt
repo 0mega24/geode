@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.world.entity.decoration.ArmorStand
@@ -32,6 +33,9 @@ class NameTagTest : FabricClientGameTest {
                     },
                 ) { "at $size % they hang at $now, not $wanted" }
             }
+            context.setScreen(::SettingsScreen)
+            check(heights(context).isEmpty()) { "name tags shine through the settings" }
+            context.setScreen { null }
         }
     }
 

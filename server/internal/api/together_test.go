@@ -309,7 +309,9 @@ func (c *badLine) Read(b []byte) (int, error) {
 	return n, err
 }
 
+// badNetwork gives each line more bytes than the one before, or an unlucky player needs more lines than a minute allows.
 func badNetwork() *http.Client {
+	var lines atomic.Int64
 	return &http.Client{Transport: &http.Transport{
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 			c, err := (&net.Dialer{}).DialContext(ctx, network, address)
@@ -317,7 +319,7 @@ func badNetwork() *http.Client {
 				return nil, err
 			}
 			line := &badLine{Conn: c}
-			line.left.Store(500 + rand.Int64N(2500))
+			line.left.Store(lines.Add(1) * (500 + rand.Int64N(2500)))
 			return line, nil
 		},
 	}}

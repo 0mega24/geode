@@ -25,6 +25,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.GoalsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.GoalStepsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PetLevelMenuTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.TrueLevelsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ShopTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PowersAndAnvilTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PlayerPreviewTest" },

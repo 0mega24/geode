@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.PetLevels
+import dev.omega24.geode.game.LevelWay
 import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.Rarity
 import dev.omega24.geode.module.tooltips.Enchants
@@ -33,13 +34,13 @@ class PetLevelTest {
         "100+34" gives "100+34",
         "100 (134)" gives "100 (134)",
         "100" gives "100",
-    ) { PetInfo.level("100", 134, it) }
+    ) { LevelWay.write("100", 134, it) }
 
     @Test
     fun `a pet that is not past its highest level says what the game wrote`() {
-        for (way in PetInfo.LEVEL.choices) {
-            assertEquals("87", PetInfo.level("87", null, way))
-            assertEquals("100", PetInfo.level("100", 100, way))
+        for (way in LevelWay.KIND.choices) {
+            assertEquals("87", LevelWay.write("87", null, way))
+            assertEquals("100", LevelWay.write("100", 100, way))
         }
     }
 
@@ -51,10 +52,10 @@ class PetLevelTest {
 
     @TestFactory
     fun `the tooltip shows the level in the way you chose`() = table(
-        PetInfo.TRUE gives "[Lvl 147] Bal",
-        PetInfo.REST gives "[Lvl 100+47] Bal",
-        PetInfo.BOTH gives "[Lvl 100 (147)] Bal",
-        PetInfo.WRITTEN gives "[Lvl 100] Bal",
+        LevelWay.TRUE gives "[Lvl 147] Bal",
+        LevelWay.REST gives "[Lvl 100+47] Bal",
+        LevelWay.BOTH gives "[Lvl 100 (147)] Bal",
+        LevelWay.WRITTEN gives "[Lvl 100] Bal",
     ) { way ->
         val catalog = Catalog(emptyMap(), emptyMap(), emptyList(), pets = levels)
         val item = Item(listOf("§7[Lvl 100] §6Bal", "§8Mining Pet", "", "§b§lMAX LEVEL"), bal(114_039_025.7))

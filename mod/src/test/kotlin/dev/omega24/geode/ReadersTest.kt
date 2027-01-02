@@ -192,15 +192,6 @@ class ReadersTest {
         assertEquals("", coop.lobby("Private Island"))
     }
 
-    /** Level 60 needs 111,672,425 XP and level 61 another 7,600,000; from 70 on the steps grow twice as fast. */
-    @TestFactory
-    fun `skill levels go on past the cap`() = table(
-        111_672_425.0 gives 60,
-        AT_70 gives 70,
-        AT_70 + 13_500_000 gives 70,
-        AT_70 + 13_600_000 gives 71,
-    ) { Skills.at(it).level }
-
     /** The action bar with the level that the tab list says; then the level and the percent of the next one. */
     @TestFactory
     fun `the level of a skill is counted from both`() = table(
@@ -217,7 +208,6 @@ class ReadersTest {
         const val SPENT = "§b-50 Mana (§6Instant Transmission§b)"
         const val RIFT = "§771m31sф Left     §7⏣ §dWizard Tower     §b209/209✎ Mana"
         const val DEEP = "§65,635/5,260\uE010     §4111/130\uE028     §9Pressure: \uE01B40%"
-        val AT_70 = 111_672_425.0 + (1..10).sumOf { 7_000_000.0 + 600_000 * it }
         val TAB = listOf(
             "         §aPlayers §f(21)",
             "§8[§b209§8] §bMe §7♲",

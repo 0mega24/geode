@@ -61,7 +61,7 @@ menu.size=Menu size
 menu | menu.look=Geode style | menu.panes=Hide glass panes | menu.numbers=Roman numerals as numbers | menu.cursor=Keep mouse position | slots.states=Highlight claimable and locked slots | menu.details=Menus with side descriptions | menu.rewards=Claimed rewards
 > Menu background
 ## Menu styles
-menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.petLevel=Level past max | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
+menu.skyLook=SkyBlock menu | menu.shops=Shops | menu.lists=Commissions, slayer and quests | menu.trees=Heart of the Mountain and Forest | menu.pets=Pets | menu.petLevel=Level past max | menu.skillLevel=Skill level | menu.dungeonLevel=Dungeon level | menu.gardenLevel=Garden level | menu.minions=Minions | menu.stash=Stash + menu.powers=Accessory powers | menu.anvil=Anvil | menu.perks=Perk descriptions
 ## Inventory
 menu.inventory=Inventory style | menu.bagSide=Stats beside inventory | menu.craft=Crafting grid | menu.previewPet=Pet in player preview | menu.previewOver=Held item outside preview frame
 > Inventory buttons | Item pickup log

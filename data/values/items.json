@@ -118,14 +118,18 @@
     ]
   },
   "skill_most": {
-    "match": "^Max Skill level reached!$",
+    "match": "^Max (?:\\w+ )?(?:level|tier) reached!$",
     "yes": [
-      "Max Skill level reached!"
+      "Max Skill level reached!",
+      "Max level reached!",
+      "Max tier reached!"
     ]
   },
   "skill_next": {
-    "match": "^Progress to Level [IVXL\\d]+: [\\d,.]+%$",
+    "match": "^Progress to (?:Level|Mastery|[Tt]ier) [IVXLC\\d]+: [\\d,.]+%$",
     "yes": [
+      "Progress to Mastery 11: 79.5%",
+      "Progress to Tier 12: 46.1%",
       "Progress to Level LV: 146.5%",
       "Progress to Level LI: 3,641.1%"
     ]

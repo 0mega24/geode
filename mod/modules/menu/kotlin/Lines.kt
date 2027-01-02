@@ -37,8 +37,8 @@ class Entry(
     }
 
     /** At its last level it is done all the same. */
-    fun past(skill: PastSkill, how: String) =
-        Entry(skill.title(how), details, if (state == MenuItemState.DONE) share else skill.share, state, rewards)
+    fun past(level: PastLevel) =
+        Entry(level.title, details, if (state == MenuItemState.DONE) share else level.share, state, rewards)
 
     companion object {
         private val COMMISSION by HypixelValues.pattern("menus.commission")
@@ -84,8 +84,8 @@ class Lines private constructor(
     private val rows: List<Line>,
     override val away: List<Int>,
 ) : PagePlan(screen) {
-    private class Line(val slot: Int, val stack: ItemStack, style: Style, skill: PastSkill?) {
-        val entry = Entry.of(stack).let { if (skill == null) it else it.past(skill, style.petLevel.value) }
+    private class Line(val slot: Int, val stack: ItemStack, style: Style, past: PastLevel?) {
+        val entry = Entry.of(stack).let { if (past == null) it else it.past(past) }
         private val rewards = if (style.hasRewards() && entry.rewards.isNotEmpty()) {
             listOf("", REWARDS) + entry.rewards
         } else {
@@ -134,7 +134,6 @@ class Lines private constructor(
     companion object {
         private const val LONG = 9
         private const val TITLE_SLOT = 4
-        private const val SKILLS = "Skills"
         private const val REWARDS = "§9Rewards"
         private const val SAYS = "Full lore at side"
 
@@ -146,7 +145,7 @@ class Lines private constructor(
             "Quests" to "Quest Log|Quests & Chapters|Chapters",
             "Claim Reward" to "Claim Reward",
             "Collections" to "Collections|.+ Collections?|.+ Rewards",
-            SKILLS to PastSkill.MENU,
+            "Skills" to "Your Skills",
             "Dungeoneering" to "Dungeoneering",
             "Crystal Nucleus" to "Crystal Nucleus Guide",
             "Gifts" to "Gifts - .+",
@@ -167,8 +166,7 @@ class Lines private constructor(
             if (above.isEmpty() || above.size > 2 * LONG) return null
             val rows = above.map {
                 val stack = screen.stack(it)
-                val skill = if (kind == SKILLS) PastSkill.of(stack, screen.style.petLevel.value) else null
-                Line(it, stack, screen.style, skill)
+                Line(it, stack, screen.style, PastLevel.of(screen.name, stack))
             }
             return Lines(
                 screen,

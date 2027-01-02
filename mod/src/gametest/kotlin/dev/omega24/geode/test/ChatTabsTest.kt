@@ -81,7 +81,9 @@ class ChatTabsTest : FabricClientGameTest {
         context.command("tabs combine on")
         Fits.press(context, "Private", InputConstants.MOUSE_BUTTON_LEFT)
         Fits.press(context, "Co-op", InputConstants.MOUSE_BUTTON_RIGHT)
-        check(context.on { OpenTabs.beside } == setOf(ChatTab.COOP)) { "beside: ${context.on { OpenTabs.beside.size }}" }
+        check(context.on { OpenTabs.beside } == setOf(ChatTab.COOP)) {
+            "beside: ${context.on { OpenTabs.beside.size }}"
+        }
         check(lines(context).size == 2) { "both: ${lines(context)}" }
         context.command("tabs combine reset")
 

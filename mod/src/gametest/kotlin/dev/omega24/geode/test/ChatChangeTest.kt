@@ -36,7 +36,10 @@ class ChatChangeTest : FabricClientGameTest {
     private fun lines() = context.on { (0 until ROWS).map { "${ChatBox.line(it)}" } }
 
     private fun around(name: String) {
-        context.on { it.gui.hud.chat.clearMessages(true) }
+        context.on {
+            it.gui.hud.chat
+                .clearMessages(true)
+        }
         fake.chat(pristine(3))
         fake.chat("§7One line between")
         fake.chat(BLOCKS)

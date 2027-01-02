@@ -55,7 +55,7 @@ class CompactTest {
                 "§eYou left the party.",
             ),
             listOf(
-                "§6Ragnarok §ais ready to use! Press §6§lDROP§a to activate it!",
+                "§6Ragnarok §ais ready to use! Press §6DROP§a to activate it!",
                 "§cWarning! The instance will close in 10s.",
                 "§eYou left the party.",
             ),
@@ -539,7 +539,7 @@ class CompactTest {
         Case("one", null to listOf(SOUL, TIA), listOf("§dFairy Soul", TIA)),
         Case("three", null to listOf(SOUL, TIA, SOUL, TIA, SOUL, TIA), listOf(TIA, "§dFairy Soul §7x3")),
         Case("the island", "13/80" to listOf(SOUL, TIA, SOUL), listOf(TIA, "§dFairy Soul§8: §f13/80")),
-        Case("another sort", null to listOf(SOUL, SOUL, ENIGMA), listOf("§dEnigma Soul")),
+        Case("another sort", null to listOf(SOUL, SOUL, ENIGMA), listOf("§dFairy Soul §7x2", "§dEnigma Soul")),
         Case("a person", null to listOf("§b[MVP§c+§b] Stranger§f: SOUL! You found a Fairy Soul!"), null),
     ) { (count, lines) ->
         chat(Compact(adds = { true }, souls = { count }), lines).takeIf { it != lines }

@@ -78,10 +78,12 @@ object OpenTabs {
         val row = pinned.filter { it in every }
         val search = listOf(ChatTab.SEARCH).filter { ChatBox.canSearch }.map(font::width)
         val room = ChatBox.right - 2 * ChatTab.TIGHT
-        return (row.size downTo 0).map(row::take).firstOrNull { some ->
-            val longest = (every - some.toSet()).maxOfOrNull(::wide)?.let { maxOf(it, font.width(ChatTab.MORE)) }
-            ChatTab.wide(some.map(::wide) + listOfNotNull(longest?.plus(ChatTab.ARROW)) + search) <= room
-        }.orEmpty()
+        return (row.size downTo 0)
+            .map(row::take)
+            .firstOrNull { some ->
+                val longest = (every - some.toSet()).maxOfOrNull(::wide)?.let { maxOf(it, font.width(ChatTab.MORE)) }
+                ChatTab.wide(some.map(::wide) + listOfNotNull(longest?.plus(ChatTab.ARROW)) + search) <= room
+            }.orEmpty()
     }
 
     /** The others, which are in the list. */

@@ -49,7 +49,10 @@ class SoulCounts(private val file: ProfileFile = ProfileFile("souls.json")) {
     private fun tell(map: String, count: Int) = file.change { add(GUIDE, told.apply { addProperty(map, count) }) }
 
     /** How many of [all] you have on the [map] that you are on; null until the guide said what you had before. */
-    fun here(map: String, all: Int): String? = told[map]?.takeIf { map != MINES }?.let { "${minOf(it.asInt, all)}/$all" }
+    fun here(
+        map: String,
+        all: Int,
+    ): String? = told[map]?.takeIf { map != MINES }?.let { "${minOf(it.asInt, all)}/$all" }
 
     fun forget(map: String) = file.change {
         remove(map)

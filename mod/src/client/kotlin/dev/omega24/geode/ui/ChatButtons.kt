@@ -212,7 +212,9 @@ object ChatButtons {
 
     private fun title(tab: ChatTab?) = (if (isBeside(tab)) "§b" else "") + ChatTab.title(tab) + count(listOf(tab))
 
-    private fun inRow(tabs: List<ChatTab?>) = tabs.map { tab -> Tab(title(tab), isOpen(tab), tab) { OpenTabs.only = tab } }
+    private fun inRow(tabs: List<ChatTab?>) = tabs.map { tab ->
+        Tab(title(tab), isOpen(tab), tab) { OpenTabs.only = tab }
+    }
 
     /** All tabs that are not in the row. It is called as the one of them that is open. */
     private fun list(tabs: List<ChatTab?>): Tab? {
@@ -225,7 +227,9 @@ object ChatButtons {
         }
     }
 
-    private fun search() = search?.takeIf { ChatBox.canSearch }?.let { Tab(ChatTab.SEARCH, it.isOpen) { _ -> it.turn() } }
+    private fun search() = search?.takeIf { ChatBox.canSearch }?.let {
+        Tab(ChatTab.SEARCH, it.isOpen) { _ -> it.turn() }
+    }
 
     /** With less around the words when there is little room, then smaller. The search is at the right end. */
     private fun Canvas.tabs(screen: Screen) = with(clicks) {
@@ -260,7 +264,13 @@ object ChatButtons {
         val left = place.left() + (place.width() - tab.sign - ceil(font.width(tab.title) * size).toInt() + 1) / 2
         val top = place.top() + (place.height() - ceil(LETTER * size).toInt()) / 2
         at(left.toFloat(), top.toFloat(), size) { text(tab.title, 0, 0, color) }
-        if (tab.hasList) arrow(place.right() - (place.width() - tab.sign) / 4 - ARROW, place.top() + place.height() / 2, color)
+        if (tab.hasList) {
+            arrow(
+                place.right() - (place.width() - tab.sign) / 4 - ARROW,
+                place.top() + place.height() / 2,
+                color,
+            )
+        }
     }
 
     /** Beside the lines and not in them, so what you copy has no time in it and no line gets longer. */

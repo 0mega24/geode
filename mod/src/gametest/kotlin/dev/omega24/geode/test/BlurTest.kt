@@ -79,7 +79,9 @@ class BlurTest : FabricClientGameTest {
             }
         }
         val (clear, blurred) = picture(0) to picture(STRENGTH)
-        val (right, top, scale) = context.on { Triple(ChatBox.right, it.window.guiScaledHeight / 2, it.window.guiScale) }
+        val (right, top, scale) = context.on {
+            Triple(ChatBox.right, it.window.guiScaledHeight / 2, it.window.guiScale)
+        }
 
         fun BufferedImage.row(from: Int, to: Int) =
             (from * scale until to * scale).map { getRGB(it, (top + BELOW) * scale) shr 8 and 0xFF }

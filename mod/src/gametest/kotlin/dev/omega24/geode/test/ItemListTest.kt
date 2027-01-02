@@ -46,7 +46,12 @@ class ItemListTest : FabricClientGameTest {
             check(tries++ < TRIES) { "the reload was never cut off" }
             context.on { Rei.reload() }
             waitFor(context, { "the reload never got to its end" }) { isAtEnd() || !isRunning() }
-            world.server.runOnServer<RuntimeException> { it.playerList.players.first().connection.switchToConfig() }
+            world.server.runOnServer<RuntimeException> {
+                it.playerList.players
+                    .first()
+                    .connection
+                    .switchToConfig()
+            }
             waitFor(context, { "still in the world" }) { isBetween() }
             waitFor(context, { "the reload goes on without a world" }) { !isRunning() }
             val isCut = context.on { notice().isNotEmpty() }

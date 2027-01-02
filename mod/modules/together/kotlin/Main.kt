@@ -167,7 +167,7 @@ class Main : Module() {
                 kept.askAgain(sharing.line.behind)
             }
 
-            else -> {
+            ConnectionState.APART, ConnectionState.TOGETHER, ConnectionState.REFUSED -> {
                 return false
             }
         }

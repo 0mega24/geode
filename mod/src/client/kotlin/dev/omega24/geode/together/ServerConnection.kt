@@ -27,8 +27,8 @@ import kotlin.concurrent.withLock
  */
 class ServerConnection(
     private val address: URI,
-    private val player: Player,
-    private val signed: Signed = Signed(),
+    player: Player,
+    signed: Signed = Signed(),
     private val keep: (String) -> Unit = {},
     private val log: (String) -> Unit = {},
     private val waits: Waits = Waits(),

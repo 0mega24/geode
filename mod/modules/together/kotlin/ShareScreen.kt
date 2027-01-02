@@ -50,10 +50,10 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
         val state = when {
             sharing.line.state == ConnectionState.TOGETHER -> "§aConnected"
             sharing.line.state == ConnectionState.REFUSED -> "§cThis server does not let your account in"
-            facts.run == null -> "§7Starts when Hypixel says that you are on another SkyBlock server"
+            facts.run == null -> "§7Starts when Hypixel says that you are on SkyBlock"
             else -> "§eThe server does not answer. What you find is sent later"
         }
-        val party = main.place.party
+        val party = main.party
             .map(main::nameOf)
             .ifEmpty { listOf("nobody") }
         return rows(
@@ -68,7 +68,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
 
     /** An invitation counts only while who sent it is in your party. */
     private fun StyledComponents.goals(goals: SharedGoals): Box {
-        val all = goals.all.filter { it.state != GoalMembership.INVITED || it.maker in main.place.party }
+        val all = goals.all.filter { it.state != GoalMembership.INVITED || it.maker in main.party }
         return list("Shared goals", all.map { goal(goals, it) } + listOfNotNull(offer(goals)))
     }
 
@@ -78,7 +78,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             ?: return text("§7Only a goal for an item can be shared")
         val item = Goals.id(goal) ?: return null
         if (goals.all.any { item in it.items && it.state == GoalMembership.JOINED }) return null
-        val party = main.place.party
+        val party = main.party
         if (party.isEmpty()) return text("§7In a party you can share §f$goal")
         return button("Share $goal with your party") {
             goals.make(GoalCounting.GAINED, mapOf(item to goal.amount), party)

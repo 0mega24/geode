@@ -46,6 +46,8 @@ class Main : Module() {
     private var pings = emptyList<Ping>()
     private var points = emptyList<Waypoint>()
 
+    /** The accounts of the others. */
+    val party get() = Party.accounts.map { "$it" }.toSet()
     var server: URI? = null
         private set
 
@@ -138,8 +140,7 @@ class Main : Module() {
             game.gui.setScreen(page(null))
         }
         val sharing = sharing ?: return
-        // Between two servers Hypixel has not said the new one yet, and the line need not end for that.
-        Boards.told?.let { sharing.enter(runAt(it, Party.accounts)) }
+        Boards.told?.let { sharing.enter(runAt(it, party)) }
         sharing.tick()
         val now = if (sharing.choices.hasPings) sharing.line.facts.pings else emptyList()
         if (now == pings) return

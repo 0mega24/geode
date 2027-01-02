@@ -16,7 +16,6 @@ import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI
 import java.nio.file.Path
-import java.util.UUID
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
@@ -83,10 +82,8 @@ class ShareTest {
 
     @Test
     fun `only SkyBlock is a place to share at`() {
-        val two = UUID(0, 2)
-
-        fun at(type: ServerType?) = runAt(ClientboundLocationPacket("mini1A", type, null, null, null), setOf(two))
-        assertEquals(PartyRun("mini1A", setOf("$two")), at(GameType.SKYBLOCK))
+        fun at(type: ServerType?) = runAt(ClientboundLocationPacket("mini1A", type, null, null, null), setOf("a"))
+        assertEquals(PartyRun("mini1A", setOf("a")), at(GameType.SKYBLOCK))
         for (other in listOf(GameType.BEDWARS, LobbyType.MAIN, null)) assertEquals(null, at(other), "$other")
     }
 

@@ -24,7 +24,7 @@ func saveCopy(ctx context.Context, address, folder string, version int64) error 
 	name := fmt.Sprintf("tables-%d-%s.dump", version, time.Now().UTC().Format("20060102-150405"))
 	path := filepath.Join(folder, name)
 	// Written beside and moved, so a file with this name is whole.
-	part, err := os.OpenFile(path+".part", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	part, err := os.OpenFile(path+".part", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) //nolint:gosec // our own folder
 	if err != nil {
 		return err
 	}

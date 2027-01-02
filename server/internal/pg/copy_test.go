@@ -82,8 +82,8 @@ func TestCopyBeforeTheTablesChange(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = pgtest.As(t, address, "").Exec(context.Background(), "DROP DATABASE "+again.Path[1:]+" WITH (FORCE)")
 	})
-	//nolint:gosec // the address of the test
-	if said, err := exec.CommandContext(t.Context(), "pg_restore", "--exit-on-error", "--dbname="+again.String(), files[0]).CombinedOutput(); err != nil {
+	restore := exec.CommandContext(t.Context(), "pg_restore", "--exit-on-error", "--dbname="+again.String(), files[0])
+	if said, err := restore.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, said)
 	}
 	if err := pg.Migrate(t.Context(), again.String(), ""); err != nil {

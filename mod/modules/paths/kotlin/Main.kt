@@ -104,7 +104,7 @@ class Main : Module() {
                 HEIGHTS.getValue(height),
             )
             PathDrawing(this, PathStyle.entries.first { it.word == style }, look)
-                .draw(follow.here, route.points, follow.next)
+                .draw(follow.here, route.points, follow.next, route.end)
         }
     }
 

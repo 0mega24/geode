@@ -2,11 +2,13 @@ package dev.omega24.geode
 
 import dev.omega24.geode.data.Cell
 import dev.omega24.geode.data.Graph
+import dev.omega24.geode.data.Ground
 import dev.omega24.geode.data.Pathfinder
 import dev.omega24.geode.data.Walk
 import dev.omega24.geode.game.Location
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.ahead
+import dev.omega24.geode.game.bend
 import dev.omega24.geode.game.raise
 import net.minecraft.core.BlockPos
 import net.minecraft.util.Mth
@@ -121,6 +123,69 @@ class RoutesTest {
         assertTrue(climb.reached)
         val up = raise(climb.points.first(), climb.points, 1, 1.35)
         assertTrue(up.zipWithNext().none { (from, to) -> (0..50).any { ladder.isSolid(from.lerp(to, it / 50.0)) } })
+    }
+
+    /** A room of ten blocks with a floor at 0 and a ceiling at 6, a pit at its end and a wall behind that. */
+    private fun room(goal: BlockPos) = Ground { x, y, z ->
+        when {
+            BlockPos(x, y, z) == goal -> Cell.FULL
+            x in 9..10 && y in -3..0 && z == 0 -> Cell.AIR
+            y <= 0 || y >= 6 || x !in 0..10 || z !in -3..3 -> Cell.FULL
+            else -> Cell.AIR
+        }
+    }
+
+    /** Where the line ends, for each height that it can have. */
+    private fun end(room: Ground, goal: BlockPos) = listOf(0.06, 0.12, 1.0, 1.35)
+        .map { height ->
+            val route = Routes.find(Pathfinder(room), null, Vec3.atBottomCenterOf(BlockPos(0, 1, 0)), goal, 64)!!
+            val line = bend(raise(route.points.first(), route.points, 1, height), route.end, height)
+            val through = line
+                .zipWithNext()
+                .flatMap { (from, to) -> (0..20).map { BlockPos.containing(from.lerp(to, it / 20.0)) } }
+                .firstOrNull { it != goal && room.at(it.x, it.y, it.z) == Cell.FULL }
+            when (line.last()) {
+                Vec3.atCenterOf(goal) -> if (through == null) "the middle" else "through $through"
+                route.points.last().add(0.0, height, 0.0) -> "over the way"
+                else -> "${line.last()}"
+            }
+        }.distinct()
+        .joinToString()
+
+    @TestFactory
+    fun `it ends in the middle of the block that it leads to`() = table(
+        Case("on the floor", BlockPos(7, 1, 1), "the middle"),
+        Case("in the floor", BlockPos(7, 0, 1), "the middle"),
+        Case("in the wall", BlockPos(11, 2, 2), "the middle"),
+        Case("high in the wall", BlockPos(11, 4, 2), "the middle"),
+        Case("in the ceiling", BlockPos(6, 6, 0), "the middle"),
+        Case("in the pit", BlockPos(9, -3, 0), "the middle"),
+        Case("where you stand", BlockPos(0, 1, 0), "the middle"),
+        Case("behind the wall", BlockPos(14, 2, 0), "over the way"),
+        Case("above the ceiling", BlockPos(6, 9, 0), "over the way"),
+    ) { goal -> end(room(goal), goal) }
+
+    /** A way of ten blocks at the height of your eyes, to a block two to the side and one down. */
+    @Test
+    fun `only the last blocks of it bend, and without a jump as you walk`() {
+        val goal = Vec3(10.0, 0.5, 2.0)
+
+        fun line(from: Double) = raise(Vec3(from, 0.0, 0.0), listOf(Vec3.ZERO, Vec3(10.0, 0.0, 0.0)), 1, 1.35)
+
+        fun bent(from: Double) = bend(line(from), goal, 1.35)
+
+        fun List<Vec3>.at(x: Double) = zipWithNext().first { (a, b) -> x in a.x..b.x }.let { (a, b) ->
+            a.lerp(b, (x - a.x) / (b.x - a.x))
+        }
+        assertTrue(bent(0.0).filter { it.x <= 7 }.all { it.y == 1.35 && it.z == 0.0 }, "${bent(0.0)}")
+        assertTrue(bent(0.0).zipWithNext().drop(1).all { (a, b) -> a.distanceTo(b) < 1 }, "${bent(0.0)}")
+        for (x in listOf(1.0, 6.9, 7.0)) {
+            val far = bent(x).at(9.0).distanceTo(bent(0.0).at(9.0))
+            assertTrue(far < 0.1, "from $x it is $far beside")
+        }
+        // Where you stand at its end, it still leads from you to the block.
+        assertEquals(listOf(Vec3(10.0, 1.35, 0.0), goal), bent(10.0))
+        assertEquals(line(0.0), bend(line(0.0), null, 1.35))
     }
 
     /** A way with a corner, and how far in front of you the line begins. */

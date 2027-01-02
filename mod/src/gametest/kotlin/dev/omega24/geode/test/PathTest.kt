@@ -37,6 +37,7 @@ class PathTest : FabricClientGameTest {
             world.server.runCommand("gamerule spectators_generate_chunks true")
             blocks()
             nearYou()
+            ends()
             souls()
             rift()
             mines()
@@ -74,7 +75,7 @@ class PathTest : FabricClientGameTest {
         val drawn = SimpleGizmoCollector()
         Gizmos.withCollector(drawn).use {
             PathDrawing(Brush(game, game.level!!, eye), PathStyle.LINE, PathLook(-1, 64.0, 7f, false, false, 1.35))
-                .draw(feet, listOf(feet, feet.add(0.0, 0.0, 30.0)), 1)
+                .draw(feet, listOf(feet, feet.add(0.0, 0.0, 30.0)), 1, null)
         }
         val lines = drawn.drainGizmos().map { it.gizmo() as LineGizmo }
 
@@ -84,6 +85,36 @@ class PathTest : FabricClientGameTest {
         check(seen(0.02) == 0.0) { "it is in your eyes: ${seen(0.02)}" }
         check(seen(0.7) > 0.5) { "before your feet you see ${seen(0.7)} of it" }
         check(seen(3.0) > 0.85) { "ahead you see ${seen(3.0)} of it" }
+    }
+
+    /** From each distance the line leads to a block up in a wall, and a piece of it stays when you are close. */
+    private fun ends() {
+        context.window(1280, 720, 2)
+        fill("-8 -60 60 8 -54 60 stone_bricks")
+        fill("2 -58 60 2 -58 60 gold_block")
+        val goal = BlockPos(2, -58, 60)
+        for (height in listOf("eyes", "waist", "ground")) {
+            context.command("paths height $height")
+            for (far in listOf(10, 4, 2)) end("$height-$far", goal, far)
+        }
+        context.command("paths height reset")
+        for (style in PathStyle.entries.drop(1)) {
+            context.command("paths style ${style.word}")
+            end("${style.name.lowercase()}-4", goal, 4)
+        }
+        context.command("paths style reset")
+        context.command("go stop")
+    }
+
+    private fun end(name: String, goal: BlockPos, far: Int) {
+        world.server.runCommand("gamemode spectator @p")
+        world.server.runCommand("tp @p 0.5 -60 ${goal.z - far}.5 facing ${goal.x}.5 ${goal.y - 1.5} ${goal.z}.5")
+        context.on { Waypoints.clear() }
+        context.settle()
+        context.on { Waypoints.mark("Chest", goal) }
+        waitFor(context, { "no way to the wall" }) { Waypoints.walk != null }
+        context.settle()
+        context.shot("path-end-$name")
     }
 
     private fun souls() {

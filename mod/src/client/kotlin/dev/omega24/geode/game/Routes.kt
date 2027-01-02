@@ -6,8 +6,10 @@ import dev.omega24.geode.core.log
 import dev.omega24.geode.data.Cell
 import dev.omega24.geode.data.Graph
 import dev.omega24.geode.data.Ground
+import dev.omega24.geode.data.Hop
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.data.Pathfinder
+import dev.omega24.geode.data.Tools
 import dev.omega24.geode.data.Walk
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap
@@ -33,7 +35,25 @@ import java.util.concurrent.Executors
  * A line to follow. [left] is the length of the whole way, [isWhole] whether [points] go to its end. [end] is the middle
  * of the block that it leads to, when a way on foot ends at it.
  */
-class Route(val points: List<Vec3>, val left: Float, val isWhole: Boolean, val end: Vec3? = null)
+class Route(val points: List<Vec3>, val left: Float, val isWhole: Boolean, val end: Vec3? = null) {
+    /** With [Tools]: the pieces that you jump, by the point where you land, and the blocks to break. */
+    var hops = emptyMap<Int, Hop>()
+        private set
+    var breaks = emptyList<BlockPos>()
+        private set
+
+    /** Without an [end]: the tool that is off and would lead there; null when none does. */
+    var needs: Hop? = null
+        private set
+
+    companion object {
+        fun of(walk: Walk, end: Vec3?, needs: Hop? = null) = Route(walk.points, walk.length, true, end).apply {
+            hops = walk.hops
+            breaks = walk.breaks
+            this.needs = needs
+        }
+    }
+}
 
 /**
  * The way from you to a place: over the map of the island where there is one, and over the blocks around you
@@ -86,12 +106,41 @@ object Routes {
     /** Looks for the way beside the game and hands it over in the game. [ahead] blocks of it are worked out. */
     fun find(level: ClientLevel, from: Vec3, to: BlockPos, ahead: Int, done: (Route?) -> Unit) {
         val graph = graph
+        beside(done) { find(Pathfinder(Blocks(level)), graph, from, to, ahead) }
+    }
+
+    /** The same over the blocks alone, and the way may need [tools]. */
+    fun find(level: ClientLevel, from: Vec3, to: BlockPos, tools: Tools, done: (Route?) -> Unit) =
+        beside(done) { find(Pathfinder(Blocks(level)), from, to, tools) }
+
+    private fun beside(done: (Route?) -> Unit, find: () -> Route?) {
         CompletableFuture
-            .supplyAsync({ find(Pathfinder(Blocks(level)), graph, from, to, ahead) }, worker)
+            .supplyAsync(find, worker)
             .whenCompleteAsync({ route: Route?, error: Throwable? ->
                 if (error != null) log.error("No way found", error)
                 done(route)
             }, Minecraft.getInstance())
+    }
+
+    /**
+     * On foot where that leads there, else with the [tools] that you have. When they do not do it either, it goes on foot
+     * as far as it can and names the tool that would.
+     */
+    fun find(steps: Pathfinder, from: Vec3, to: BlockPos, tools: Tools): Route? {
+        val feet = BlockPos.containing(from.add(0.0, 0.01, 0.0))
+
+        fun way(with: Tools) = steps.find(feet, to, if (with == Tools.NONE) MOST else HARDER, with)
+
+        val walk = way(Tools.NONE) ?: return null
+        if (steps.leads(walk, to)) return Route.of(walk, to.middle)
+        if (tools != Tools.NONE) {
+            way(tools)?.takeIf { steps.leads(it, to) }?.let { return Route.of(it, to.middle) }
+        }
+        val needs = Hop.entries.firstOrNull { hop ->
+            val more = tools + hop
+            more != tools && way(more)?.let { steps.leads(it, to) } == true
+        }
+        return Route.of(walk, null, needs)
     }
 
     /** [from] is where your feet are. */
@@ -203,6 +252,9 @@ object Routes {
     private const val TRIES = 3
     private const val MOST = 40_000
     private const val FAR = 20_000
+
+    /** With tools each place has many more that it leads to. */
+    private const val HARDER = 15_000
     private const val SHORT = 6_000
 
     /** The map of the Glacite Tunnels, which the tab list calls Dwarven Mines too. */
@@ -270,6 +322,7 @@ class Blocks(private val level: ClientLevel) : Ground {
             shape.max(Direction.Axis.Y).coerceIn(0.0, 2.0),
         ) or
             water or
-            (if (block is StairBlock) Cell.STAIRS else 0)
+            (if (block is StairBlock) Cell.STAIRS else 0) or
+            (if (state.hasBlockEntity() || state.getDestroySpeed(level, at) < 0) Cell.HARD else 0)
     }
 }

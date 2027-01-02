@@ -519,7 +519,7 @@ class CompactTest {
                 "§2§lWORMS! §fYour §aCan of Worms §fcontained §aFish Bait §8x16§f!",
                 "§2§lWORMS! §fYour §aCan of Worms §fcontained §31,000 Fishing Skill Exp§f!",
             ),
-            listOf("§2Worms §7x2§8: §aFish Bait §7x16§8, §fFishing XP §7x1,000"),
+            listOf("§2Worms §7x2§8: §aFish Bait §7x16§8, §f+1,000 Fishing XP"),
         ),
         Case(
             "loot share leaves the player out",
@@ -671,8 +671,8 @@ class CompactTest {
                 listOf(gained(6, 300), green),
             listOf(
                 creature,
-                "§aTree gifts §7x2§8: §aTender Wood §7x6§8, §aStretching Sticks§8, §fForaging XP §7x500§8, " +
-                    "§fForest Whispers §7x200§8, §fHOTF XP §7x40§8, §fForest Essence §7x10",
+                "§aTree gifts §7x2§8: §aTender Wood §7x6§8, §aStretching Sticks§8, §f+500 Foraging XP§8, " +
+                    "§fForest Whispers §7x200§8, §f+40 HOTF XP§8, §fForest Essence §7x10",
             ),
         ),
         Case(
@@ -696,8 +696,8 @@ class CompactTest {
             listOf(green, head, helped, gained(4, 200)) + pristine(2),
             listOf(
                 "§dPristine§8: §aFlawed Ruby §7x2",
-                "§aTree gift§8: §aTender Wood §7x3§8, §fForaging XP §7x200§8, §fForest Whispers §7x100§8, " +
-                    "§fHOTF XP §7x20§8, §fForest Essence §7x4",
+                "§aTree gift§8: §aTender Wood §7x3§8, §f+200 Foraging XP§8, §fForest Whispers §7x100§8, " +
+                    "§f+20 HOTF XP§8, §fForest Essence §7x4",
             ),
         ),
     ) { lines -> chat(Compact({ true }), lines) }
@@ -728,7 +728,7 @@ class CompactTest {
             gourmand,
             listOf(
                 "§eMithril gourmand over§8: §dFlowstate I§8, §aDwarven O's Ore Oats§8, " +
-                    "§fMithril Powder §7x119,560§8, §fMining XP §7x25,000",
+                    "§fMithril Powder §7x119,560§8, §f+25,000 Mining XP",
             ),
         ),
         Case(
@@ -745,7 +745,7 @@ class CompactTest {
                 "§f                            §8+§aDwarven Treasure",
                 aqua,
             ),
-            listOf("§eRaffle over§8: §aDwarven Treasure§8, §fMining XP §7x20,000"),
+            listOf("§eRaffle over§8: §aDwarven Treasure§8, §f+20,000 Mining XP"),
         ),
         Case(
             "you took no part",
@@ -928,7 +928,7 @@ class CompactTest {
             listOf(
                 "§9Commission done§8: §fMithril Miner §8- §bclaim",
                 "§eMithril gourmand over§8: §dFlowstate I§8, §aDwarven O's Ore Oats§8, " +
-                    "§fMithril Powder §7x119,560§8, §fMining XP §7x25,000",
+                    "§fMithril Powder §7x119,560§8, §f+25,000 Mining XP",
             ),
         ),
         Case("hidden", Show.HIDDEN, emptyList()),
@@ -938,7 +938,7 @@ class CompactTest {
             listOf(
                 TOAST + "§9Commission done§8: §fMithril Miner",
                 TOAST + "§eMithril gourmand over§8: §dFlowstate I§8, §aDwarven O's Ore Oats§8, " +
-                    "§fMithril Powder §7x119,560§8, §fMining XP §7x25,000",
+                    "§fMithril Powder §7x119,560§8, §f+25,000 Mining XP",
             ),
         ),
     ) { show ->
@@ -1011,8 +1011,8 @@ class CompactTest {
     ) { (show, line) -> said(Compact { if (it == Topic.SAFARI) show else it.default }.read(line)) }
 
     private companion object {
-        const val OVER = "§cEntrance 206 B in 08m 50s§8: §fCatacombs XP §7x237§8, §fBerserk XP §7x231§8, " +
-            "§fMage XP §7x57 §8- §dnew record §8- §bstats"
+        const val OVER = "§cEntrance 206 B in 08m 50s§8: §f+237 Catacombs XP§8, §f+231 Berserk XP§8, " +
+            "§f+57 Mage XP §8- §dnew record §8- §bstats"
         const val TOAST = "toast: "
         const val REWARD = "§eUnclaimed event reward§8: §f1 §8- §bclaim"
         val EVENT_REWARD = listOf(

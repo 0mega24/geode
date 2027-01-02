@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector4f
 import kotlin.math.max
+import kotlin.math.min
 
 /** A place to go to. It shows through walls, because it is about the way and not about what is there. */
 class Waypoint(
@@ -30,6 +31,9 @@ class Waypoint(
 
     /** Only its square, while you see what is there. */
     var isSilent = false
+
+    /** The line that leads here. Its words stand so high that it runs through none of them. */
+    var line = emptyList<Vec3>()
 }
 
 /** Squares with a name and the distance. Each module hands out its own. */
@@ -77,6 +81,10 @@ object Waypoints {
     val names get() = all.map { it.name }
     val all get() = entries.flatMap { it.list() }
     private val point = Vector4f()
+    private var screenX = 0
+    private var screenY = 0
+    private var screenWidth = 0
+    private var screenHeight = 0
     private val matrix = Matrix4f()
     private val sway = PoseStack()
 
@@ -105,6 +113,8 @@ object Waypoints {
         val width = graphics.guiWidth() * scale
         val height = graphics.guiHeight() * scale
         signs.clear()
+        screenWidth = width
+        screenHeight = height
         for (entry in entries) {
             Perf.run(entry.scope, Cost.FRAME) {
                 for (waypoint in entry.list()) look(waypoint, camera.pos, width, height, game.font)
@@ -138,12 +148,10 @@ object Waypoints {
     }
 
     private fun look(waypoint: Waypoint, eye: Vec3, width: Int, height: Int, font: Font) {
-        val away = spot(waypoint, eye).subtract(eye)
-        matrix.transform(point.set(away.x.toFloat(), away.y.toFloat(), away.z.toFloat(), 1f))
         // Behind you.
-        if (point.w < 0.05f) return
-        val x = ((point.x / point.w + 1) / 2 * width).toInt()
-        val y = ((1 - point.y / point.w) / 2 * height).toInt()
+        if (project(spot(waypoint, eye), eye) < 0.05f) return
+        val x = screenX
+        val y = screenY
         if (x !in -EDGE..width + EDGE || y !in -EDGE..height + EDGE) return
         val metres = waypoint.middle.distanceTo(eye)
         val way = walk?.takeIf { waypoint === marked && it > metres * DETOUR }?.let { " · $it m to walk" }.orEmpty()
@@ -153,7 +161,29 @@ object Waypoints {
         signs += Sign(name, distance, color, metres, x, y, waypoint.isOneOfMany).apply {
             nameWidth = font.width(name) * TEXT
             distanceWidth = font.width(distance) * TEXT
+            for (i in 1..waypoint.line.lastIndex) clear(this, waypoint.line[i - 1], waypoint.line[i], eye)
         }
+    }
+
+    /** Keeps the words of [sign] off this piece of a line, without what is too near to your eyes to be seen. */
+    private fun clear(sign: Sign, from: Vec3, to: Vec3, eye: Vec3) {
+        val first = project(from, eye)
+        val last = project(to, eye)
+        if (first < BEFORE_EYES && last < BEFORE_EYES) return
+        val seen = ((BEFORE_EYES - first) / (last - first)).toDouble()
+        project(if (first < BEFORE_EYES) from.lerp(to, seen) else from, eye)
+        val x = screenX
+        val y = screenY
+        project(if (last < BEFORE_EYES) from.lerp(to, seen) else to, eye)
+        sign.clear(x, y, screenX, screenY)
+    }
+
+    /** Puts where that is on the screen in [screenX] and [screenY], and says how far in front of you it is. */
+    private fun project(at: Vec3, eye: Vec3): Float {
+        matrix.transform(point.set((at.x - eye.x).toFloat(), (at.y - eye.y).toFloat(), (at.z - eye.z).toFloat(), 1f))
+        screenX = ((point.x / point.w + 1) / 2 * screenWidth).toInt()
+        screenY = ((1 - point.y / point.w) / 2 * screenHeight).toInt()
+        return point.w
     }
 
     private fun GuiGraphicsExtractor.draw(sign: Sign, font: Font) {
@@ -182,6 +212,9 @@ object Waypoints {
 
     /** A way that is about as long as the straight line is not worth a word. */
     private const val DETOUR = 1.15
+
+    /** Blocks: nearer to your eyes a line has faded away. */
+    private const val BEFORE_EYES = 0.3f
 
     /** In pixels of the screen, as on the look board: the edge of the square, and how large a pixel of the text is. */
     private const val LINE = 3
@@ -245,10 +278,22 @@ class Sign(
 
     /** 38 at 11 m, 21 at 20 m; from 28 m on it stays as it is. */
     val size = (NEAR / metres).toInt().coerceIn(SMALLEST, LARGEST)
-    val distanceTop = y - size / 2 - GAP - ROW
-    val nameTop = distanceTop - ROW
+    private var bottom = y - size / 2
+    val distanceTop get() = bottom - GAP - ROW
+    val nameTop get() = distanceTop - ROW
 
-    private fun box(width: Int, top: Int) = ScreenBounds(x - width / 2 - GAP, top, x + width / 2 + GAP, y - size / 2)
+    /** Lifts its words above this piece of a line, as far as there is room on the screen. */
+    fun clear(fromX: Int, fromY: Int, toX: Int, toY: Int) {
+        val beside = max(nameWidth, distanceWidth) / 2 + GAP
+        val across = x - beside..x + beside
+        if (max(fromX, toX) < across.first || min(fromX, toX) > across.last) return
+
+        fun height(at: Int) = fromY + (toY - fromY).toLong() * (at.coerceIn(across) - fromX) / (toX - fromX)
+        val highest = if (fromX == toX) min(fromY, toY) else min(height(fromX), height(toX)).toInt()
+        bottom = min(bottom, highest - 2 * GAP).coerceAtLeast(min(bottom, 2 * ROW + GAP))
+    }
+
+    private fun box(width: Int, top: Int) = ScreenBounds(x - width / 2 - GAP, top, x + width / 2 + GAP, bottom)
 
     companion object {
         private const val NEAR = 420

@@ -216,6 +216,21 @@ class WaypointsTest {
         assertEquals(listOf("near ALL", "far DISTANCE"), apart.map { "${it.name} ${it.shows}" })
     }
 
+    /** The bottom of the words of a mark at 500, 500 that are 200 wide, when a line runs from one of these points to the next. */
+    @TestFactory
+    fun `no line runs through the words of a mark`() = table(
+        Case("no line", emptyList(), 479),
+        Case("from below", listOf(500 to 900, 500 to 520), 479),
+        Case("from above", listOf(500 to 300, 500 to 500), 288),
+        Case("from above at the side", listOf(900 to 100, 500 to 500), 382),
+        Case("beside the words", listOf(800 to 100, 620 to 470), 479),
+        Case("from the top of the screen", listOf(500 to 0, 500 to 500), 66),
+    ) { line ->
+        val sign = Sign("Click skull", "3 m", 0, 10.0, 500, 500).apply { nameWidth = 200 }
+        for ((from, to) in line.zipWithNext()) sign.clear(from.first, from.second, to.first, to.second)
+        sign.distanceTop + 36
+    }
+
     /** Three emissaries and a place of yours, from left to right. */
     @Test
     fun `only the nearest of many has a text when they have no room`() {

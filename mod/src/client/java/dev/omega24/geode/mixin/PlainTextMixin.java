@@ -10,7 +10,10 @@ import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Signs, books and text fields draw what you type without a style; all that comes from a server has one. */
+/**
+ * Signs, books and text fields draw what you type without a style; all that comes from a server has
+ * one.
+ */
 @Mixin(GuiGraphicsExtractor.class)
 abstract class PlainTextMixin {
     @ModifyExpressionValue(

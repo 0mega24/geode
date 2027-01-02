@@ -492,10 +492,8 @@ public interface MixinCalls {
         return 1;
     }
 
-    /** Where the name tag of {@code entity} hangs, from its feet. */
-    default Vec3 nameTag(Entity entity, Vec3 at) {
-        return at;
-    }
+    /** The name that is drawn over {@code entity}, and where it hangs, may change in its state. */
+    default void nameTag(Entity entity, EntityRenderState state) {}
 
     default boolean showsOwnName() {
         return false;

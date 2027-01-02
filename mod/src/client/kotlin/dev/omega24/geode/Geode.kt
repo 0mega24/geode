@@ -527,14 +527,14 @@ class Geode : MixinCalls {
 
     override fun nameSize() = WorldRenderTweaks.nameSize()
 
-    override fun nameTag(entity: Entity, at: Vec3) = NameTags.place(entity, at)
+    override fun nameTag(entity: Entity, state: EntityRenderState) {
+        state.nameTagAttachment?.let { state.nameTagAttachment = NameTags.place(entity, it) }
+        OwnPet.show(entity, state)
+    }
 
     override fun showsOwnName() = WorldRenderTweaks.hasOwnName
 
     override fun ownSize() = WorldRenderTweaks.ownSize()
 
-    override fun body(entity: Entity, state: EntityRenderState) {
-        TintedMobs.extract(entity, state)
-        OwnPet.show(entity, state)
-    }
+    override fun body(entity: Entity, state: EntityRenderState) = TintedMobs.extract(entity, state)
 }

@@ -10,9 +10,6 @@ import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.CameraType
-import net.minecraft.client.CameraType.FIRST_PERSON as FIRST
-import net.minecraft.client.CameraType.THIRD_PERSON_BACK as BACK
-import net.minecraft.client.CameraType.THIRD_PERSON_FRONT as FRONT
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.util.ARGB
@@ -21,6 +18,9 @@ import net.minecraft.world.item.Items
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import kotlin.math.abs
+import net.minecraft.client.CameraType.FIRST_PERSON as FIRST
+import net.minecraft.client.CameraType.THIRD_PERSON_BACK as BACK
+import net.minecraft.client.CameraType.THIRD_PERSON_FRONT as FRONT
 
 /** The bars of the game stand where it has them until you move them; its crosshair and level number in other colors. */
 class GameHudTest : FabricClientGameTest {

@@ -99,7 +99,7 @@ class Main : Module() {
             val done = found()
             missing = if (SoulCounts.ALL in done) emptyList() else all().filter { it.key !in done }
             follow()
-            if (leads && !isPaused && missing.isNotEmpty() && Waypoints.goal == null && !isAnswerDue()) next(false)
+            if (leads && Waypoints.goal == null && isNextDue()) next(false)
         }
         GameEvents.usedBlock.listen { at -> if (goal?.at?.closerThan(at, 2.0) == true) use() }
         Chats.heard.listen { message ->
@@ -134,7 +134,7 @@ class Main : Module() {
         usedAt = Dates.now()
     }
 
-    private fun isAnswerDue() = Dates.now() - usedAt < ANSWER
+    private fun isNextDue() = !isPaused && missing.isNotEmpty() && Dates.now() - usedAt >= ANSWER
 
     /** The one that is the least to walk from here. */
     private fun next(isAsked: Boolean): String {

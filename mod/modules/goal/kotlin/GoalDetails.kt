@@ -171,7 +171,11 @@ internal class GoalDetails(
 
     /** Another part of Geode opens its screen; while that is off you hear of it. */
     private fun run(line: String) {
-        Chats.answer(line).text.takeIf { it.string.isNotEmpty() }?.let(Chats::tell)
+        Chats
+            .answer(line)
+            .text
+            .takeIf { it.string.isNotEmpty() }
+            ?.let(Chats::tell)
     }
 
     private fun show(spot: NamedSpot) {

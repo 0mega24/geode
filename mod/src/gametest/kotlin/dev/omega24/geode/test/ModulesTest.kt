@@ -90,6 +90,7 @@ class ModulesTest : FabricClientGameTest {
     /** Each word that only some feature knows says which one is off, with a button that turns it on. */
     private fun off(context: ClientGameTestContext) {
         val before = context.on { Modules.all().associate { it.module.id to it.isOn } }
+
         fun all(isOn: Boolean) = context.on { before.keys.forEach { id -> Modules.set(id, isOn) } }
         all(true)
         val words = context.on { Commands.complete("") }

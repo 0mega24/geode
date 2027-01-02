@@ -17,6 +17,7 @@
     "ChatMixin",
     "CommandsAccessor",
     "DimMixin",
+    "DrawnEntityMixin",
     "DropMixin",
     "DyeMixin",
     "EffectsMixin",

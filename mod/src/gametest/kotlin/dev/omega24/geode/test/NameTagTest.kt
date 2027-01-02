@@ -2,9 +2,18 @@ package dev.omega24.geode.test
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.minecraft.world.entity.decoration.ArmorStand
-import net.minecraft.world.phys.AABB
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.entity.state.EntityRenderState
 import kotlin.math.abs
+
+/** All names over heads in the last picture. */
+fun nameTags(): List<EntityRenderState> = Minecraft
+    .getInstance()
+    .gameRenderer
+    .gameRenderState()
+    .levelRenderState
+    .entityRenderStates
+    .filter { it.nameTag != null }
 
 /** With "Name tag size" the gaps between the lines over a mob grow as the letters do, and the lowest line stays. */
 class NameTagTest : FabricClientGameTest {
@@ -19,13 +28,14 @@ class NameTagTest : FabricClientGameTest {
                         "CustomNameVisible:1b,CustomName:\"line\"}",
                 )
             }
-            waitFor(context, { "only ${heights(context).size} lines came" }) { heights(context).size == LINES.size }
+            waitFor(context, { "only ${heights().size} lines came" }) { heights().size == LINES.size }
             context.command("names on")
-            val (low, middle, high) = heights(context)
+            val (low, middle, high) = context.on { heights() }
             for (size in listOf(50, 100, 200)) {
                 context.command("names size $size")
                 val wanted = listOf(low, low + (middle - low) * size / 100, low + (high - low) * size / 100)
-                val now = heights(context)
+                context.settle()
+                val now = context.on { heights() }
                 check(
                     now.zip(wanted).all { (a, b) ->
                         abs(a - b) < 0.01
@@ -36,15 +46,8 @@ class NameTagTest : FabricClientGameTest {
     }
 
     /** Where the game will draw the lines, the lowest first. */
-    private fun heights(context: ClientGameTestContext) = context.on { game ->
-        val player = game.player!!
-        game.level!!
-            .getEntitiesOfClass(ArmorStand::class.java, AABB(player.blockPosition()).inflate(16.0))
-            .mapNotNull {
-                val state = game.entityRenderDispatcher.getRenderer(it).createRenderState(it, 1f)
-                state.nameTagAttachment?.let { at -> it.y + at.y }
-            }.sorted()
-    }
+    private fun heights() =
+        nameTags().mapNotNull { state -> state.nameTagAttachment?.let { state.y + it.y } }.sorted()
 
     private companion object {
         /** As far apart as Hypixel hangs them. */

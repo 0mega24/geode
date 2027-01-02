@@ -5,6 +5,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** The texts that are drawn in the world. */
 object WorldTexts {
+    /** Whether all that has a name is drawn as EntityCulling draws what is behind a wall. */
+    @JvmField
+    var isCulled = false
     private val seen = ConcurrentHashMap.newKeySet<String>()
 
     @JvmStatic

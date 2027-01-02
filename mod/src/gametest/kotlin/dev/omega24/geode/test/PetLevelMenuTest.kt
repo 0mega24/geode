@@ -13,8 +13,8 @@ import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.Minecraft
 import net.minecraft.util.ARGB
-import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.item.Items
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -206,24 +206,30 @@ class PetLevelMenuTest : FabricClientGameTest {
             val wanted = listOf("[Lv$shown] Bal", "[Lv100] Bal")
             waitFor(context, { "$way: the lines over the pets are ${tags()}" }) { tags() == wanted }
         }
+        follow(world)
         world.server.runCommand("kill @e[type=armor_stand]")
         listOf("gear pet reset", "gear off").forEach(context::command)
     }
 
+    /** Your pet has its level behind a wall too, and the first one is not yours when it stays behind. */
+    private fun follow(world: TestSingleplayerContext) {
+        fun shows(why: String, vararg wanted: String) =
+            waitFor(context, { "$why: the lines over the pets are ${tags()}" }) { tags() == wanted.toList() }
+        context.command("menu petLevel ${PetInfo.TRUE}")
+        shows("in sight", "[Lv147] Bal", "[Lv100] Bal")
+        WorldTexts.isCulled = true
+        shows("behind a wall", "[Lv147] Bal", "[Lv100] Bal")
+        WorldTexts.isCulled = false
+        world.server.runCommand(
+            "execute at @p rotated as @p as @e[type=armor_stand,sort=nearest,limit=1] run tp @s ^ ^1 ^30",
+        )
+        shows("the first stays behind", "[Lv147] Bal", "[Lv100] Bal")
+    }
+
     /** What stands over each pet, the nearest first. */
-    private fun tags() = context.on { game ->
-        val player = checkNotNull(game.player)
-        checkNotNull(game.level)
-            .entitiesForRendering()
-            .filterIsInstance<ArmorStand>()
-            .sortedBy(player::distanceToSqr)
-            .map { stand ->
-                game.entityRenderDispatcher
-                    .getRenderer(stand)
-                    .createRenderState(stand, 1f)
-                    .nameTag
-                    ?.string
-            }
+    private fun tags(): List<String?> {
+        val here = checkNotNull(Minecraft.getInstance().player).position()
+        return nameTags().sortedBy { here.distanceToSqr(it.x, it.y, it.z) }.map { it.nameTag?.string }
     }
 
     private fun texts(picture: String): List<String> {

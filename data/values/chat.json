@@ -541,10 +541,42 @@
       "+5 Health"
     ]
   },
+  "level_small": {
+    "match": "^(?:BESTIARY.*|.+ MILESTONE|.+ UNLOCKED|(?:COLLECTION|ATTRIBUTE) LEVEL UP)$",
+    "yes": [
+      "BESTIARY",
+      "BESTIARY MILESTONE",
+      "BESTIARY FAMILY UNLOCKED",
+      "GARDEN MILESTONE",
+      "FROZEN CORPSE MILESTONE",
+      "COLLECTION LEVEL UP",
+      "ATTRIBUTE LEVEL UP"
+    ],
+    "no": [
+      "SKILL LEVEL UP",
+      "SKYBLOCK LEVEL UP"
+    ]
+  },
   "level_slayer": {
     "match": "^ *LVL UP! ➜ (\\w+) Slayer LVL (\\d+)$",
     "yes": [
       "  LVL UP! ➜ Wolf Slayer LVL 7"
+    ]
+  },
+  "level_gain": {
+    "match": "^(?!\\+\\d)\\D*?(?=\\+\\d|\\d[\\d.,]*%? ?[➜➡%])\\+?(?:(\\d[\\d.,]*)%? ?[➜➡] ?)?\\+?(\\d[\\d.,]*)(%?) +(?:more )?(.+?)(?:[,.] .*|\\.)?$",
+    "yes": [
+      "Grants +132➜136 Farming Fortune, which increases your chance for multiple crops.",
+      "Grants +4 Mining Fortune, which increases your chance for multiple ore drops.",
+      "Deal 88➜92% more damage to Sea Creatures.",
+      "Earn 295➜+300% XP Orbs from all sources.",
+      "Potions that you brew have a 49➜50% longer duration.",
+      "+Gain 11.8➜12% Exp Share rate."
+    ],
+    "no": [
+      "+5 Health",
+      "+50% chance for extra XP Orbs",
+      "Access to Level 4 Runes"
     ]
   },
   "level_chance": {

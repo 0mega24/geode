@@ -189,7 +189,8 @@ class LockedGoals(
         if (safe.isIn == null && (maker == me || isSignedByMe(members))) safe.isIn = true
         val state = stateOf(safe, told)
         val asked = askedByMe(maker, wanted, members)
-        goals.hear(SharedGoal(told.id, maker, wanted.counts, told.started, state, wanted.items, sure(safe, members), asked))
+        val sure = sure(safe, members)
+        goals.hear(SharedGoal(told.id, maker, wanted.counts, told.started, state, wanted.items, sure, asked))
         if (state == GoalMembership.JOINED) lockFor(safe, told, wanted)?.let { goals.say(told.id, "keys", it) }
         safe.hadLeft = state == GoalMembership.LEFT
     }

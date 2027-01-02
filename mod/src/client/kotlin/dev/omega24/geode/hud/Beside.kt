@@ -17,7 +17,7 @@ import org.joml.Vector2i
  * beside the [page] too comes first, and it lies on the title of the page only when no other side has room. All in
  * pixels of the game.
  */
-class Beside(private val at: ScreenRectangle, private val page: ScreenRectangle = at) : ClientTooltipPositioner {
+class Beside(val at: ScreenRectangle, private val page: ScreenRectangle = at) : ClientTooltipPositioner {
     fun show(graphics: GuiGraphicsExtractor, words: String) = say(graphics, listOf(Component.literal(words)))
 
     fun say(graphics: GuiGraphicsExtractor, lines: List<Component>) = show(graphics, Menus.said(lines))
@@ -36,6 +36,9 @@ class Beside(private val at: ScreenRectangle, private val page: ScreenRectangle 
     override fun positionTooltip(wide: Int, high: Int, x: Int, y: Int, width: Int, height: Int): Vector2i =
         place(wide, TallTooltip.room(high), width + 2 * FRAME, height + 2 * FRAME).add(FRAME, FRAME)
 
+    /** The name of the page, which a tooltip leaves free. */
+    val title get() = ScreenRectangle(page.left(), page.top(), page.width(), TITLE)
+
     /** The left top of one with this [width] and [height] in a window that is so [wide] and [high]. */
     fun place(wide: Int, high: Int, width: Int, height: Int): Vector2i {
         fun inside(from: Int, size: Int, room: Int) =
@@ -49,7 +52,6 @@ class Beside(private val at: ScreenRectangle, private val page: ScreenRectangle 
         val good = (sides + rows).filter {
             inside(it.left(), width, wide) == it.left() && inside(it.top(), height, high) == it.top()
         }
-        val title = ScreenRectangle(page.left(), page.top(), page.width(), TITLE)
         val best = good.firstOrNull { it in sides && !it.overlaps(page) }
             ?: good.firstOrNull { !it.overlaps(title) } ?: good.firstOrNull()
         return best?.let { Vector2i(it.left(), it.top()) } ?: Vector2i(inside(sides[0].left(), width, wide), level)

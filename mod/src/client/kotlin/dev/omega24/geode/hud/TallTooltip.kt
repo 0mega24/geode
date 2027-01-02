@@ -39,7 +39,7 @@ object TallTooltip {
 
     /**
      * All in the pixels of the tooltip. [offset] is how far it is scrolled, [most] how far it can be. Only a card of
-     * ours, which is in the pixels of the screen, knows its [sides].
+     * ours, which is in the pixels of the screen, knows its [sides] and what it is [beside].
      */
     class Seen(
         val top: Int,
@@ -48,6 +48,7 @@ object TallTooltip {
         val offset: Int,
         val most: Int,
         val sides: IntRange? = null,
+        val beside: Beside? = null,
     )
 
     private var percent: () -> Int = { 100 }

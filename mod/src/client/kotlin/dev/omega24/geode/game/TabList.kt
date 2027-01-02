@@ -38,15 +38,13 @@ class TabList private constructor(val groups: List<Group>, val sections: List<Se
             }
         }
 
-    fun skillLevel(name: String) =
-        section("Skills")?.lines?.firstNotNullOfOrNull { line ->
-            SKILL
-                .find(line.plain)
-                ?.takeIf { it.groupValues[1] == name }
-                ?.groupValues
-                ?.get(2)
-                ?.toIntOrNull()
-        }
+    /** The levels that it shows; it stops at the cap. */
+    val skills get() = section("Skills")?.lines.orEmpty().mapNotNull { line ->
+        val (name, level) = SKILL.find(line.plain)?.destructured ?: return@mapNotNull null
+        level.toIntOrNull()?.let { name to it }
+    }
+
+    fun skillLevel(name: String) = skills.firstOrNull { it.first == name }?.second
 
     /** Such as `19/24`; empty when the list does not say it. */
     fun lobby(island: String): String {

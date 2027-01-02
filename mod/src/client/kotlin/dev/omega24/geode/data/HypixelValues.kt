@@ -65,6 +65,16 @@ object HypixelValues {
     /** Several that mean the same. */
     fun patterns(key: String): Live<List<Regex>> = live(key, "$key as a list") { patternsOf(key, it) }
 
+    /** A table: each row is one text with its [columns] between commas, such as `Wolf, Sven Packmaster, 9`. */
+    fun <T : Any> rows(key: String, columns: Int, read: (List<String>) -> T): Live<List<T>> =
+        live(key, "$key as rows") { all ->
+            all.asJsonArray.map { row ->
+                val cells = row.asString.split(", ")
+                require(cells.size == columns) { "it needs $columns columns: $row" }
+                read(cells)
+            }
+        }
+
     /** Files that change what came with Geode: single values, with the same keys. The last folder wins. */
     fun load(folders: List<Path>) {
         val found = HashMap<String, JsonElement>()

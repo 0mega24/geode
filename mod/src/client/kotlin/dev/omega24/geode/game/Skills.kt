@@ -1,6 +1,7 @@
 package dev.omega24.geode.game
 
 import com.google.gson.JsonArray
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.readNumber
 import dev.omega24.geode.data.HypixelValues
 
@@ -20,9 +21,33 @@ object Skills {
     // These two have their own, much shorter tables.
     private val OTHER_TABLE = setOf("Runecrafting", "Social")
 
+    private val NAMES by HypixelValues.rows("counts.skills", columns = 1) { it.single() }
+    private val UP by HypixelValues.pattern("counts.skill_up")
     private val MOST by HypixelValues.pattern("items.skill_most")
     private val NEXT by HypixelValues.pattern("items.skill_next")
     private val HAS by HypixelValues.pattern("items.skill_has")
+
+    val names get() = NAMES
+
+    /** Keeps your levels from what the chat, the tab list and the action bar say, as long as [scope] lives. */
+    fun follow(scope: Scope) = with(scope) {
+        Chats.heard.listen { line -> up(line.plain)?.let { (name, level) -> saw(name, level) } }
+        ScreenTextReader.tabRead.listen { tab -> tab.skills.forEach { (name, level) -> saw(name, level) } }
+        ScreenTextReader.actionBarChanged.listen { bar ->
+            val skill = bar.skill ?: return@listen
+            read(skill, ScreenTextReader.tab.skillLevel(skill.name))?.let { saw(skill.name, it.level) }
+        }
+    }
+
+    private fun saw(name: String, level: Int) {
+        if (name in names) SeenCounts.seeAtLeast(name, level.toLong())
+    }
+
+    /** `SKILL LEVEL UP Combat XXXIII➜XXXIV` as Combat and 34. */
+    fun up(line: String): Pair<String, Int>? {
+        val (name, level) = UP.find(line)?.destructured ?: return null
+        return name to (roman(level) ?: return null)
+    }
 
     private val seen = HashMap<String, SkillLevel>()
 

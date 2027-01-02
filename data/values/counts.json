@@ -1,0 +1,233 @@
+{
+  "skills": [
+    "Combat",
+    "Farming",
+    "Fishing",
+    "Mining",
+    "Foraging",
+    "Enchanting",
+    "Alchemy",
+    "Carpentry",
+    "Runecrafting",
+    "Taming",
+    "Social",
+    "Hunting"
+  ],
+  "skills_menu": {
+    "match": "^Your Skills$",
+    "yes": [
+      "Your Skills"
+    ],
+    "no": [
+      "Combat Skill"
+    ]
+  },
+  "skill_up": {
+    "match": "^\\s+SKILL LEVEL UP (\\w+) (?:[IVXLC\\d]+➜)?([IVXLC\\d]+)\\s*$",
+    "yes": [
+      "  SKILL LEVEL UP Combat XXXIII➜XXXIV",
+      "  SKILL LEVEL UP Fishing 22➜23"
+    ],
+    "no": [
+      "[MVP+] Somebody: SKILL LEVEL UP Combat X➜XI"
+    ]
+  },
+  "dungeon_levels": [
+    "Catacombs",
+    "Healer",
+    "Mage",
+    "Berserk",
+    "Archer",
+    "Tank"
+  ],
+  "dungeons_menu": {
+    "match": "^Dungeoneering$",
+    "yes": [
+      "Dungeoneering"
+    ]
+  },
+  "name_level": {
+    "match": "^(?:The )?(.+?)(?: ([IVXLC]+|\\d+))?$",
+    "yes": [
+      "Combat XXXIII",
+      "The Catacombs 10",
+      "Healer"
+    ]
+  },
+  "collections": [
+    "Cactus",
+    "Carrot",
+    "Cocoa Beans",
+    "Feather",
+    "Leather",
+    "Melon Slice",
+    "Moonflower",
+    "Mushroom",
+    "Nether Wart",
+    "Potato",
+    "Pumpkin",
+    "Raw Chicken",
+    "Raw Mutton",
+    "Raw Porkchop",
+    "Raw Rabbit",
+    "Seeds",
+    "Sugar Cane",
+    "Sunflower",
+    "Wheat",
+    "Wild Rose",
+    "Coal",
+    "Cobblestone",
+    "Copper Ingot",
+    "Diamond",
+    "Emerald",
+    "End Stone",
+    "Gemstone",
+    "Glacite",
+    "Glowstone Dust",
+    "Gold Ingot",
+    "Gravel",
+    "Hard Stone",
+    "Ice",
+    "Iron Ingot",
+    "Lapis Lazuli",
+    "Mithril",
+    "Mycelium",
+    "Nether Quartz",
+    "Netherrack",
+    "Obsidian",
+    "Red Sand",
+    "Redstone Dust",
+    "Sand",
+    "Sulphur",
+    "Tungsten",
+    "Umber",
+    "Blaze Rod",
+    "Bone",
+    "Chili Pepper",
+    "Ender Pearl",
+    "Ghast Tear",
+    "Gunpowder",
+    "Magma Cream",
+    "Rotten Flesh",
+    "Slimeball",
+    "Spider Eye",
+    "String",
+    "Acacia Log",
+    "Birch Log",
+    "Dark Oak Log",
+    "Fig Log",
+    "Helix Log",
+    "Honeycomb",
+    "Jungle Log",
+    "Lushlilac",
+    "Mangrove Log",
+    "Oak Log",
+    "Ruby Veilshroom",
+    "Sea Lumies",
+    "Spruce Log",
+    "Tender Wood",
+    "Vinesap",
+    "Clay Ball",
+    "Ink Sac",
+    "Lily Pad",
+    "Lotus",
+    "Magmafish",
+    "Prismarine Crystals",
+    "Prismarine Shard",
+    "Pufferfish",
+    "Raw Cod",
+    "Raw Salmon",
+    "Sponge",
+    "Tropical Fish"
+  ],
+  "collection_menu": {
+    "match": "^.+ Collections?$",
+    "yes": [
+      "Mining Collections",
+      "Ice Collection"
+    ],
+    "no": [
+      "Collections"
+    ]
+  },
+  "collection_name": {
+    "match": "^View all your (.+?) Collection progress and rewards!$",
+    "yes": [
+      "View all your Ice Collection progress and rewards!"
+    ]
+  },
+  "collection_total": {
+    "match": "^Total [Cc]ollected: ([\\d,]+)$",
+    "yes": [
+      "Total Collected: 123,456"
+    ]
+  },
+  "collection_next": {
+    "match": "^([\\d,]+)/([\\d,.]+[kMB]?)$",
+    "yes": [
+      "3,539/5k",
+      "123,456/1M"
+    ],
+    "no": [
+      "3.2M"
+    ]
+  },
+  "dungeon_runs": [
+    "Catacombs Entrance",
+    "Catacombs Floor 1",
+    "Catacombs Floor 2",
+    "Catacombs Floor 3",
+    "Catacombs Floor 4",
+    "Catacombs Floor 5",
+    "Catacombs Floor 6",
+    "Catacombs Floor 7",
+    "Master Mode Floor 1",
+    "Master Mode Floor 2",
+    "Master Mode Floor 3",
+    "Master Mode Floor 4",
+    "Master Mode Floor 5",
+    "Master Mode Floor 6",
+    "Master Mode Floor 7"
+  ],
+  "dungeon_end": {
+    "match": "^\\s+(Master Mode )?The Catacombs - (?:Floor ([IV]+)|Entrance)\\s*$",
+    "yes": [
+      "                                 Master Mode The Catacombs - Floor V",
+      "                The Catacombs - Entrance"
+    ],
+    "no": [
+      "The Catacombs - Floor V"
+    ]
+  },
+  "dungeon_won": {
+    "match": "^\\s+☠ Defeated \\w+",
+    "yes": [
+      "                     ☠ Defeated Bonzo in 01m 23s"
+    ],
+    "no": [
+      "☠ You were killed by Zealot."
+    ]
+  },
+  "kuudra_runs": [
+    "Basic Kuudra",
+    "Hot Kuudra",
+    "Burning Kuudra",
+    "Fiery Kuudra",
+    "Infernal Kuudra"
+  ],
+  "kuudra_tier": {
+    "match": "^Kuudra's Hollow \\(T(\\d)\\)$",
+    "yes": [
+      "Kuudra's Hollow (T5)"
+    ]
+  },
+  "kuudra_won": {
+    "match": "^\\s*KUUDRA DOWN!\\s*$",
+    "yes": [
+      "                               KUUDRA DOWN!"
+    ],
+    "no": [
+      "[MVP+] Somebody: KUUDRA DOWN!"
+    ]
+  }
+}

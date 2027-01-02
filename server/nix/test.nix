@@ -3,6 +3,7 @@ self:
 { lib, pkgs, ... }:
 let
   token = "a-token-of-the-test-that-is-long-enough";
+  password = "a password of the test";
   # Another path in the store, as a new version has.
   renewed =
     package:
@@ -32,6 +33,7 @@ in
       services.geode = {
         enable = true;
         tokenFile = "${pkgs.writeText "token" token}";
+        charts.passwordFile = "${pkgs.writeText "password" password}";
         charts.keyFile = "${pkgs.writeText "key" "a random text, but not in a test"}";
       };
       specialisation = new {
@@ -42,33 +44,51 @@ in
     };
   testScript = ''
     units = ["geode-server", "geode-web", "postgresql", "grafana", "prometheus"]
-    for unit in units:
+    for unit in units[1:]:
         machine.wait_for_unit(unit)
-    for port in [8079, 3000, 9090]:
+    for port in [8077, 8079, 3000, 9090]:
         machine.wait_for_open_port(port)
 
     machine.succeed("curl -sf 127.0.0.1:8079 | grep '<title>'")
     status = "curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:8079/v1/goals"
     answers = [machine.succeed(status), machine.succeed(status + " -H 'Authorization: Bearer ${token}'")]
     assert answers == ["401", "200"], f"the page passes /v1 on, without a token and with one: {answers}"
-    first = "admin"  # both name and password, until the owner changes them
-    asked = f"curl -s -u {first}:{first} 127.0.0.1:3000/api/datasources/uid/geode-postgres/health"
+    asked = "curl -s -u 'admin:${password}' 127.0.0.1:3000/api/datasources/uid/geode-postgres/health"
     health = machine.succeed(asked)
     assert '"OK"' in health, f"Grafana reads the database: {health}"
     machine.wait_until_succeeds("curl -sf '127.0.0.1:9090/api/v1/query?query=up' | grep '\"1\"'", timeout=90)
 
 
+
     def started():
-        return {unit: machine.succeed(f"systemctl show -P InvocationID {unit}") for unit in units}
+        # The unit of the server has another name with each version.
+        every = {unit: machine.succeed(f"systemctl show -P MainPID '{unit}*' --state=running") for unit in units}
+        assert len(every["geode-server"].split()) == 1, f"one server: {every}"
+        return every
 
 
+    # Somebody asks the server all the time, and it always listens.
+    machine.succeed("""
+      cat > /tmp/asks <<'EOF'
+      while sleep 0.01; do
+        curl -s -o /dev/null 127.0.0.1:8077/healthz
+        [ $? != 7 ] || echo refused >> /tmp/refused
+      done
+    EOF
+      systemd-run --unit=asks bash /tmp/asks
+    """)
     for part in ["geode-server", "geode-web", "grafana"]:
-        before = started()
-        machine.succeed(f"/run/booted-system/specialisation/{part}/bin/switch-to-configuration test")
-        machine.wait_for_unit(part)
-        after = started()
-        anew = [unit for unit in units if before[unit] != after[unit]]
-        assert anew == [part], f"a new {part} starts anew: {anew}"
-        machine.succeed("/run/booted-system/bin/switch-to-configuration test")
+        for way in [f"/run/booted-system/specialisation/{part}", "/run/booted-system"]:
+            before = started()
+            machine.succeed(f"{way}/bin/switch-to-configuration test")
+            if part == "geode-server":
+                machine.wait_until_fails(f"test -e /proc/{before[part].strip()}", timeout=30)
+            else:
+                machine.wait_for_unit(part)
+            after = started()
+            anew = [unit for unit in units if before[unit] != after[unit]]
+            assert anew == [part], f"a new {part} starts anew: {anew}"
+            assert machine.succeed(status) == "401", "the server answers after the change"
+    machine.fail("test -e /tmp/refused")
   '';
 }

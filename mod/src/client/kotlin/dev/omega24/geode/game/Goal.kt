@@ -3,25 +3,85 @@ package dev.omega24.geode.game
 import com.google.gson.JsonObject
 import dev.omega24.geode.core.grouped
 
-/** What a goal counts. Its name tells it, so a goal from before there were kinds has one too. */
+/** Where the number of a goal comes from. */
+enum class GoalSource {
+    ITEMS,
+    COINS,
+    POWDER,
+
+    /** Each one is counted as it happens. Nothing says how many there were before, so it goes from the goal on. */
+    EVENTS,
+
+    /** Hypixel shows it now and then, in a menu or a line: [SeenCounts]. */
+    SEEN,
+    NONE,
+}
+
+/**
+ * What a goal counts: a family with one source. The name of a goal tells its kind, so one from before there were kinds
+ * has one too. What the player can name comes from data.
+ */
 enum class GoalKind(
     val title: String,
+    val source: GoalSource,
     /** A new goal wants a round number of so many. */
     val usual: Long,
-    val names: List<String> = emptyList(),
+    /** The menu that shows it; empty when it has the name of the goal. */
+    val menu: String = "",
+    /** Its number is a level, and that is written behind the name. */
+    val isLevel: Boolean = false,
+    private val known: () -> Sequence<String> = ::emptySequence,
 ) {
-    ITEM("Item", 1),
-    COINS("Coins", 1_000_000, listOf("Coins")),
-    POWDER("Powder", 100_000, listOf("Mithril", "Gemstone", "Glacite").map { "$it Powder" }),
-    COMMISSIONS("Commissions", 10, listOf("Commissions")),
-    NOTE("Note", 0),
+    ITEM("Item", GoalSource.ITEMS, 1),
+    COINS("Coins", GoalSource.COINS, 1_000_000, known = { sequenceOf("Coins") }),
+    POWDER("Powder", GoalSource.POWDER, 100_000, known = {
+        sequenceOf("Mithril", "Gemstone", "Glacite").map { "$it Powder" }
+    }),
+    COMMISSIONS("Commissions", GoalSource.EVENTS, 10, known = { sequenceOf("Commissions") }),
+    RUNS("Runs", GoalSource.EVENTS, 10, known = { sequenceOf(Procs.NUCLEUS_RUNS) + DungeonRuns.names }),
+    SKILL("Skill", GoalSource.SEEN, 1, "the Skills menu", isLevel = true, { Skills.names.asSequence() }),
+    DUNGEON(
+        "Dungeon level",
+        GoalSource.SEEN,
+        1,
+        "Dungeoneering",
+        isLevel = true,
+        { MenuCounts.dungeonLevels.asSequence() },
+    ),
+    SLAYER(
+        "Slayer",
+        GoalSource.SEEN,
+        1,
+        "the Slayer menu",
+        isLevel = true,
+        { Slayers.all.asSequence().map { it.name } },
+    ),
+    SLAYER_BOSS("Slayer boss", GoalSource.EVENTS, 10, known = { Slayers.all.asSequence().map { it.boss } }),
+    COLLECTION("Collection", GoalSource.SEEN, 10_000, known = { MenuCounts.collections }),
+    NOTE("Note", GoalSource.NONE, 0),
     ;
+
+    val names get() = known()
+
+    /**
+     * [name] as it is written in the game; null when it is not of this kind. There are many collections, and all have
+     * that word, so no other name is looked for among them.
+     */
+    fun named(name: String): String? {
+        if (this == COLLECTION && !name.endsWith(MenuCounts.COLLECTION, ignoreCase = true)) return null
+        return names.firstOrNull { it.equals(name, ignoreCase = true) }
+    }
+
+    /** What has [part] in its name. A slayer is also found by its boss, and a boss by its slayer. */
+    fun find(part: String): List<String> = names
+        .filter { name ->
+            val slayer = Slayers.of(name)
+            listOfNotNull(name, slayer?.name, slayer?.boss).any { it.contains(part, ignoreCase = true) }
+        }.toList()
 
     companion object {
         fun of(name: String, amount: Long) =
-            if (amount == 0L) NOTE else entries.firstOrNull { it.has(name) } ?: ITEM
-
-        private fun GoalKind.has(name: String) = names.any { it.equals(name, ignoreCase = true) }
+            if (amount == 0L) NOTE else entries.firstOrNull { it.named(name) != null } ?: ITEM
     }
 }
 
@@ -32,7 +92,11 @@ enum class GoalKind(
 data class Goal(val item: String, val amount: Long, val got: Double? = null, val isReached: Boolean = false) {
     val kind get() = GoalKind.of(item, amount)
 
-    override fun toString() = if (amount == 0L) item else "${grouped(amount)} $item"
+    override fun toString() = when {
+        amount == 0L -> item
+        kind.isLevel -> "$item $amount"
+        else -> "${grouped(amount)} $item"
+    }
 
     fun json() = JsonObject().apply {
         addProperty("item", item)

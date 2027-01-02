@@ -29,11 +29,16 @@ func runJobs(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	pool, err := pg.Open(ctx, os.Getenv("GEODE_DB"), pg.Jobs, 2)
+	pool, err := pg.Open(ctx, os.Getenv("GEODE_DB"), pg.Jobs, 3)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
+	turn, err := myTurn(ctx, pool, func() { fmt.Println(isAlive) })
+	if err != nil {
+		return err
+	}
+	defer turn.Release()
 	db := q.New(pool)
 	take := func(context.Context, string) error { return nil }
 	if player := os.Getenv("GEODE_PLAYER_UUID"); key != "" && player != "" {

@@ -675,22 +675,6 @@ func (q *Queries) Patterns(ctx context.Context) ([]PatternsRow, error) {
 	return items, nil
 }
 
-const playerPC = `-- name: PlayerPC :one
-SELECT card FROM player_pcs WHERE account = $1::text::uuid AND pc = $2
-`
-
-type PlayerPCParams struct {
-	Account string `json:"account"`
-	Pc      string `json:"pc"`
-}
-
-func (q *Queries) PlayerPC(ctx context.Context, arg PlayerPCParams) ([]byte, error) {
-	row := q.db.QueryRow(ctx, playerPC, arg.Account, arg.Pc)
-	var card []byte
-	err := row.Scan(&card)
-	return card, err
-}
-
 const prices = `-- name: Prices :many
 SELECT item, buy, sell, bin, npc, gone_at FROM prices ORDER BY item
 `

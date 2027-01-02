@@ -3,7 +3,6 @@
 package shared
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -108,7 +107,8 @@ func (s *Service) Mine(ctx context.Context, me string) ([]string, error) {
 	return q.New(s.Pool).SharedGoals(ctx, me)
 }
 
-// Use keeps the public key of the PC that me plays on, and says who has to hear of which goal for it.
+// Use keeps the public key of the PC that me plays on, and says who has to hear of which goal for it. That are all, also
+// when the key is known: in an update me may have done something at the old server, which told only its own players.
 func (s *Service) Use(ctx context.Context, me, pc string, card json.RawMessage) (map[string][]string, error) {
 	if pc == "" || len(pc) > mostPC || len(card) > mostCard {
 		return nil, errCard
@@ -116,10 +116,6 @@ func (s *Service) Use(ctx context.Context, me, pc string, card json.RawMessage) 
 	concerns := map[string][]string{}
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		db := q.New(tx)
-		before, err := db.PlayerPC(ctx, q.PlayerPCParams{Account: me, Pc: pc})
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
 		if err := db.SetPlayerPC(ctx, q.SetPlayerPCParams{Account: me, Pc: pc, Card: card}); err != nil {
 			return err
 		}
@@ -131,10 +127,6 @@ func (s *Service) Use(ctx context.Context, me, pc string, card json.RawMessage) 
 			return err
 		}
 		for _, id := range ids {
-			concerns[id] = []string{me}
-			if bytes.Equal(before, card) {
-				continue
-			}
 			members, err := db.SharedGoalMembers(ctx, id)
 			if err != nil {
 				return err

@@ -1,0 +1,109 @@
+package dev.omega24.geode.test
+
+import dev.omega24.geode.hud.ChatBox
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+/** A line that gets another text changes alone: in each picture around it all other lines are the same to the pixel. */
+class ChatChangeTest : FabricClientGameTest {
+    private lateinit var context: ClientGameTestContext
+    private lateinit var fake: FakeSkyBlock
+
+    override fun runTest(context: ClientGameTestContext) {
+        if (!isWanted(context)) return
+        this.context = context
+        context.worldBuilder().create().use { world ->
+            fake = FakeSkyBlock(context, world)
+            context.command("timers off")
+            context.window(1920, 1056, 3)
+            fake.sidebar(" §7⏣ §bJungle Temple", PURSE, BITS)
+            waitFor(context, { "not on SkyBlock" }) { context.on { ChatBox.isOurs } }
+            val before = context.on { it.options.textBackgroundOpacity().get() }
+            // Nothing of the world shines through, so the pictures differ only by the lines.
+            context.on { it.options.textBackgroundOpacity().set(1.0) }
+            around("closed")
+            context.input.pressKey { it.keyChat }
+            around("open")
+            context.setScreen { null }
+            gone()
+            context.on { it.options.textBackgroundOpacity().set(before) }
+            context.command("timers on")
+        }
+    }
+
+    private fun lines() = context.on { (0 until ROWS).map { "${ChatBox.line(it)}" } }
+
+    private fun around(name: String) {
+        context.on { it.gui.hud.chat.clearMessages(true) }
+        fake.chat(pristine(3))
+        fake.chat("§7One line between")
+        fake.chat(BLOCKS)
+        for (word in listOf("first", "second", "third")) fake.chat("§7The $word line after them")
+        context.waitTicks(SLIDE)
+        changes("$name-sum", "Pristine") { fake.chat(pristine(4)) }
+        changes("$name-count", "There are blocks") { fake.chat(BLOCKS) }
+        changes("$name-both", "There are blocks", "Pristine") {
+            fake.chat(BLOCKS)
+            fake.chat(pristine(5))
+        }
+    }
+
+    /** Only the lines that begin with one of these [words] are others after the [change], and that from one picture to the next. */
+    private fun changes(name: String, vararg words: String, change: () -> Unit) {
+        val old = lines()
+        val first = picture("$name-0")
+        fake.wait = 0
+        change()
+        fake.wait = 3
+        for (i in 1..FRAMES) {
+            val now = picture("$name-$i")
+            for ((row, line) in old.withIndex()) {
+                if (words.any(line::startsWith)) continue
+                check(now[row] contentEquals first[row]) { "$name: '$line' is another one in picture $i" }
+            }
+            context.waitTick()
+        }
+        val now = lines()
+        for ((before, after) in old.zip(now)) {
+            val isOther = words.any(before::startsWith)
+            check(before != after == isOther && words.any(after::startsWith) == isOther) { "$name: $old\n$now" }
+        }
+    }
+
+    /** The pixels of each line, the lowest first. */
+    private fun picture(name: String): List<IntArray> {
+        val picture: BufferedImage = ImageIO.read(context.takeScreenshot("chat-change-$name").toFile())
+        val (scale, low, wide) = context.on {
+            Triple(it.window.guiScale, it.window.guiScaledHeight - ChatBox.bottom(), ChatBox.right)
+        }
+        return List(ROWS) { row ->
+            picture.getRGB(0, (low - (row + 1) * LINE) * scale, wide * scale, LINE * scale, null, 0, wide * scale)
+        }
+    }
+
+    /** A line that has faded comes again below all others, or nobody would see that it counts up. */
+    private fun gone() {
+        context.waitTicks(FADED)
+        fake.chat("§7Another one")
+        fake.chat(BLOCKS)
+        waitFor(context, { "${lines()}" }) { lines().first().startsWith("There are blocks") }
+        check(lines().count { it.startsWith("There are blocks") } == 1) { "twice: ${lines()}" }
+    }
+
+    private fun pristine(count: Int) = "§d§lPRISTINE! §fYou found §aFlawed Ruby Gemstone §8x$count§f!"
+
+    private companion object {
+        const val BLOCKS = "§cThere are blocks in the way!"
+        const val ROWS = 6
+        const val LINE = 9
+        const val FRAMES = 10
+
+        /** Ticks until a line that comes in stands still. */
+        const val SLIDE = 20
+
+        /** Ticks after which the closed chat does not show a line any more. */
+        const val FADED = 220
+    }
+}

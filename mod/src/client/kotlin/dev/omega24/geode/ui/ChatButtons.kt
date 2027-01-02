@@ -2,7 +2,9 @@ package dev.omega24.geode.ui
 
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.MenuBlur
 import dev.omega24.geode.game.Prompt
+import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.withoutPictures
@@ -15,12 +17,16 @@ import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.SwappableListener
+import dev.omega24.geode.mixin.ChatScreenAccessor
+import dev.omega24.geode.mixin.HintsAccessor
+import dev.omega24.geode.mixin.SuggestionsAccessor
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.ActiveTextCollector
 import net.minecraft.client.gui.components.ChatComponent
+import net.minecraft.client.gui.components.CommandSuggestions
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.ChatScreen
@@ -41,7 +47,7 @@ object ChatButtons {
     private var search: ChatSearch? = null
 
     /** Only one thing at a time lies over the lines. */
-    val hasMenu get() = menus.isNotEmpty() && Minecraft.getInstance().gui.screen() is ChatScreen
+    val hasMenu get() = (menus.isNotEmpty() || DropDown.isOpen) && Minecraft.getInstance().gui.screen() is ChatScreen
 
     /** The question that a click anywhere answers; null when only a click on the answer does. */
     var prompt: Prompt? = null
@@ -57,7 +63,7 @@ object ChatButtons {
         }
 
     /** Where each tab stands, for a right click. */
-    private val places = HashMap<ChatTab, ScreenRectangle>()
+    private val places = HashMap<ChatTab?, ScreenRectangle>()
 
     internal fun start() = SwappableListener.of(ScreenEvents.AFTER_INIT).register { _, screen, _, _ ->
         if (screen !is ChatScreen) return@register
@@ -72,7 +78,10 @@ object ChatButtons {
             place(screen)
             if (!ChatBox.isOurs) return@register
             val game = Minecraft.getInstance()
-            Canvas(graphics, game.font, game.window.guiScale, 0f).ground(screen)
+            Canvas(graphics, game.font, game.window.guiScale, 0f).run {
+                blur(screen)
+                ground(screen)
+            }
         }
         ScreenEvents.afterExtract(screen).register { _, graphics, mouseX, mouseY, _ ->
             if (!ChatBox.isOurs) return@register
@@ -82,6 +91,7 @@ object ChatButtons {
         ScreenMouseEvents.allowMouseClick(screen).register { _, click -> !ChatBox.isOurs || !takes(screen, click) }
         ScreenEvents.remove(screen).register {
             OpenTabs.closed()
+            ChatInput.hint = 0
             ChatBox.words = emptyList()
         }
     }
@@ -95,6 +105,25 @@ object ChatButtons {
         box.y = screen.height - INPUT
         if (!ChatBox.isOurs) box.end(screen.width)
         search?.place()
+        ChatInput.hint = if (ChatBox.isOurs) hint(screen) else 0
+    }
+
+    /** How much of the room above the line the game takes for the hint or for the list of commands. */
+    private fun hint(screen: Screen): Int {
+        val hints = (screen as ChatScreenAccessor).`geode$hints`() as HintsAccessor
+        val list = hints.`geode$list`() as SuggestionsAccessor?
+        val rows = hints.`geode$usage`().size * CommandSuggestions.LINE_HEIGHT
+        val high = list?.run { `geode$place`().height } ?: rows
+        return if (high > 0) high + AROUND_HINT else 0
+    }
+
+    /** Of the world and what the game has on it, only what is behind the chat. */
+    private fun Canvas.blur(screen: Screen) {
+        val line = ScreenRectangle(0, screen.height - ChatInput.HIGH, screen.width - BESIDE, ChatInput.HIGH - BESIDE)
+        val chat = ScreenRectangle(0, ChatInput.top, ChatBox.right, line.bottom() - ChatInput.top)
+        if (MenuBlur.ask(WorldRenderTweaks.menuBlur(), listOf(chat, line)) == 0) return
+        graphics.nextStratum()
+        graphics.blurBeforeThisStratum()
     }
 
     /** Your words stay in the line when they can go nowhere, and the end of the line says why. */
@@ -141,10 +170,7 @@ object ChatButtons {
         )
         for (box in ChatBox.boxes()) fill(0, box.top, ChatBox.right, box.first - box.top, ground)
         val line = screen.height - ChatInput.HIGH
-        if (OpenTabs.areShown && !OpenTabs.areOnTop) {
-            val top = OpenTabs.top(line)
-            fill(0, top, ChatBox.right, line - top, ground)
-        }
+        fill(0, line - ChatInput.overLine, ChatBox.right, ChatInput.overLine, ground)
         val end = screen.width - BESIDE
         fill(0, line, BESIDE, ChatInput.HIGH - BESIDE, ground)
         if (end < ChatBox.right) fill(end, line, ChatBox.right - end, ChatInput.HIGH - BESIDE, ground)
@@ -164,51 +190,77 @@ object ChatButtons {
         moveCursor(0, false)
     }
 
-    private class Tab(val title: String, val isOpen: Boolean, val tab: ChatTab? = null, val open: () -> Unit)
-
-    private fun all(): List<Tab> {
-        val tabs = (listOf(null) + OpenTabs.all).map { tab ->
-            val count = OpenTabs.heard.unseen[tab]?.takeIf { OpenTabs.counts } ?: 0
-            val isBeside = tab in OpenTabs.beside
-            val title = (if (isBeside) "§b" else "") + ChatTab.title(tab) + if (count > 0) " §b$count" else ""
-            Tab(title, tab == OpenTabs.only || (isBeside && OpenTabs.only != null), tab) { OpenTabs.only = tab }
-        }
-        val search = search?.takeIf { ChatBox.canSearch } ?: return tabs
-        return tabs + Tab(ChatTab.SEARCH, search.isOpen, open = search::turn)
+    private class Tab(
+        val title: String,
+        val isOpen: Boolean,
+        val tab: ChatTab? = null,
+        val hasList: Boolean = false,
+        val open: (ScreenRectangle) -> Unit,
+    ) {
+        /** What stands behind the words. */
+        val sign = if (hasList) ChatTab.ARROW else 0
     }
 
-    /** With less around the words when there is little room, then smaller; the last ones go when even that is too wide. */
+    private fun count(tabs: List<ChatTab?>): String {
+        val count = if (OpenTabs.counts) tabs.sumOf { OpenTabs.heard.unseen[it] ?: 0 } else 0
+        return if (count > 0) " §b$count" else ""
+    }
+
+    private fun isBeside(tab: ChatTab?) = tab in OpenTabs.beside
+
+    private fun isOpen(tab: ChatTab?) = tab == OpenTabs.only || (isBeside(tab) && OpenTabs.only != null)
+
+    private fun title(tab: ChatTab?) = (if (isBeside(tab)) "§b" else "") + ChatTab.title(tab) + count(listOf(tab))
+
+    private fun inRow(tabs: List<ChatTab?>) = tabs.map { tab -> Tab(title(tab), isOpen(tab), tab) { OpenTabs.only = tab } }
+
+    /** All tabs that are not in the row. It is called as the one of them that is open. */
+    private fun list(tabs: List<ChatTab?>): Tab? {
+        if (tabs.isEmpty()) return null
+        val open = tabs.indexOfFirst { it == OpenTabs.only }
+        val name = if (open < 0) ChatTab.MORE else ChatTab.title(tabs[open])
+        return Tab(name + count(tabs), tabs.any(::isOpen), hasList = true) { place ->
+            val picks = tabs.map { Pick(Component.literal(title(it))) }
+            DropDown.open(place, Picks(picks, open, { combine(tabs[it]) }) { OpenTabs.only = tabs[it] })
+        }
+    }
+
+    private fun search() = search?.takeIf { ChatBox.canSearch }?.let { Tab(ChatTab.SEARCH, it.isOpen) { _ -> it.turn() } }
+
+    /** With less around the words when there is little room, then smaller. The search is at the right end. */
     private fun Canvas.tabs(screen: Screen) = with(clicks) {
         if (!OpenTabs.areShown) return@with
-        val all = all()
+        val row = OpenTabs.row()
+        val search = search()
+        val tabs = inRow(row) + listOfNotNull(list(OpenTabs.listed(row)), search)
         val top = OpenTabs.top(screen.height - ChatInput.HIGH) + 1
         val end = minOf(screen.width, ChatBox.right) - LEFT
-        ChatTab.rows(all, OpenTabs.rows).forEachIndexed { down, row ->
-            val words = row.map { font.width(it.title) }
-            val size = if (ChatTab.wide(words) <= end - LEFT) 1f else MenuTheme.small(guiScale)
-            val widths = words.map { ceil(it * size).toInt() }
-            val free = end - LEFT - ChatTab.wide(widths)
-            val around = (ChatTab.TIGHT + free / row.size).coerceIn(ChatTab.TIGHT, ChatTab.AROUND)
-            var x = LEFT
-            for ((tab, wide) in row.zip(widths)) {
-                val width = wide + around
-                if (x + width > end) break
-                val y = top + down * ChatTab.PITCH
-                val place = ScreenRectangle(x, y, width, SmallMenu.ROW)
-                tab(tab, place, size)
-                tab.tab?.let { places[it] = place }
-                x += width + ChatTab.BETWEEN
-            }
+
+        fun widths(size: Float) = tabs.map { ceil(font.width(it.title) * size).toInt() + it.sign }
+        val size = if (ChatTab.wide(widths(1f)) <= end - LEFT) 1f else MenuTheme.small(guiScale)
+        val widths = widths(size)
+        val free = end - LEFT - ChatTab.wide(widths)
+        val around = (ChatTab.TIGHT + free / tabs.size).coerceIn(ChatTab.TIGHT, ChatTab.AROUND)
+        var x = LEFT
+        for ((tab, wide) in tabs.zip(widths)) {
+            val width = wide + around
+            val left = if (tab === tabs.last() && search != null) end - width else x
+            val place = ScreenRectangle(left, top, width, SmallMenu.ROW)
+            tab(tab, place, size)
+            if (!tab.hasList && tab.title != ChatTab.SEARCH) places[tab.tab] = place
+            x += width + ChatTab.BETWEEN
         }
     }
 
     /** Its words have this [size]. */
     private fun Canvas.tab(tab: Tab, place: ScreenRectangle, size: Float) = with(clicks) {
-        button("", place.left(), place.top(), place.width(), place.height(), tab.isOpen, tab.open)
+        button("", place.left(), place.top(), place.width(), place.height(), tab.isOpen) { tab.open(place) }
         val isLit = tab.isOpen || over(place.left(), place.top(), place.width(), place.height())
-        val left = place.left() + (place.width() - ceil(font.width(tab.title) * size).toInt() + 1) / 2
+        val color = if (isLit) Theme.text else Theme.quiet
+        val left = place.left() + (place.width() - tab.sign - ceil(font.width(tab.title) * size).toInt() + 1) / 2
         val top = place.top() + (place.height() - ceil(LETTER * size).toInt()) / 2
-        at(left.toFloat(), top.toFloat(), size) { text(tab.title, 0, 0, if (isLit) Theme.text else Theme.quiet) }
+        at(left.toFloat(), top.toFloat(), size) { text(tab.title, 0, 0, color) }
+        if (tab.hasList) arrow(place.right() - (place.width() - tab.sign) / 4 - ARROW, place.top() + place.height() / 2, color)
     }
 
     /** Beside the lines and not in them, so what you copy has no time in it and no line gets longer. */
@@ -238,10 +290,7 @@ object ChatButtons {
     private fun takes(screen: Screen, click: MouseButtonEvent): Boolean {
         if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
             val tab = places.keys.find { places[it]?.containsPoint(click.x().toInt(), click.y().toInt()) == true }
-            tab?.takeIf { canCombine }?.let {
-                OpenTabs.beside = if (it in OpenTabs.beside) OpenTabs.beside - it else OpenTabs.beside + it
-                return true
-            }
+            if (combine(tab)) return true
             val message = ChatBox.at(click.y())
             menus = message?.let { menus(screen, click, it) }.orEmpty()
             return message != null
@@ -250,6 +299,13 @@ object ChatButtons {
         val isUsed = clicks.click(click.x().toInt(), click.y().toInt())
         menus = emptyList()
         return isUsed || wasOpen || answers(screen, click)
+    }
+
+    /** Shows the lines of [tab] beside those of the open one, or no longer. */
+    private fun combine(tab: ChatTab?): Boolean {
+        if (tab == null || !canCombine) return false
+        OpenTabs.beside = if (tab in OpenTabs.beside) OpenTabs.beside - tab else OpenTabs.beside + tab
+        return true
     }
 
     /** The first choice comes up under the mouse, so a second click is enough. What sends something is beside it. */
@@ -294,8 +350,14 @@ object ChatButtons {
     private const val LEFT = 4
     private const val LETTER = 8
 
+    /** How wide the sign on the list is. */
+    private const val ARROW = 5
+
+    /** The game leaves one pixel free below the hint, and draws one above a long list. */
+    private const val AROUND_HINT = 2
+
     /** The ground of the line that you write ends so far from both sides and from below. */
-    private const val BESIDE = 2
+    private const val BESIDE = ChatInput.BELOW
 
     /** From the bottom of the screen to the top of what you write. */
     private const val INPUT = 12

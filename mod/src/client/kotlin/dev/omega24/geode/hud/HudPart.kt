@@ -110,6 +110,9 @@ abstract class HudPart(val name: String, internal val home: Zone, val order: Int
     /** Whether it shows what you hold. The game writes the name of that above it. */
     open val holdsItems get() = false
 
+    /** Whether the open chat may take its room on the status bar. */
+    open val givesWayToChat get() = kind == PartKind.PASSING
+
     /** Whether it says your level and its XP. While it shows, nothing else of the HUD does. */
     open val saysLevel get() = false
 

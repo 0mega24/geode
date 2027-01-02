@@ -8,8 +8,10 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.FilledMenu
+import dev.omega24.geode.game.FoundSouls
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Menus
+import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Progress
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.SeenCounts
@@ -37,6 +39,7 @@ class Main : Module() {
     private var missing = emptyList<NamedSpot>()
     private var goal: Waypoint? = null
     private var isPaused = false
+    private var heard: Message? = null
 
     /** What you pointed at in your last click, and when: its answer comes late, and in the air you are elsewhere then. */
     private var clicked: Pair<Vec3, Long>? = null
@@ -97,10 +100,12 @@ class Main : Module() {
             if (goal != null && Waypoints.goal == null && missing.any { it.at == goal?.at }) isPaused = true
             if (leads && !isPaused && missing.isNotEmpty() && Waypoints.goal == null) next(false)
         }
-        Chats.heard.listen { message ->
-            val line = message.plain.trim()
-            if (line == souls.new || line == souls.old) take(line == souls.new)
+        Chats.heard.listen(::hear)
+        FoundSouls.count = { message ->
+            hear(message)
+            Routes.map?.let { counts.here(it, all().size) }
         }
+        onStop { FoundSouls.count = { null } }
         waypoints {
             val here = Minecraft.getInstance().player?.position() ?: return@waypoints emptyList()
             missing
@@ -162,6 +167,14 @@ class Main : Module() {
         val game = Minecraft.getInstance()
         game.schedule { game.gui.setScreen(screen(null)) }
         return ""
+    }
+
+    /** The chat asks for the count maybe before this module hears of the line, and it counts once. */
+    private fun hear(message: Message) {
+        if (message === heard) return
+        heard = message
+        val line = message.plain.trim()
+        if (line == souls.new || line == souls.old) take(line == souls.new)
     }
 
     /** Both lines come when you click one, so a soul from before Geode is known after one click too. */

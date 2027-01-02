@@ -107,7 +107,7 @@ chat | chat.look=Geode message style | chat.split=Chat tabs | chat.peek=Peek cha
 ## Chat lines
 chatlines | chatlines.motion=Chat animation | chatlines.fit=Fit centered text and dividers | chatlines.id=Click to write profile ID | chatlines.markdown=Markdown in messages | chatlines.emotes=Emotes in messages
 ## Open chat
-tabs | tabs.tabs=Tabs | tabs.keep=Remember selected tab | tabs.send=Send in selected tab | tabs.combine=Right-click to combine tabs | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times | tabs.heads=Player heads | tabs.menu=Player menu + tabs.hover=Command on hover | tabs.yes=Click to say yes
+tabs | tabs.tabs=Tabs | tabs.pinned=Pinned tabs | tabs.keep=Remember selected tab | tabs.send=Send in selected tab | tabs.combine=Right-click to combine tabs | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times | tabs.heads=Player heads | tabs.menu=Player menu + tabs.hover=Command on hover | tabs.yes=Click to say yes
 ## Compact chat
 chat.stack=Stack repeated messages | chat.next=Only stack consecutive repeats | chat.together=Group related messages | chat.adds=Combine repeated rewards | chat.near=Hide buffs for other islands
 ## Message filters

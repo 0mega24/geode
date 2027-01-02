@@ -311,6 +311,11 @@ public interface MixinCalls {
         return lines;
     }
 
+    /** Whether the message took the place of an older one, so that no line comes. */
+    default boolean chatTakesPlace(GuiMessage message) {
+        return false;
+    }
+
     default boolean chatPushes(GuiMessage message) {
         return true;
     }

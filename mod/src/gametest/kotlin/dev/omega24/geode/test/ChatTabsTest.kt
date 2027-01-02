@@ -17,7 +17,7 @@ class ChatTabsTest : FabricClientGameTest {
         val sent = ArrayList<String>()
         ClientSendMessageEvents.COMMAND.register { sent += it }
 
-        fun lines() = context.on { ChatBox.all.indices.mapNotNull(ChatBox::line) }.distinct()
+        fun lines() = lines(context)
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             // The events of SkyBlock go by the real clock, and one that is near is a line in the chat.
@@ -45,9 +45,63 @@ class ChatTabsTest : FabricClientGameTest {
             waitFor(context, { "sent: $sent" }) { sent == listOf("ac how much") }
             context.command("rules tabs reset")
             check(context.on { OpenTabs.all } == ChatTab.entries) { "a tab is left" }
+            listed(context, fake)
             words(context, fake)
             context.command("timers on")
         }
+    }
+
+    /** Tabs that are not pinned are in the list at the end of the row, with what is new in them. */
+    private fun listed(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        fun open() {
+            context.input.pressKey { it.keyChat }
+            context.settle()
+        }
+        open()
+        context.setScreen { null }
+        context.settle()
+        fake.chat("§bCo-op §8> §b[MVP§c+§b] Stranger§f: for the island")
+        fake.chat("§dFrom §b[MVP§c+§b] Stranger§7: a word for you")
+        waitFor(context, { "nothing new" }) { context.on { OpenTabs.heard.unseen.size == 2 } }
+        open()
+        context.takeScreenshot("chat-tabs-more")
+        check(Regex("More (§b)?2").containsMatchIn(Fits.all(context))) { "no count: ${Fits.all(context)}" }
+        context.on { OpenTabs.only = null }
+        check(context.on { OpenTabs.row() } == ChatTab.PINNED) { "pinned: ${context.on { OpenTabs.row().size }}" }
+
+        Fits.press(context, "More", InputConstants.MOUSE_BUTTON_LEFT)
+        context.takeScreenshot("chat-tabs-list")
+        context.input.pressKey(InputConstants.KEY_DOWN)
+        context.input.pressKey(InputConstants.KEY_RETURN)
+        context.settle()
+        check(context.on { OpenTabs.only } == ChatTab.PRIVATE) { "open: ${context.on { OpenTabs.only?.title }}" }
+        check("a word for you" in lines(context).single()) { "private: ${lines(context)}" }
+        context.takeScreenshot("chat-tabs-list-open")
+
+        context.command("tabs combine on")
+        Fits.press(context, "Private", InputConstants.MOUSE_BUTTON_LEFT)
+        Fits.press(context, "Co-op", InputConstants.MOUSE_BUTTON_RIGHT)
+        check(context.on { OpenTabs.beside } == setOf(ChatTab.COOP)) { "beside: ${context.on { OpenTabs.beside.size }}" }
+        check(lines(context).size == 2) { "both: ${lines(context)}" }
+        context.command("tabs combine reset")
+
+        context.command("tabs pinned co-op, all")
+        check(context.on { OpenTabs.row() } == listOf(ChatTab.COOP, null)) { "other ones are pinned" }
+        context.command("tabs pinned reset")
+        context.window(SMALL, SMALL * 3 / 4, 3)
+        val (row, others) = context.on { OpenTabs.row().let { it to OpenTabs.listed(it) } }
+        check((row + others).toSet() == (ChatTab.entries + null).toSet()) { "a tab is nowhere" }
+        context.takeScreenshot("chat-tabs-small-list")
+        context.window(2576, 1415, 4)
+        context.setScreen { null }
+    }
+
+    private fun lines(context: ClientGameTestContext) =
+        context.on { ChatBox.all.indices.mapNotNull(ChatBox::line) }.distinct()
+
+    private companion object {
+        /** At a GUI scale of 3 the least that the game allows. */
+        const val SMALL = 960
     }
 
     /** What a player meant with marks and emotes; what Hypixel says stays as it is. */

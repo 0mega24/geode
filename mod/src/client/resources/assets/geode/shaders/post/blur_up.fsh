@@ -9,6 +9,8 @@ layout(std140) uniform SamplerInfo {
 };
 
 layout(std140) uniform Blur {
+    vec4 Place;
+    vec4 Other;
     float Reach;
 };
 
@@ -16,8 +18,13 @@ layout(location = 0) in vec2 texCoord;
 
 layout(location = 0) out vec4 fragColor;
 
+bool isIn(vec4 place) {
+    return all(greaterThanEqual(texCoord, place.xy)) && all(lessThan(texCoord, place.zw));
+}
+
 // The larger picture again: a round of eight points, so no edge of a small pixel stays.
 void main() {
+    if (!isIn(Place) && !isIn(Other)) discard;
     vec2 corner = 0.5 / InSize * Reach;
     vec2 other = vec2(corner.x, -corner.y);
 

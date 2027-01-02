@@ -40,15 +40,29 @@ object ChatRoom {
     internal var overMiddle = 0
         private set
 
+    /**
+     * The same for the open chat. On the status bar it goes over what only tells a number or comes and goes, and that is
+     * away for so long.
+     */
+    internal var overStaying = 0
+        private set
+
     /** What the middle, and the hotbar and hearts of the game, leave for it: all that is beside them, else what is above. */
     internal fun besideMiddle(frame: HudFrame, entries: List<PlacedPart>) {
-        val blocks = bars(frame) + entries.mapNotNull { block(frame, it) }
+        val bars = bars(frame)
+        val blocks = bars + entries.mapNotNull { block(frame, it) }
         val (low, others) = blocks.partition { it.left() - HudPositions.GAP < ENOUGH_WIDE }
         lowFloor = low.maxOfOrNull { frame.height - it.top() + HudPositions.GAP } ?: 0
         middleLeft = others.minOfOrNull { it.left() } ?: frame.width
         val (under, beside) = blocks.partition { it.left() - HudPositions.GAP < wide }
         right = (beside.minOfOrNull { it.left() } ?: frame.width) - HudPositions.GAP
         overMiddle = over(frame.height, under)
+        overStaying = if (Hud.hasStrip) {
+            val staying = bars + entries.filterNot { it.part.givesWayToChat }.mapNotNull { block(frame, it) }
+            over(frame.height, staying.filter { it.left() - HudPositions.GAP < wide })
+        } else {
+            overMiddle
+        }
     }
 
     /** The chat goes over what starts before this. */

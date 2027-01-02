@@ -8,8 +8,10 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.OpenTabs
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.ChatComponent
+import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import kotlin.math.abs
 
@@ -57,6 +59,8 @@ class ChatSizeTest : FabricClientGameTest {
             all("many")
             counts()
             boxes()
+            level(world)
+            hint()
             vanilla()
             check(wrong.isEmpty()) { wrong.joinToString("\n", "The chat is not as it should be:\n") }
             below()
@@ -103,6 +107,55 @@ class ChatSizeTest : FabricClientGameTest {
             if (first != last) wrong += "counts: the tabs are at $first and $last"
         }
     }
+
+    /** The open chat goes down to the status bar, and the level number above that is away for so long. */
+    private fun level(world: TestSingleplayerContext) {
+        window("user")
+        for (part in listOf("strip", "grid")) context.command("$part on")
+        world.server.runCommand("xp set @p $LEVEL levels")
+
+        fun isShown() = context.on { Hud.drawn.keys.any { it.name == "experience" } }
+        waitFor(context, { "no level" }) { isShown() }
+        opened {
+            context.takeScreenshot("chat-size-user-level")
+            val low = context.on { ChatBox.bottom() }
+            if (low != ON_BAR || isShown()) wrong += "the open chat ends at $low, the level is there: ${isShown()}"
+        }
+        if (!isShown()) wrong += "the level does not come back"
+        world.server.runCommand("xp set @p 0 levels")
+    }
+
+    /** What the game says about a command stands between the messages and the line that you write. */
+    private fun hint() {
+        window("user")
+        for (split in listOf("top", "bottom")) {
+            context.command("chat split $split")
+            opened {
+                val before = context.on { ChatBox.bottom() }
+                context.input.typeChars("/geode soul ")
+                context.settle()
+                context.takeScreenshot("chat-size-user-hint-$split")
+                isBelowMessages("[<thing>]")
+                context.on { game -> input(game).value = "/geode ch" }
+                context.settle()
+                context.takeScreenshot("chat-size-user-commands-$split")
+                isBelowMessages("chat")
+                context.on { game -> input(game).value = "" }
+                context.settle()
+                val after = context.on { ChatBox.bottom() }
+                if (after != before) wrong += "without a hint the chat ends at $after and not at $before"
+            }
+        }
+        context.command("chat split reset")
+    }
+
+    private fun isBelowMessages(words: String) {
+        val (scale, low) = context.on { it.window.guiScale to it.window.guiScaledHeight - ChatBox.bottom() }
+        val top = Fits.find(context, words).second / scale - HALF_LINE
+        if (top < low) wrong += "$words starts at $top, and the messages end at $low"
+    }
+
+    private fun input(game: Minecraft) = checkNotNull(game.gui.screen()).children().firstNotNullOf { it as? EditBox }
 
     /** The names of both boxes start where the tabs do. */
     private fun boxes() {
@@ -156,7 +209,9 @@ class ChatSizeTest : FabricClientGameTest {
             if (tabs.second / scale > open.top()) wrong += "$name: the tabs at $tabs are not above $open"
             if (isFew) isRightAbove("$name, $lines", "Search")
             val last = Fits.find(context, "Search")
-            if (name in ONE_ROW && last.second != tabs.second) wrong += "$name: the tabs take more than one row"
+            if (last.second != tabs.second) wrong += "$name: the tabs take more than one row"
+            val end = context.on { (ChatBox.right - last.first / it.window.guiScale).toInt() }
+            if (end > AT_END) wrong += "$name: the search stands $end before the end of the chat"
             context.on { OpenTabs.only = ChatTab.PARTY }
             context.settle()
             val other = Fits.find(context, "All")
@@ -179,9 +234,8 @@ class ChatSizeTest : FabricClientGameTest {
         val isSmaller = at.width() - AROUND < width || lines < usual
         if (isSmaller && wide >= ROOMY) wrong += "$name: $at is smaller than $width x $usual"
         val low = high - at.bottom()
-        if (low < BOTTOM ||
-            (Hud.hasStrip && wide >= ROOMY && low > BOTTOM)
-        ) {
+        val least = if (ChatBox.isOpen && Hud.hasStrip) ON_BAR else BOTTOM
+        if (low < least || (Hud.hasStrip && wide >= ROOMY && low > least)) {
             wrong += "$name: $at is not where the game has it"
         }
         val cross = ScreenRectangle(wide / 2 - 7, high / 2 - 7, 15, 15)
@@ -224,13 +278,20 @@ class ChatSizeTest : FabricClientGameTest {
         const val MANY = 30
         const val FEW = 2
         const val LINE = 9
+        const val HALF_LINE = 5
 
         /** From the middle of the words of a tab or of a box to the message below it. */
         const val NEXT = 10
-        val ONE_ROW = setOf("user", "640")
+
+        /** From the middle of the word at the right end of the row to the end of the chat. */
+        const val AT_END = 32
 
         /** From the lowest line of the chat to the end of the screen, as the game has it. */
         const val BOTTOM = 40
+
+        /** The same when it is open and stands on the status bar: that and the line that you write. */
+        const val ON_BAR = 30
+        const val LEVEL = 42
 
         /** In pixels of the window. */
         const val NEAR = 16

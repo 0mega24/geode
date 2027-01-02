@@ -41,7 +41,7 @@ object ChatMotion {
     private const val LENGTH_MS = 200f
 
     /** Ticks after which the game does not show a line any more. */
-    private const val GONE = 200
+    internal const val GONE = 200
 
     /** The ground goes further than the letters. */
     private const val AROUND = 12

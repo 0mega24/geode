@@ -57,6 +57,7 @@ class SoulsTest {
         val counts = counts(createTempDirectory("geode")) { "Mango" }
         assertFalse(counts.isGuideSeen)
         counts.take("hub", "1 2 3", true)
+        assertEquals(null, counts.here("hub", 81))
         counts.read("Hub", 24, 81)
         assertTrue(counts.isGuideSeen)
         assertEquals("24/81, 23 unknown", counts.line("Hub"))
@@ -65,6 +66,7 @@ class SoulsTest {
         assertEquals("24/81, 22 unknown", counts.line("Hub"))
         counts.take("hub", "7 8 9", true)
         assertEquals("25/81, 22 unknown", counts.line("Hub"))
+        assertEquals("25/81", counts.here("hub", 81))
         counts.read("Dwarven Mines", 15, 15)
         assertEquals("15/15, 0 unknown", counts.line("Dwarven Mines"))
     }

@@ -68,6 +68,8 @@ class Compact(
     private val claim: () -> String? = { null },
     /** Whether you want to hear of the death of this player. */
     private val isNear: (String) -> Boolean = { true },
+    /** How many souls you have on this island; null when that is not known. */
+    souls: () -> String? = { null },
     private val wanted: (Topic) -> Show = Topic::default,
 ) {
     sealed interface Result {
@@ -125,6 +127,7 @@ class Compact(
     private val ending = Ending()
     private val contest = Contest()
     private val levels = Levels()
+    private val soul = FoundSoul(souls)
 
     /** Null when the message stays as it is. [coded] has `§` colours, and so has [hover], which shows on it. */
     fun read(coded: String, hover: () -> String? = { null }): Result? {
@@ -137,6 +140,7 @@ class Compact(
             if (found != null) return if (chests == Show.HIDDEN) Hide else found.of(Topic.CHESTS)
         }
         val plain = coded.plain.trim()
+        soul.read(plain, coded.trim(), adds())?.let { return it }
         commission(plain)?.let { return it }
         safari(plain, coded)?.let { return it }
         if (BUFF_OFF in plain) return Hide
@@ -219,8 +223,14 @@ class Compact(
         }
     }
 
-    /** What you should know on the island that you came to. */
-    fun arrived(island: String) = buffs.arrived(island).map { Own(it).of(Topic.DAILY) }
+    /** What you should know on the [now] island that you came to. */
+    fun arrived(now: String): List<Result> {
+        if (now != last) soul.left()
+        last = now
+        return buffs.arrived(now).map { Own(it).of(Topic.DAILY) }
+    }
+
+    private var last = ""
 
     /** See [Loot.late] and [Ending.late]. */
     fun late(isOver: Boolean = false): Result? =
@@ -326,15 +336,18 @@ class Compact(
                 Short("§7$ability x$enemies §8- §c$damage")
             },
             same(Topic.HITS, "healed"),
+            same(Topic.HITS, "ability_ready"),
             same(Topic.FACTORY, "factory"),
             same(Topic.SHOWN, "shown"),
             gone(Topic.LEGACY, "legacy"),
             same(Topic.LOBBY, "joined"),
+            same(Topic.LOBBY, "party_left"),
             Rule(Topic.ERRORS, "cooldown") { _, coded -> Short(coded.trim(), "cooldown") },
             same(Topic.ERRORS, "errors"),
             own(Topic.WARNINGS, "safety") {
                 ChatLine(About.WARNING, "Hypixel warns", listOf(Thing("only log in on Microsoft's own site")))
             },
+            same(Topic.WARNINGS, "instance_closes"),
             Rule(Topic.SALES, "fire_sale") { _, coded -> sale(coded) },
             same(Topic.ADS, "ads"),
             same(Topic.TRAVEL, "travel"),

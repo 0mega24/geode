@@ -583,6 +583,7 @@ tabs.heads = face skin avatar picture player icon before name
 tabs.hover = tooltip point click link url what runs
 tabs.keep = stay remember filter after closing last channel reopen keep
 tabs.menu = right click name message profile auctions invite party friend ignore visit
+tabs.pinned = row favorite list dropdown more fixed order always shown
 tabs.search = find filter history ctrl f words hits log
 tabs.send = reply talk type channel party guild coop private message msg pc gc write
 tabs.tabs = party guild coop private players server mods filter order hide remove

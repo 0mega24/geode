@@ -20,6 +20,8 @@ class Main : Module() {
     override fun Scope.start() {
         val tabs = setting("tabs", TABS.join(WORDS), TABS) { OpenTabs.tabs = read(it) }
         OpenTabs.tabs = read(tabs.value)
+        val pinned = setting("pinned", PINNED.join(ChatTab.PINNED.map(::word)), PINNED) { OpenTabs.pinned = pinned(it) }
+        OpenTabs.pinned = pinned(pinned.value)
         val count = switch("count") { OpenTabs.counts = it }
         OpenTabs.counts = count.value
         val search = switch("search") { ChatBox.canSearch = it }
@@ -46,6 +48,7 @@ class Main : Module() {
             TabWriter.isOn = false
             ChatButtons.canCombine = false
             OpenTabs.tabs = ChatTab.PLAIN
+            OpenTabs.pinned = OpenTabs.PLAIN
             OpenTabs.counts = false
             ChatBox.canSearch = false
             ChatBox.clock = null
@@ -79,9 +82,17 @@ class Main : Module() {
 
     private fun read(text: String) = TABS.split(text).mapNotNull { word -> ChatTab.entries.find { it.word == word } }
 
+    private fun word(tab: ChatTab?) = tab?.word ?: ALL
+
+    private fun pinned(text: String) = PINNED.split(text).filter { it in PINNED.known }.map { word ->
+        ChatTab.entries.find { it.word == word }
+    }
+
     private companion object {
+        const val ALL = "all"
         val WORDS = ChatTab.entries.map { it.word }
         val TABS = ListSetting("", known = WORDS)
+        val PINNED = ListSetting("", known = listOf(ALL) + WORDS)
         const val OFF = "off"
         val CLOCKS = mapOf("14:05" to "HH:mm", "14:05:09" to "HH:mm:ss", "2:05 PM" to "h:mm a")
             .mapValues { DateTimeFormatter.ofPattern(it.value, Locale.ENGLISH) }

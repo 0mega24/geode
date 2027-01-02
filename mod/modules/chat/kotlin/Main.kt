@@ -7,6 +7,7 @@ import dev.omega24.geode.core.Scope
 import dev.omega24.geode.game.Alerts
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.FoundSouls
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Message
 import dev.omega24.geode.game.Phone
@@ -14,6 +15,7 @@ import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.without
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatChanges
 import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Theme
@@ -51,12 +53,14 @@ class Main : Module() {
         val deaths = topics.getValue(Topic.DEATHS)
         val seen = Seen()
         GameEvents.tick.listen { if (deaths.value == NEAR) seen.look(Minecraft.getInstance()) }
+        var last: Message? = null
         val reader =
             Compact(
                 { adds },
                 { Boards.place.island.takeIf { near } },
                 Phone::claim,
                 { deaths.value != NEAR || Boards.place.island in TEAMS || seen.has(it) },
+                { last?.let(FoundSouls.count) },
             ) { topic ->
                 val show = Show.entries.firstOrNull { it.word == topics.getValue(topic).value } ?: Show.SMALL
                 if (show == Show.TOAST && !Alerts.raised.isHeard) Show.SMALL else show
@@ -101,6 +105,7 @@ class Main : Module() {
         Chats.heard.listen { message ->
             if (ChatLines.takes(message)) return@listen
             // It has to hear each one, because some messages belong together.
+            last = message
             val result = reader.read(message.coded) { message.hover }
             if (result != null) apply(message, result)
             if (PlayerChat.read(message.plain) != null) {
@@ -273,7 +278,7 @@ private class Repeats {
             seen[text] = Seen(1, now, message)
             return
         }
-        ChatBox.remove(old.line.shown)
+        ChatChanges.change(old.line.shown) { message.shown }
         old.count++
         old.time = now
         old.line = message

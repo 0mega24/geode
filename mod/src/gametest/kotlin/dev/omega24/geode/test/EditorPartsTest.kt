@@ -47,8 +47,9 @@ class EditorPartsTest : EditorStage() {
         fake.sidebar(*SIDEBAR)
         everySetting()
         // No test has music, a horse or a list of favourite items, and here the grid and the bars take the place of the game's.
-        // The two of a dungeon are in DungeonsTest.
-        val unseen = empty - setOf("music", "sacks", "jump", "hotbar", "xpbar", "actionbar", "dungeons", "next")
+        // Those of a dungeon are in DungeonsTest.
+        val unseen =
+            empty - setOf("music", "sacks", "jump", "hotbar", "xpbar", "actionbar", "dungeons", "next", "rooms")
         check(unseen.isEmpty()) { "never seen: $unseen" }
         feed()
         stands(names)

@@ -17,9 +17,56 @@ import net.minecraft.util.Util
  */
 class TestClock : FabricClientGameTest {
     override fun runTest(context: ClientGameTestContext) {
+        goesOn()
         if (System.getProperty("geode.bench") != null || System.getProperty("geode.film") != null) return
         // ReplayMod records by the clock of the PC.
         if (System.getProperty("geode.only") != "RecordTest") start()
+    }
+
+    /** However long the game waits without a tick, it sees time go on, or it would wait for good. A frozen one sees little. */
+    private fun goesOn() {
+        var pc = 0L
+        val time = ClientTime { pc }
+        time.turn(isFast = true)
+        repeat(1200) {
+            pc += TICK
+            time.now()
+        }
+        val waited = time.now()
+        check(waited > TICK * 20 * 50) { "after a minute without a tick the clock says $waited" }
+        pc += TICK * 20 * 600
+        val frozen = time.now() - waited
+        check(frozen == LONGEST) { "ten minutes frozen are $frozen" }
+    }
+
+    /** What the client takes for the time; [pc] is the real one. */
+    private class ClientTime(private val pc: () -> Long) {
+        private var isFast = false
+        private var said = pc()
+        private var at = said
+        private var asked = said
+
+        @Synchronized
+        fun now(): Long {
+            val now = pc()
+            // The game asks all the time, also while it waits, but not while it is frozen.
+            if (isFast) at += (now - asked - LONGEST).coerceAtLeast(0)
+            asked = now
+            return said + if (isFast) (now - at - STUCK).coerceAtLeast(0) else now - at
+        }
+
+        @Synchronized
+        fun tick() {
+            said = now() + TICK
+            at = pc()
+        }
+
+        @Synchronized
+        fun turn(isFast: Boolean) {
+            said = now()
+            at = pc()
+            this.isFast = isFast
+        }
     }
 
     /** One for the whole game: Shared.kt takes this class only from its start, never from the code of an agent. */
@@ -44,8 +91,7 @@ class TestClock : FabricClientGameTest {
         @Volatile
         private var isFast = false
 
-        @Volatile
-        private var client = Last(System.nanoTime())
+        private val client = ClientTime(System::nanoTime)
 
         /** The local server has a clock of its own: it also makes ticks while the client makes none. */
         @Volatile
@@ -57,21 +103,16 @@ class TestClock : FabricClientGameTest {
         init {
             ClientTickEvents.END_CLIENT_TICK.register { game ->
                 if (isFast) {
-                    client = Last(clientNanos() + TICK)
+                    client.tick()
                     unlimit(game.options)
                 }
             }
             ServerTickEvents.END_SERVER_TICK.register { if (isFast) server = Last(serverNanos() + TICK) }
         }
 
-        private fun clientNanos(): Long = client.let { last ->
-            val since = System.nanoTime() - last.at
-            last.said + if (isFast) (since - STUCK).coerceIn(0, LONGEST) else since
-        }
-
         private fun serverNanos(): Long = server.let { it.said + System.nanoTime() - it.at }
 
-        private fun nanos() = if (Thread.currentThread().name == "Server thread") serverNanos() else clientNanos()
+        private fun nanos() = if (Thread.currentThread().name == "Server thread") serverNanos() else client.now()
 
         /** The tests set the options back, and each of these holds the game at the speed of a screen. */
         private fun unlimit(options: Options) {
@@ -104,10 +145,10 @@ class TestClock : FabricClientGameTest {
 
         /** Also after [real]. */
         fun start() {
-            client = Last(clientNanos())
+            client.turn(isFast = true)
             if (toDate == 0L) {
-                toDate = System.currentTimeMillis() - clientNanos() / MILLI
-                Clock.date = { toDate + clientNanos() / MILLI }
+                toDate = System.currentTimeMillis() - client.now() / MILLI
+                Clock.date = { toDate + client.now() / MILLI }
                 Util.setTimeSource(::nanos)
             }
             isFast = true
@@ -115,7 +156,7 @@ class TestClock : FabricClientGameTest {
 
         /** From here on it goes as fast as that of the PC, for films and for what measures the PC. */
         fun real() {
-            client = Last(clientNanos())
+            client.turn(isFast = false)
             isFast = false
         }
 

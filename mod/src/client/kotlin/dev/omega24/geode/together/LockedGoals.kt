@@ -184,8 +184,7 @@ class LockedGoals(
         val members = told.members
             .filterKeys { it in wanted.who }
             .mapValues { (account, member) -> GoalMember(member.state, readReport(safe, told.id, account)) }
-        // On a new PC my own report says that I am in it: only a PC of mine can have signed that.
-        if (maker == me || members[me]?.report != null) safe.isIn = true
+        if (maker == me || isSignedByMe(members)) safe.isIn = true
         val state = told.state.takeIf { it != GoalMembership.JOINED || safe.isIn } ?: GoalMembership.INVITED
         goals.hear(SharedGoal(told.id, maker, wanted.counts, told.started, state, wanted.items, members))
         if (state == GoalMembership.JOINED) lockFor(safe, told, wanted)?.let { goals.say(told.id, "keys", it) }
@@ -205,7 +204,14 @@ class LockedGoals(
         renew(safe, told)
     }
 
-    /** Somebody in the goal must have locked it, else the server could give me a key that it knows itself. */
+    /** On a new PC my own report says that I am in the goal: only a PC of mine can have signed that. */
+    private fun isSignedByMe(members: Map<UUID, GoalMember>) = members[me]?.report != null
+
+    /**
+     * Somebody in the goal must have locked it, else the server could give me a key that it knows itself.
+     *
+     * Who left can show old keys again, or make some. So I never seal with keys that do not go on from my newest.
+     */
     private fun openRing(safe: Safe, told: LockedGoal) {
         val opened = pc.openMine(requireNotNull(told.ring), ringOf(told.id, pc.pc))
         val (round, text) = Messages.ring(Messages.parse(opened.body))
@@ -213,7 +219,6 @@ class LockedGoals(
         val keys = GoalKeys.read(text)
         val wanted = newest(safe, told, keys)
         require(wanted.who.any { account -> safe.signed(account, opened) }) { "keys from a stranger" }
-        // Who left can show old keys again, or make some. So I never seal with keys that do not go on from my newest.
         val mine = safe.keys
         safe.isApart = mine != null && !keys.goOnFrom(mine)
         safe.keys = if (mine != null && safe.isApart) mine.with(keys, told.wanted) else keys

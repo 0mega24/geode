@@ -150,8 +150,12 @@ class GoalKeys private constructor(private val keys: List<Key>) {
             require(all.size() <= MOST) { "too many keys of a goal" }
             val entries = (0..<all.size()).map(all::getAt)
             require(entries.count { it.isPrimary } == 1) { "no newest key of a goal" }
-            require(entries.all { it.status == KeyStatus.ENABLED && it.key.parameters == KIND }) { "bad keys of a goal" }
-            GoalKeys(entries.sortedBy { it.isPrimary }.map { it.key }).also { it.lock(ByteArray(0), "") }
+            require(entries.all { it.status == KeyStatus.ENABLED && it.key.parameters == KIND }) {
+                "bad keys of a goal"
+            }
+            val keys = GoalKeys(entries.sortedBy { it.isPrimary }.map { it.key })
+            keys.lock(ByteArray(0), "")
+            keys
         }
     }
 }
@@ -255,7 +259,8 @@ class PcKeys private constructor(private val locks: KeysetHandle, private val si
     }
 }
 
-private fun <T> known(open: () -> T): T = try {
+/** What others sent can break the readers in many ways. Here each of them becomes the one that the callers know. */
+internal fun <T> known(open: () -> T): T = try {
     open()
 } catch (e: GeneralSecurityException) {
     throw IllegalArgumentException("a seal does not open", e)

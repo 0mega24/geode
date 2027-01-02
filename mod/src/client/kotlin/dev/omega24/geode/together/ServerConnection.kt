@@ -219,17 +219,19 @@ class ServerConnection(
         }
     }
 
+    /** Nothing may be thrown out of here: Java would end the line, and the next one brings the same message again. */
     private fun hear(text: String, pass: String) {
         try {
-            val event = Messages.parse(text)
-            val (topic, kind) = Messages.topicAndKind(event)
-            when (topic) {
-                "party" -> hearParty(kind, event)
-                "goal" -> hearGoal(kind, event)
-                "me" -> hearAnswer(kind, event, pass)
+            known {
+                val event = Messages.parse(text)
+                val (topic, kind) = Messages.topicAndKind(event)
+                when (topic) {
+                    "party" -> hearParty(kind, event)
+                    "goal" -> hearGoal(kind, event)
+                    "me" -> hearAnswer(kind, event, pass)
+                }
             }
-        } catch (e: RuntimeException) {
-            // Java ends a line whose listener throws, and the same message would come again over the next one.
+        } catch (e: IllegalArgumentException) {
             log("Skipped a server message: ${e.message}")
         }
     }

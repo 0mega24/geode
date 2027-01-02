@@ -144,6 +144,7 @@
     <ID>TooGenericExceptionCaught:Modules.kt$Modules$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Modules.kt$Modules$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:OldPack.kt$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:PcKeys.kt$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:RemoteSwitches.kt$RemoteSwitches$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:SafeFile.kt$SafeFile$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:Scope.kt$Scope$e: Throwable</ID>

@@ -8,11 +8,11 @@ import com.google.crypto.tink.SecretKeyAccess
 import com.google.crypto.tink.TinkJsonProtoKeysetFormat
 import com.google.crypto.tink.TinkProtoKeysetFormat
 import com.google.crypto.tink.aead.AesGcmParameters
-import com.google.crypto.tink.proto.KeyStatusType
-import com.google.crypto.tink.proto.Keyset
 import com.google.crypto.tink.hybrid.HpkeParameters
 import com.google.crypto.tink.hybrid.HpkePrivateKey
 import com.google.crypto.tink.hybrid.HpkePublicKey
+import com.google.crypto.tink.proto.KeyStatusType
+import com.google.crypto.tink.proto.Keyset
 import com.google.crypto.tink.util.Bytes
 import com.google.crypto.tink.util.SecretBytes
 import com.google.gson.JsonParser
@@ -126,7 +126,11 @@ class PcKeysTest {
         Case("switched off", changed { it.first { key -> key.setStatus(KeyStatusType.DISABLED) } }, false),
         Case("no newest", changed { it.setPrimaryKeyId(1) }, false),
         Case("empty", changed { it.clearKey() }, false),
-        Case("without a length", changed { it.first { key -> key.setKeyData(key.keyData.toBuilder().clearValue()) } }, false),
+        Case(
+            "without a length",
+            changed { it.first { key -> key.setKeyData(key.keyData.toBuilder().clearValue()) } },
+            false,
+        ),
         Case("nothing", "", false),
     ) { text -> runCatching { GoalKeys.read(text) }.isSuccess }
 

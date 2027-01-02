@@ -383,7 +383,12 @@ class LockedGoalsTest {
         talk(anna)
         assertEquals(listOf(100L, 100L), anna.shown())
         assertTrue(server.rings.keys.all { it.first == ANNA }, "${server.rings.keys}")
-        assertEquals(setOf(ANNA), anna.goals.all.single().members.keys)
+        assertEquals(
+            setOf(ANNA),
+            anna.goals.all
+                .single()
+                .members.keys,
+        )
     }
 
     private fun bad(name: String, change: LockedGoalsTest.() -> Unit): Case<LockedGoalsTest.() -> Unit, List<Long>?> =
@@ -395,7 +400,9 @@ class LockedGoalsTest {
         bad("rings that open for nobody") { rings { "QUJD" } },
         bad("rings for some only") { server.rings.keys.removeIf { it.first != ANNA } },
         bad("rings for nobody") { server.rings.clear() },
-        bad("keys that do not go on from ours") { GoalKeys().let { keys -> rings { to -> ring(ben, to, keys, server.round) } } },
+        bad("keys that do not go on from ours") {
+            GoalKeys().let { keys -> rings { to -> ring(ben, to, keys, server.round) } }
+        },
         bad("good ones for one, none for the other") {
             val keys = anna.goalKeys().next(server.wanted)
             rings { to -> if (to == anna) ring(ben, to, keys, server.round) else "QUJD" }
@@ -413,7 +420,6 @@ class LockedGoalsTest {
             change()
             anna.goals.gained(ITEM, 1)
             repeat(3) { talk(anna, ben) }
-            // In the last case nobody can know it. It ends when the maker puts her out, as then there are new keys.
             server.states[EVE] = "joined"
             server.rings[EVE to "x"] = "x"
             repeat(3) { talk(anna, ben) }

@@ -115,7 +115,13 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             line(SkyItems.stack(item), LineText(SkyItems.name(item), "$have${short(amount.toDouble())}", share = share))
         }
         val head = row(words + who.joinToString(transform = main::nameOf))
-        val members = if (isMine) goal.members.keys.minus(goals.me).map { putOut(goals, goal, it) } else emptyList()
+        val members = if (isMine) {
+            goal.members.keys
+                .minus(goals.me)
+                .map { putOut(goals, goal, it) }
+        } else {
+            emptyList()
+        }
         return rows(listOf(headed(head, beside(*buttons.toTypedArray()))) + items + members)
     }
 

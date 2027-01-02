@@ -15,7 +15,9 @@ object SeenCounts {
     private val file = ProfileFile("counts.json")
 
     /** Null while nothing said it. */
-    fun of(name: String): SeenCount? = (file.json[name] as? JsonObject)?.let { SeenCount(it["count"].asLong, it["at"].asLong) }
+    fun of(
+        name: String,
+    ): SeenCount? = (file.json[name] as? JsonObject)?.let { SeenCount(it["count"].asLong, it["at"].asLong) }
 
     fun see(name: String, count: Long, at: Long = Dates.now()) {
         val old = of(name)

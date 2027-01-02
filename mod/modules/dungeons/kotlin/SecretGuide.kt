@@ -37,6 +37,9 @@ class SecretGuide {
     private var clicked: BlockPos? = null
     private var tools = Tools.NONE
 
+    /** Whether you see the line to the next step. */
+    var hasLine = true
+
     /** Where the block of TNT goes. */
     private var charge: BlockPos? = null
 
@@ -167,6 +170,7 @@ class SecretGuide {
         } + (hunt.open - number).flatMap { other -> hunt.steps(other).takeLast(1) }.map { (_, mark) ->
             Waypoint(mark.task.word, room.place(mark.at), Theme.quiet, isOneOfMany = true).apply { isSilent = true }
         }
+        if (hasLine) marks.first().line = SecretDrawing.end(way)
         val first = steps.first().second
         charge = if (first.task == Task.SUPERBOOM) charge(level, room.place(first.at)) else null
     }
@@ -180,7 +184,7 @@ class SecretGuide {
             .minByOrNull { it.distToCenterSqr(end.add(0.0, 1.0, 0.0)) }
     }
 
-    fun draw(brush: Brush, hasLine: Boolean, hasMarks: Boolean) {
+    fun draw(brush: Brush, hasMarks: Boolean) {
         if (hasLine) SecretDrawing.way(brush, way)
         if (hasMarks) charge?.let { SecretDrawing.charge(brush, it) }
     }

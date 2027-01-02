@@ -5,6 +5,8 @@ import dev.omega24.geode.game.PathDrawing
 import dev.omega24.geode.game.PathLook
 import dev.omega24.geode.game.PathStyle
 import dev.omega24.geode.game.RouteUpdater
+import dev.omega24.geode.game.bend
+import dev.omega24.geode.game.raise
 import dev.omega24.geode.hud.Theme
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.AABB
@@ -35,6 +37,16 @@ internal object SecretDrawing {
         route.breaks.firstOrNull()?.let { word(brush, "Break", Vec3.atCenterOf(it), Theme.yellow) }
     }
 
+    /** Its last piece on foot as it is drawn. */
+    fun end(way: RouteUpdater): List<Vec3> {
+        val route = way.route ?: return emptyList()
+        val land = route.hops.keys
+            .maxOrNull()
+            ?.takeIf { it >= way.next }
+        val from = land?.let(route.points::get) ?: way.here
+        return bend(raise(from, route.points, land?.plus(1) ?: way.next, HEIGHT), route.end, HEIGHT)
+    }
+
     private fun dashes(brush: Brush, from: Vec3, to: Vec3, word: String) {
         val count = (from.distanceTo(to) / DASH).toInt().coerceAtLeast(1)
         for (i in 0..count step 2) {
@@ -55,7 +67,6 @@ internal object SecretDrawing {
         brush.box(AABB(at).deflate(0.01), Theme.red, fill = 0.4f)
         val band = AABB(at).inflate(0.002).run { AABB(minX, minY + BAND, minZ, maxX, maxY - BAND, maxZ) }
         brush.box(band, Theme.text, width = 0f, fill = 0.55f)
-        word(brush, "§lTNT", Vec3.atCenterOf(at), Theme.red)
     }
 
     private const val FAR = 64.0

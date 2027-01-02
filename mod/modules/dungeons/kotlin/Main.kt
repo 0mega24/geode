@@ -73,11 +73,12 @@ class Main : Module() {
                 Hop.BREAK.takeIf { breaker },
             )
             val before = guide.row
+            guide.hasLine = line
             guide.tick(game, Tools(tools.toSet()), isLeft && (marks || line || next))
             if (guide.row != before) write()
         }
         waypoints { if (marks) guide.marks else emptyList() }
-        scenery { guide.draw(this, line, marks) }
+        scenery { guide.draw(this, marks) }
         Theme.changed.listen { step.set("") }
         show(card)
         show(step)

@@ -121,9 +121,11 @@ object Cards {
         return if (end < 0) line else line.take(end).plain + line.drop(end)
     }
 
-    /** A line of the tab list, with the true level of what is past its highest one. */
+    /**
+     * A line of the tab list, with the true level of what is past its highest one. A numeral is a number before its name
+     * is cut off, as it says nothing alone.
+     */
     fun line(line: String, title: String = ""): CardRow {
-        // The level stands apart from its name then, and a numeral alone is no number.
         val past = TrueLevels.tab(title, line.plain) ?: return CardRow.of(RomanLevels.inNumbers(line))
         val row = CardRow.of(line)
         val level = "§d${past.shown}"

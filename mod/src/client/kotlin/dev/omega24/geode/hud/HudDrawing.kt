@@ -71,8 +71,8 @@ object HudDrawing {
         drawInGamePlaces(frame)
         Strip.isHidden = over.any { it.part.hidesStrip && it.part.visible }
         drawZones(frame)
-        ChatRoom.betweenPlaced(frame.height)
         ChatInput.look(frame.height)
+        ChatRoom.betweenPlaced(frame.height)
     }
 
     /** What stands where the game has it. The columns go around what is ours of it, and know the rest. */
@@ -96,6 +96,7 @@ object HudDrawing {
     private fun drawZones(frame: HudFrame) {
         val hasList = frame.isInMenu && RecipeViewer.hasList()
         for (zone in DRAW_ORDER) {
+            if (zone == Zone.LEFT) ChatRoom.standOn(ChatRoom.overMiddle, frame.height)
             if ((hasList && zone in UNDER_LIST) || isUnderChat(zone)) continue
             frame.zones[zone]?.let { draw(frame, zone, it) }
             if (zone != Zone.MIDDLE) continue

@@ -33,7 +33,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** What the open chat has below its lines: who said them, and what to copy after a right click on one. */
+/** What the open chat has around its lines: who said them, and what to copy after a right click on one. */
 object ChatButtons {
     private val clicks = Clicks()
     private var menus = emptyList<SmallMenu>()
@@ -67,7 +67,12 @@ object ChatButtons {
         ScreenKeyboardEvents.allowKeyPress(screen).register { _, event ->
             !ChatBox.isOurs || (search?.takes(event) != true && !isStuck(screen, event))
         }
-        ScreenEvents.beforeExtract(screen).register { _, _, _, _, _ -> place(screen) }
+        ScreenEvents.beforeExtract(screen).register { _, graphics, _, _, _ ->
+            place(screen)
+            if (!ChatBox.isOurs) return@register
+            val game = Minecraft.getInstance()
+            Canvas(graphics, game.font, game.window.guiScale, 0f).ground(screen)
+        }
         ScreenEvents.afterExtract(screen).register { _, graphics, mouseX, mouseY, _ ->
             if (!ChatBox.isOurs) return@register
             val game = Minecraft.getInstance()
@@ -106,9 +111,11 @@ object ChatButtons {
         TabWriter.typing(input)
         val target = TabWriter.target?.takeIf { !input.startsWith("/") }
         box.end(screen.width - if (target == null) 0 else font.width(target) + 2 * LEFT)
-        // The list of commands of the game opens at the same place.
-        if (!input.startsWith("/")) {
-            if (ChatBox.split == ChatBox.Split.TABS && OpenTabs.all.isNotEmpty()) tabs(screen)
+        // The list of commands of the game opens above the line that you write.
+        if (input.startsWith("/")) {
+            if (OpenTabs.areOnTop) tabs(screen)
+        } else {
+            tabs(screen)
             search?.takeIf { it.isOpen }?.run { draw() } ?: channel(screen, target, font.width(input))
         }
         ChatBox.clock?.let { clock ->
@@ -121,17 +128,8 @@ object ChatButtons {
         for (menu in menus) with(menu) { draw(clicks) }
     }
 
-    /** The name of each box above its lines. */
-    private fun Canvas.names() {
-        val width = ChatBox.width(
-            ChatComponent.getWidth(
-                Minecraft
-                    .getInstance()
-                    .options
-                    .chatWidth()
-                    .get(),
-            ),
-        ) + 12
+    /** What the game leaves without a ground, so that all of the chat is one area: the tabs, the names and where no line is. */
+    private fun Canvas.ground(screen: Screen) {
         val ground = ARGB.black(
             Minecraft
                 .getInstance()
@@ -140,9 +138,21 @@ object ChatButtons {
                 .get()
                 .toFloat(),
         )
-        for ((title, top) in ChatBox.boxes()) {
-            fill(0, top - TITLE, width, TITLE, ground)
-            at(LEFT.toFloat(), top - TITLE + 2f, MenuTheme.small(guiScale)) { text(title, 0, 0, Theme.quiet) }
+        for (box in ChatBox.boxes()) fill(0, box.top, ChatBox.right, box.first - box.top, ground)
+        val line = screen.height - ChatInput.HIGH
+        if (OpenTabs.areShown && !OpenTabs.areOnTop) {
+            val top = OpenTabs.top(line)
+            fill(0, top, ChatBox.right, line - top, ground)
+        }
+        val end = screen.width - BESIDE
+        fill(0, line, BESIDE, ChatInput.HIGH - BESIDE, ground)
+        if (end < ChatBox.right) fill(end, line, ChatBox.right - end, ChatInput.HIGH - BESIDE, ground)
+    }
+
+    /** The name of each box above its lines. */
+    private fun Canvas.names() {
+        for (box in ChatBox.boxes()) {
+            at(LEFT.toFloat(), box.top + 4f, MenuTheme.small(guiScale)) { text(box.name.orEmpty(), 0, 0, Theme.quiet) }
         }
     }
 
@@ -168,17 +178,18 @@ object ChatButtons {
 
     /** With less around the words when there is little room; the last ones go when even that is too wide. */
     private fun Canvas.tabs(screen: Screen) = with(clicks) {
+        if (!OpenTabs.areShown) return@with
         val all = all()
-        val rows = ChatTab.rows(all, ChatBox.tabRows)
-        val end = screen.width - LEFT
-        rows.asReversed().forEachIndexed { up, row ->
+        val top = OpenTabs.top(screen.height - ChatInput.HIGH) + 1
+        val end = minOf(screen.width, ChatBox.right) - LEFT
+        ChatTab.rows(all, OpenTabs.rows).forEachIndexed { down, row ->
             val free = end - LEFT - row.sumOf { font.width(it.title) + ChatTab.BETWEEN }
             val around = (free / row.size).coerceIn(LEFT, ChatTab.AROUND)
             var x = LEFT
             for (tab in row) {
                 val width = font.width(tab.title) + around
                 if (x + width > end) break
-                val y = screen.height - TABS - up * ChatTab.PITCH
+                val y = top + down * ChatTab.PITCH
                 button(tab.title, x, y, width, SmallMenu.ROW, tab.isOpen, tab.open)
                 tab.tab?.let { places[it] = ScreenRectangle(x, y, width, SmallMenu.ROW) }
                 x += width + ChatTab.BETWEEN
@@ -267,11 +278,10 @@ object ChatButtons {
     }
 
     private const val LEFT = 4
-    private const val TITLE = 10
+
+    /** The ground of the line that you write ends so far from both sides and from below. */
+    private const val BESIDE = 2
 
     /** From the bottom of the screen to the top of what you write. */
     private const val INPUT = 12
-
-    /** From the bottom of the screen, between the lines and the one that you write. */
-    private const val TABS = 34
 }

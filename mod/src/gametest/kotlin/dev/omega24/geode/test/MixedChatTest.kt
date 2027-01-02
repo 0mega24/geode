@@ -136,7 +136,8 @@ class MixedChatTest : FabricClientGameTest {
                 }
             }
         }
-        check(context.on { ChatBox.width(CHAT_WIDTH) < CHAT_WIDTH }) { "no line wraps" }
+        val lines = context.on { (it.gui.hud.chat as ChatAccessor).`geode$lines`().toList() }
+        check(lines.any { !it.endOfEntry() }) { "no line wraps" }
     }
 
     private fun clickable(line: String, command: String) =
@@ -145,7 +146,6 @@ class MixedChatTest : FabricClientGameTest {
     private companion object {
         const val SCALE = 3
         const val CHAT_HEIGHT = 90
-        const val CHAT_WIDTH = 320
 
         /** In units of the GUI. */
         val SIZES = listOf(640 to 360, 480 to 264, 320 to 240)

@@ -20,7 +20,17 @@ internal object ZoneColumns {
     /** Where the parts of the lower right start, from the top. */
     private var rightTop = 0
 
-    fun forget() = laid.clear()
+    /** Where the chat ends before the lower right. It only gets less, or each line would wrap anew when one comes there. */
+    var leftOfRight = Int.MAX_VALUE
+        private set
+
+    private var startsAnew = true
+
+    /** The chat keeps its width until the next frame knows the new one. */
+    fun forget() {
+        laid.clear()
+        startsAnew = true
+    }
 
     /** Notices go around the open menu, so they are worked out again when it has another place or size. */
     fun begin(frame: HudFrame, screen: MenuSizeAccessor?) {
@@ -46,6 +56,7 @@ internal object ZoneColumns {
             if (zone == Zone.LOW) ChatRoom.lowBottom = frame.height - at.top() + 3
             if (zone == Zone.RIGHT) rightTop = at.top() - HudPositions.GAP
             Hud.taken[entry.part] = at
+            if (zone != Zone.ALERT && ChatInput.covers(at)) continue
             Perf.run(entry.scope, Cost.FRAME) { frame.draw(entry, at) }
         }
     }
@@ -74,9 +85,13 @@ internal object ZoneColumns {
 
     /** Works out where a column stands. The chat goes by the middle, also when only a part of the strip has changed. */
     private fun work(frame: HudFrame, zone: Zone, entries: List<PlacedPart>, column: Column) {
-        if (zone == Zone.MIDDLE) middleRight = middleRight(frame)
+        if (zone == Zone.MIDDLE) {
+            middleRight = middleRight(frame)
+            leftOfRight = if (startsAnew) middleRight else minOf(leftOfRight, middleRight)
+            startsAnew = false
+        }
         val menu = menu.takeIf { zone in AROUND_MENU }
-        val ofGame = if (zone == Zone.RIGHT) ChatRoom.ofGame(frame) else emptyList()
+        val ofGame = if (zone == Zone.RIGHT) ChatRoom.bars(frame) else emptyList()
         val taken = Hud.taken.values + ofGame
         val around = Around(
             frame.canvas.guiScale,
@@ -95,14 +110,17 @@ internal object ZoneColumns {
         val bottom = frame.height
         val low = bottom - floor(zone)
         return when (zone) {
-            Zone.LEFT -> belowCorner(frame)..bottom - ChatRoom.lowBottom - LEAST_CHAT
-            Zone.NOTES -> Hud.MARGIN..rightTop
+            Zone.LEFT -> belowCorner(frame)..aboveChat(bottom)
+            Zone.NOTES -> Hud.MARGIN..if (isOverChat(frame)) minOf(rightTop, aboveChat(bottom)) else rightTop
             Zone.ALERT -> bottom / 4..low
             Zone.MIDDLE -> bottom / 2 + CROSSHAIR..low
             Zone.LOW -> Hud.MARGIN..minOf(low, bottom - ChatRoom.lowFloor)
             Zone.CORNER, Zone.TOP, Zone.RIGHT, Zone.STRIP, Zone.GAME, Zone.OVER -> Hud.MARGIN..low
         }
     }
+
+    private fun aboveChat(bottom: Int) =
+        if (ChatBox.isOurs) ChatRoom.closedTop(bottom) else bottom - ChatRoom.lowBottom - LEAST_CHAT
 
     /** How much of the bottom is not for our parts: the strip, or the hotbar of the game in the middle. */
     private fun floor(zone: Zone): Int {
@@ -126,12 +144,23 @@ internal object ZoneColumns {
         val middle = (frame.width - width) / 2
         return when (zone) {
             Zone.LEFT, Zone.CORNER, Zone.LOW -> Hud.MARGIN
-            Zone.ALERT, Zone.TOP -> middle
+            Zone.ALERT -> maxOf(middle, besideChat(frame, width))
+            Zone.TOP -> middle
             Zone.MIDDLE -> minOf(middle, middleRight - width)
             Zone.RIGHT, Zone.NOTES -> frame.width - width - Hud.MARGIN
             Zone.STRIP, Zone.GAME, Zone.OVER -> 0
         }
     }
+
+    /** A call stands beside the open chat where it has the room. */
+    private fun besideChat(frame: HudFrame, width: Int): Int {
+        val left = ChatBox.right + HudPositions.GAP
+        return if (ChatBox.isOurs && ChatBox.isTall && left + width + Hud.MARGIN <= frame.width) left else 0
+    }
+
+    /** Whether the cards at the right are so wide that they would end on the chat. */
+    private fun isOverChat(frame: HudFrame) = ChatBox.isOurs &&
+        frame.zones[Zone.NOTES].orEmpty().any { across(frame, Zone.NOTES, it.width) < ChatBox.right + HudPositions.GAP }
 
     private fun leavesChat(frame: HudFrame, entry: PlacedPart): Boolean {
         val least = if (ChatBox.isOurs) ChatRoom.ENOUGH_WIDE + HudPositions.GAP else Hud.MARGIN
@@ -146,9 +175,9 @@ internal object ZoneColumns {
         return frame.width - Hud.MARGIN - most - HudPositions.GAP
     }
 
-    /** Four lines of chat, and what stands between them and the column. */
+    /** Four lines of the chat of the game, and what stands between them and the column. */
     private const val LEAST_CHAT = 42
-    private const val CROSSHAIR = 8
+    internal const val CROSSHAIR = 8
 
     /** What comes at any time or stands where a tall menu reaches, and so must not lie on an open menu. */
     private val AROUND_MENU = setOf(Zone.RIGHT, Zone.NOTES, Zone.ALERT, Zone.MIDDLE)

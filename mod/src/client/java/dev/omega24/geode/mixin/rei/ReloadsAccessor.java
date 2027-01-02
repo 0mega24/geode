@@ -12,6 +12,6 @@ import java.util.List;
 public interface ReloadsAccessor {
     @Accessor("RELOAD_TASKS")
     static List<?> geode$tasks() {
-        throw new AssertionError();
+        return List.of();
     }
 }

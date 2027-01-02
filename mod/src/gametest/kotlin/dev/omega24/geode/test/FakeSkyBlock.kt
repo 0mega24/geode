@@ -284,7 +284,7 @@ fun waitFor(context: ClientGameTestContext, missing: () -> Any = { "nothing chan
     }
 }
 
-private val LIMIT_MS = if (System.getProperty("geode.slow") == null) 10_000L else 30_000L
+val LIMIT_MS = if (System.getProperty("geode.slow") == null) 10_000L else 30_000L
 
 /**
  * Server and client have both handled what was sent until now: they tick in step. For what must not happen, where there

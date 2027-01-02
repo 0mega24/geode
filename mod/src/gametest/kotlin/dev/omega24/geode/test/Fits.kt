@@ -243,9 +243,15 @@ object Fits {
 
     private val TEXT = GuiTextRenderState::class.java.getDeclaredField("text").apply { isAccessible = true }
 
-    /** Cards are read once a second. */
-    fun says(context: ClientGameTestContext, text: String, wanted: Boolean = true) =
-        (1..20).any { (text in all(context)) == wanted }
+    /** Waits as long as [waitFor]: cards are read once a second, and some pages load on another thread. */
+    fun says(context: ClientGameTestContext, text: String, wanted: Boolean = true): Boolean {
+        val end = System.nanoTime() + LIMIT_MS * 1_000_000
+        while ((text in all(context)) != wanted) {
+            if (System.nanoTime() > end) return false
+            Thread.sleep(1)
+        }
+        return true
+    }
 
     /** How often the game draws the hearts, the crosshair and the line above the hotbar in a moment. */
     fun draws(context: ClientGameTestContext): List<Int> {

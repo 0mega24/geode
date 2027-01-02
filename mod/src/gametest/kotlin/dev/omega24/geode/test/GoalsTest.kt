@@ -5,6 +5,7 @@ import dev.omega24.geode.core.dataDir
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
+import dev.omega24.geode.game.SeenCounts
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
@@ -35,6 +36,7 @@ class GoalsTest : FabricClientGameTest {
             play("Mango")
             old()
             kinds()
+            slayers()
             profiles()
             screen()
             sizes()
@@ -85,7 +87,58 @@ class GoalsTest : FabricClientGameTest {
         have("Mithril Powder", 99_918)
     }
 
-    private fun have(name: String, count: Long) {
+    /** Runs and bosses from now on, and a level that nobody knows until the menu or a line says it. */
+    private fun slayers() {
+        listOf("25 nucleus runs", "100 sven packmaster", "wolf slayer 8").forEach { context.command("goals add $it") }
+        have("Nucleus runs", 0)
+        have("Sven Packmaster", 0)
+        have("Wolf Slayer", null)
+        open()
+        click("Wolf Slayer")
+        Fits.find(context, "Open the Slayer menu once to count")
+        picture("goals-unknown")
+        context.setScreen { null }
+        val wolf =
+            item(
+                Items.PLAYER_HEAD,
+                "",
+                "§c☠ §eSven Packmaster",
+                "",
+                "§7Wolf Slayer: §eLVL 6",
+                "",
+                "§eClick to view boss!",
+            )
+        fake.menu("Slayer", mapOf(12 to wolf))
+        have("Wolf Slayer", 6)
+        press(12)
+        check(first("Wolf Slayer") == Goal("Wolf Slayer", 7)) { "the key made ${Goals.all}" }
+        fake.closeMenu()
+        context.command("goals add wolf slayer 8")
+        fake.chat("  §r§6§lCRYSTAL NUCLEUS LOOT BUNDLE")
+        fake.chat("  §6§lNICE! SLAYER BOSS SLAIN!")
+        fake.chat("  §a§lSLAYER QUEST COMPLETE!")
+        fake.chat("   §eWolf Slayer LVL 7 §5- §7Next LVL in §d123,456 XP§7!")
+        have("Nucleus runs", 1)
+        have("Sven Packmaster", 1)
+        have("Wolf Slayer", 7)
+        open()
+        click("Wolf Slayer")
+        picture("goals-families")
+        context.input.setCursorPos(1.0, 1.0)
+        open()
+        context.input.typeChars("wolf")
+        context.settle()
+        picture("goals-search-wolf")
+        Fits.find(context, "Slayer boss")
+        context.setScreen { null }
+    }
+
+    private fun picture(name: String) {
+        context.on { it.gui.toastManager().clear() }
+        context.takeScreenshot(name)
+    }
+
+    private fun have(name: String, count: Long?) {
         fun now() = Goals.all.firstOrNull { it.item == name }?.let(Goals::have)
         waitFor(context, { "$name: ${now()} in place of $count" }) { now() == count }
     }
@@ -94,8 +147,10 @@ class GoalsTest : FabricClientGameTest {
         val before = context.on { Goals.all }
         play("Apple")
         waitFor(context, { "another profile has ${Goals.all}" }) { Goals.all.isEmpty() }
+        check(context.on { SeenCounts.of("Wolf Slayer") } == null) { "another profile has the same level" }
         play("Mango")
         waitFor(context, { "${Goals.all} in place of $before" }) { Goals.all == before }
+        have("Wolf Slayer", 7)
     }
 
     /** Every way to add, change and take away a goal, as you would do it with the mouse. */

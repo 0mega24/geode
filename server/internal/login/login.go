@@ -40,6 +40,9 @@ const Mojang = "https://sessionserver.mojang.com"
 var (
 	// ErrNo has one text for all reasons, so nobody learns who is on the list.
 	ErrNo = errors.New("not signed in")
+	// ErrGone means that the game was signed in before, and that since then all of the account was deleted here. So a delete
+	// on one PC ends the yes of the others too.
+	ErrGone = errors.New("all about this account was deleted")
 	// ErrSilent means that Mojang gave no answer, so nobody gets in.
 	ErrSilent = errors.New("no answer from Mojang, try again later")
 
@@ -52,6 +55,8 @@ type Check struct {
 	Name string `json:"name"`
 	ID   string `json:"id"`
 	Word string `json:"word"`
+	// Again says that this PC was signed in before, so the player's yes may be older than a delete.
+	Again bool `json:"again"`
 }
 
 type Token struct {
@@ -121,7 +126,9 @@ func (s *Service) sign(body []byte) []byte {
 // end says until when the word is good. Only a word that this key signed has one.
 func (s *Service) end(word string) (time.Time, bool) {
 	raw, err := base64.RawURLEncoding.Strict().DecodeString(word)
-	if err != nil || len(raw) != 16+8+sha256.Size || !hmac.Equal(raw[24:], s.sign(raw[:24])) {
+	// The decoder leaves line breaks out, and then the same word would count as a new one.
+	isSame := base64.RawURLEncoding.EncodeToString(raw) == word
+	if err != nil || !isSame || len(raw) != 16+8+sha256.Size || !hmac.Equal(raw[24:], s.sign(raw[:24])) {
 		return time.Time{}, false
 	}
 	end := time.UnixMilli(int64(binary.BigEndian.Uint64(raw[16:24])))
@@ -130,7 +137,7 @@ func (s *Service) end(word string) (time.Time, bool) {
 
 // use is true once for each word.
 func (s *Service) use(ctx context.Context, word string, end time.Time) (bool, error) {
-	if err := s.db.DropOldWords(ctx); err != nil {
+	if err := errors.Join(s.db.DropOldWords(ctx), s.db.DropOldTokens(ctx)); err != nil {
 		return false, err
 	}
 	rows, err := s.db.UseWord(ctx, q.UseWordParams{Word: word, Until: end})
@@ -143,9 +150,6 @@ func (s *Service) SignIn(ctx context.Context, c Check) (Token, error) {
 	if !good || !name.MatchString(c.Name) || !s.plays(c.ID) {
 		return Token{}, ErrNo
 	}
-	if !s.asks.Allow() {
-		return Token{}, ErrSilent
-	}
 	fresh, err := s.use(ctx, c.Word, end)
 	if err != nil {
 		return Token{}, err
@@ -153,12 +157,25 @@ func (s *Service) SignIn(ctx context.Context, c Check) (Token, error) {
 	if !fresh {
 		return Token{}, ErrNo
 	}
+	// Only now, or one used word could eat the questions of everybody.
+	if !s.asks.Allow() {
+		return Token{}, ErrSilent
+	}
 	id, err := s.joined(ctx, c.Name, join(s.address, c.Word))
 	if err != nil {
 		return Token{}, err
 	}
 	if id != c.ID {
 		return Token{}, ErrNo
+	}
+	if c.Again {
+		isKnown, err := s.db.IsKnown(ctx, id)
+		if err != nil {
+			return Token{}, err
+		}
+		if !isKnown {
+			return Token{}, ErrGone
+		}
 	}
 	token := base64.RawURLEncoding.EncodeToString(random(32))
 	until := time.Now().Add(tokenLasts)

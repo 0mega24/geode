@@ -324,6 +324,15 @@ func (q *Queries) DropOldHours(ctx context.Context) error {
 	return err
 }
 
+const dropOldTokens = `-- name: DropOldTokens :exec
+DELETE FROM tokens WHERE until < now()
+`
+
+func (q *Queries) DropOldTokens(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, dropOldTokens)
+	return err
+}
+
 const dropOldWords = `-- name: DropOldWords :exec
 DELETE FROM login_words WHERE until < now()
 `
@@ -447,6 +456,20 @@ func (q *Queries) Goals(ctx context.Context) ([]Goal, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const isKnown = `-- name: IsKnown :one
+SELECT (EXISTS (SELECT FROM tokens t WHERE t.account = $1::text::uuid)
+  OR EXISTS (SELECT FROM player_pcs p WHERE p.account = $1::text::uuid)
+  OR EXISTS (SELECT FROM shared_goal_members m WHERE m.account = $1::text::uuid AND m.state <> 'asked'))::bool
+`
+
+// What others say of the account does not count: somebody may ask it to join a goal at any time.
+func (q *Queries) IsKnown(ctx context.Context, account string) (bool, error) {
+	row := q.db.QueryRow(ctx, isKnown, account)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const isOn = `-- name: IsOn :one

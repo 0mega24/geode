@@ -97,7 +97,7 @@ func startServer(tb testing.TB, players int, settings ...string) *server {
 	home, open := freeAddress(tb), freeAddress(tb)
 	s := &server{t: tb, db: pgtest.New(tb), home: "http://" + home, players: "http://" + open, log: filepath.Join(dir, "log")}
 	s.env = append(os.Environ(), isServer+"=1", "GEODE_DB="+s.db, "GEODE_TOKEN_FILE="+secret,
-		"GEODE_LISTEN_HOME="+home, "GEODE_LISTEN_PLAYERS="+open, "GEODE_ADDRESS="+open,
+		"GEODE_LISTEN_HOME="+home, "GEODE_LISTEN_PLAYERS="+open, "GEODE_ADDRESS="+open, "GEODE_PROXIES=127.0.0.1/32",
 		"GEODE_PLAYERS="+strings.Join(ids, " "), "HTTPS_PROXY=http://127.0.0.1:1")
 	s.env = append(s.env, settings...)
 	cmd := s.command()
@@ -118,7 +118,7 @@ func startServer(tb testing.TB, players int, settings ...string) *server {
 			return false
 		}
 		answer.Body.Close()
-		return answer.StatusCode == http.StatusOK
+		return answer.StatusCode == http.StatusNotFound // what there is for the owner is not for strangers
 	})
 	return s
 }
@@ -158,11 +158,17 @@ type player struct {
 	s     *server
 	id    string
 	token string
+	home  string
 	run   string
 	party []string
 	heard func(from string, f party.Fact)
 	conn  *websocket.Conn
 	lost  atomic.Int32 // lines that ended
+}
+
+// header says who it is, and that each player calls from a home of their own.
+func (p *player) header() http.Header {
+	return http.Header{"Authorization": {"Bearer " + p.token}, "X-Forwarded-For": {p.home}}
 }
 
 // signedIn gives players in parties of so many.
@@ -172,7 +178,7 @@ func (s *server) signedIn(count, each int) []*player {
 	all := make([]*player, count)
 	for n := range all {
 		first := n / each * each
-		p := &player{s: s, id: account(n), token: fmt.Sprintf("token-%d", n), run: fmt.Sprintf("m%d", first)}
+		p := &player{s: s, id: account(n), token: fmt.Sprintf("token-%d", n), home: fmt.Sprintf("10.1.%d.%d", n/250, n%250+1), run: fmt.Sprintf("m%d", first)}
 		for other := range each {
 			p.party = append(p.party, account(first+other))
 		}
@@ -192,7 +198,7 @@ func (s *server) signedIn(count, each int) []*player {
 func (p *player) connect(ctx context.Context) (ended func()) {
 	p.s.t.Helper()
 	conn, _, err := websocket.Dial(ctx, p.s.players+"/v1/bus", &websocket.DialOptions{
-		HTTPHeader: http.Header{"Authorization": {"Bearer " + p.token}},
+		HTTPHeader: p.header(),
 	})
 	if err != nil {
 		p.s.t.Fatal(err)

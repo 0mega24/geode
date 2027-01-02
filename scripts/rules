@@ -27,7 +27,7 @@ LIMITS = {
     "silent-catch": 5,
     "blocking": 40,
     "no-real-line": 55,
-    "untested-module": 1,
+    "untested-module": 0,
     "fixed-wait": 197,
     "own-clock": 4,
     "shortcut": 3,
@@ -210,7 +210,7 @@ def scan(root):
     def untested():
         named = "".join(tests.values())
         for m in modules:
-            if not re.search(rf'(?i)"{m}[."]|module\.{m}\b', named):
+            if not re.search(rf'(?i)"{m}[ ."]|module\.{m}\b', named):
                 yield head(m), 1, f"no test names the module {m}"
 
     server_text = (

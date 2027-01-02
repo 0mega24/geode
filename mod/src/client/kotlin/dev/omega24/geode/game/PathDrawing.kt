@@ -5,6 +5,7 @@ import net.minecraft.util.Util
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.sqrt
 
 /** [starts] is how far in front of you it begins. The flat ones lie on the ground. */
 enum class PathStyle(val word: String, val starts: Double, val isFlat: Boolean) {
@@ -31,6 +32,7 @@ class PathLook(
 class PathDrawing(private val brush: Brush, private val style: PathStyle, private val look: PathLook) {
     /** What is flat has its own sizes, for a line of the usual width. */
     private val size = look.width / USUAL
+    private val plain = if (style == PathStyle.LINE) THIN else STEEP
 
     /** From [from], and then the points from [next] on. */
     fun draw(from: Vec3, points: List<Vec3>, next: Int) {
@@ -73,16 +75,30 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
     }
 
     private fun piece(from: Vec3, to: Vec3, gone: Double, fade: Double, isSteep: Boolean) = when {
-        isSteep || style == PathStyle.LINE -> faded(from, to, look.color, fade * 0.7, look.width)
-        style == PathStyle.BAND -> band(from, to, fade)
-        else -> edged(from, to, gone, fade)
+        isSteep || style == PathStyle.LINE -> {
+            faded(
+                from,
+                to,
+                look.color,
+                fade * plain.strength,
+                look.width * plain.wider,
+            )
+        }
+
+        style == PathStyle.BAND -> {
+            band(from, to, fade)
+        }
+
+        else -> {
+            edged(from, to, gone, fade)
+        }
     }
 
     private fun light(from: Vec3, to: Vec3, gone: Double, fade: Double, isSteep: Boolean) {
         val bright = lighter(look.color)
         when {
             isSteep || style == PathStyle.LINE -> {
-                faded(from, to, bright, fade, look.width * 2)
+                faded(from, to, bright, fade, look.width * plain.wider * 2)
             }
 
             style == PathStyle.BAND -> {
@@ -146,17 +162,21 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
     private fun faded(from: Vec3, to: Vec3, color: Int, strength: Double, width: Float) {
         val way = to.subtract(from)
         val length = way.length()
-        val nearest = (brush.eye.subtract(from).dot(way) / (length * length)).coerceIn(0.0, 1.0)
-        if (from.lerp(to, nearest).distanceTo(brush.eye) > CLEAR) {
-            return brush.line(from, to, color.fade(strength), width, look.through)
-        }
-        val count = ceil(length / PART).toInt()
+        val nearest = brush.eye.subtract(from).dot(way) / (length * length)
+        val beside = from.lerp(to, nearest).distanceToSqr(brush.eye)
+        val reach = sqrt((plain.clear * plain.clear - beside).coerceAtLeast(0.0)) / length
+        val begin = (nearest - reach).coerceIn(0.0, 1.0)
+        val finish = (nearest + reach).coerceIn(0.0, 1.0)
+        if (begin > 0) brush.line(from, from.lerp(to, begin), color.fade(strength), width, look.through)
+        val count = ceil((finish - begin) * length / PART).toInt()
         for (i in 0 until count) {
-            val start = from.lerp(to, i.toDouble() / count)
-            val end = from.lerp(to, (i + 1.0) / count)
-            val near = ((start.lerp(end, 0.5).distanceTo(brush.eye) - BLIND) / (CLEAR - BLIND)).coerceAtMost(1.0)
+            val start = from.lerp(to, begin + (finish - begin) * i / count)
+            val end = from.lerp(to, begin + (finish - begin) * (i + 1) / count)
+            val away = start.lerp(end, 0.5).distanceTo(brush.eye)
+            val near = ((away - plain.blind) / (plain.clear - plain.blind)).coerceAtMost(1.0)
             if (near > 0) brush.line(start, end, color.fade(strength * near), width, look.through)
         }
+        if (finish < 1) brush.line(from.lerp(to, finish), to, color.fade(strength), width, look.through)
     }
 
     private fun Int.fade(share: Double) = (this and 0xFFFFFF) or ((share * 255).toInt() shl 24)
@@ -169,10 +189,8 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
         const val PIECE = 0.7
         const val APART = 4.0
 
-        /** Blocks from your eyes: nothing of a line is nearer than the first, and from the second on it is all there. */
-        const val BLIND = 1.0
-        const val CLEAR = 3.0
-        const val PART = 0.5
+        /** Blocks: one of the short parts near your eyes. */
+        const val PART = 0.2
 
         /** Blocks above the ground: one that lies on it, and what lies on that. */
         const val FLAT = 0.06
@@ -192,6 +210,18 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
         const val DARK = 0
     }
 }
+
+/**
+ * A line without an edge: how many times the width that is set, and how much of it you see. Nothing of it is nearer to
+ * your eyes than [blind] blocks, and from [clear] on it is all there.
+ */
+private class PlainLine(val wider: Float, val strength: Double, val blind: Double, val clear: Double)
+
+/** You see it at once, also right in front of your feet. */
+private val THIN = PlainLine(1.5f, 0.95, 0.3, 0.9)
+
+/** Where a style that lies on the ground goes straight up or down. */
+private val STEEP = PlainLine(1f, 0.7, 1.0, 3.0)
 
 /** The line without its first [skip] blocks. */
 fun ahead(line: List<Vec3>, skip: Double): List<Vec3> {

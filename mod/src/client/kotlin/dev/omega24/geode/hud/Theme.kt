@@ -134,6 +134,19 @@ object Theme {
     /** The colour with this name, or of a text such as `#FF88CC`; null for anything else. */
     fun named(name: String) = named[name]?.argb ?: if (name.startsWith("#")) parse(name) else null
 
+    /** Ready ones for a name, from the first letter to the last. */
+    val gradients = linkedMapOf(
+        "Rainbow" to "FF6B6B FFD166 8EF08E 7FE8FF 86A8FF C88CFF",
+        "Sunset" to "FFD166 FF8C5A E0529C",
+        "Fire" to "FFE97A FF8A3D D63A2F",
+        "Gold" to "FFF3B0 FFB84D B8792A",
+        "Forest" to "D4F29B 5FC46B 2B8A6B",
+        "Ocean" to "9FF5E4 3FB6E8 3F66D6",
+        "Ice" to "FFFFFF BFEFFF 7FC4FF",
+        "Galaxy" to "7FB4FF A66BFF FF7BD5",
+        "Candy" to "FF8CF5 FFC9E8 8CE6FF",
+    ).mapValues { (_, colors) -> colors.split(' ').mapNotNull(::parse) }
+
     /** What a card or a page is filled with. */
     val ground get() = ARGB.opaque(panel)
 

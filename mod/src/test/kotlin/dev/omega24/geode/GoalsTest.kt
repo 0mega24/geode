@@ -48,6 +48,14 @@ class GoalsTest {
         "25 wolf slayer" gives (Goal("Sven Packmaster", 25) to GoalKind.SLAYER_BOSS),
         "6 vampire slayer" gives (Goal("Riftstalker Bloodfiend", 6) to GoalKind.SLAYER_BOSS),
         "100 sven packmaster" gives (Goal("sven packmaster", 100) to GoalKind.SLAYER_BOSS),
+        "mining 60" gives (Goal("mining", 60) to GoalKind.SKILL),
+        "Combat skill 40" gives (Goal("Combat", 40) to GoalKind.SKILL),
+        "catacombs 30" gives (Goal("catacombs", 30) to GoalKind.DUNGEON),
+        "cobblestone collection 100k" gives (Goal("cobblestone collection", 100_000) to GoalKind.COLLECTION),
+        "1.5m coal collection" gives (Goal("coal collection", 1_500_000) to GoalKind.COLLECTION),
+        "10 catacombs floor 7" gives (Goal("catacombs floor 7", 10) to GoalKind.RUNS),
+        "5 infernal kuudra" gives (Goal("infernal kuudra", 5) to GoalKind.RUNS),
+        "mining 0" gives (Goal("mining 0", 0) to GoalKind.NOTE),
         "Beat floor 7" gives (Goal("Beat floor 7", 0) to GoalKind.NOTE),
         "wolf slayer" gives (Goal("wolf slayer", 0) to GoalKind.NOTE),
         "Talk to Jax" gives (Goal("Talk to Jax", 0) to GoalKind.NOTE),
@@ -163,19 +171,9 @@ class GoalsTest {
         "wolf" gives listOf("Wolf Slayer" to "Slayer", "Sven Packmaster" to "Slayer boss"),
         "sven" gives listOf("Wolf Slayer" to "Slayer", "Sven Packmaster" to "Slayer boss"),
         "nucleus" gives listOf("Nucleus runs" to "Runs"),
+        "floor 7" gives listOf("Catacombs Floor 7" to "Runs", "Master Mode Floor 7" to "Runs"),
         "gemstone p" gives listOf("Gemstone Powder" to "Powder"),
-    ) { part -> GoalKind.entries.flatMap { kind -> kind.find(part).map { it to kind.title } } }
-
-    /** An entry in the menu of Maddox, as recorded. */
-    @TestFactory
-    fun `a slayer in the menu is a goal for its next level`() = table(
-        listOf("Rabid Wolf genetically modified", "", "Wolf Slayer: LVL 7", "", "Click to view boss!") gives
-            ("Wolf Slayer" to 8L),
-        listOf("Wolf Slayer: LVL 9") gives null,
-        listOf("Vampire Slayer: LVL 5") gives null,
-        listOf("Glacite Walker Slayer", "Slay 50 Glacite Walkers.") gives null,
-        rule = Pointed::level,
-    )
+    ) { part -> (GoalKind.entries - GoalKind.COLLECTION).flatMap { kind -> kind.find(part).map { it to kind.title } } }
 
     /** The text of a perk in the tree, as Hypixel writes it. */
     @TestFactory

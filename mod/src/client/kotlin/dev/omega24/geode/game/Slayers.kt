@@ -15,7 +15,6 @@ object Slayers {
     private val KINDS by HypixelValues.rows("slayer.kinds", columns = 3) { (kind, boss, most) ->
         Slayer("$kind Slayer", boss, most.toLong())
     }
-    private val MENU by HypixelValues.pattern("slayer.menu")
     private val MENU_LEVEL by HypixelValues.pattern("slayer.menu_level")
     private val COMPLETE by HypixelValues.pattern("slayer.complete")
     private val LEVEL by HypixelValues.pattern("slayer.level")
@@ -33,10 +32,6 @@ object Slayers {
         Chats.heard.listen { message ->
             slain(message.plain)?.let(count)
             level(message.plain)?.let { (name, level) -> SeenCounts.see(name, level) }
-        }
-        Menus.filled.listen { menu ->
-            if (!MENU.matches(menu.title)) return@listen
-            menu.slots.mapNotNull { menuLevel(it.lore) }.forEach { (name, level) -> SeenCounts.see(name, level) }
         }
     }
 

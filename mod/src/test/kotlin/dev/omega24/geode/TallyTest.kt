@@ -5,6 +5,7 @@ import dev.omega24.geode.data.Amount
 import dev.omega24.geode.data.Catalog
 import dev.omega24.geode.data.Recipe
 import dev.omega24.geode.data.SkyItem
+import dev.omega24.geode.game.Collected
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Procs
@@ -13,7 +14,6 @@ import dev.omega24.geode.game.Tally
 import dev.omega24.geode.module.alerts.BigLines
 import dev.omega24.geode.module.alerts.Triggers
 import dev.omega24.geode.module.info.ServerSpeed
-import dev.omega24.geode.module.rates.Collected
 import dev.omega24.geode.module.rates.Run
 import dev.omega24.geode.module.rates.Units
 import org.junit.jupiter.api.TestFactory

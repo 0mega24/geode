@@ -9,11 +9,15 @@ import dev.omega24.geode.data.MissingIngredients
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.DungeonRuns
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.GoalKind
+import dev.omega24.geode.game.GoalSource
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Icons
+import dev.omega24.geode.game.MenuCounts
 import dev.omega24.geode.game.Owned
+import dev.omega24.geode.game.Procs
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Sacks
 import dev.omega24.geode.game.SeenCounts
@@ -40,10 +44,22 @@ internal fun picture(goal: Goal): ItemStack = when (goal.kind) {
     GoalKind.COINS -> ItemStack(Items.GOLD_INGOT)
     GoalKind.POWDER -> Cards.powderIcon(goal.item)
     GoalKind.COMMISSIONS -> Icons.of("hotm")
-    GoalKind.RUNS -> ItemStack(Items.AMETHYST_CLUSTER)
+    GoalKind.RUNS -> run(goal.item)
+    GoalKind.SKILL -> Icons.of("skills")
+    GoalKind.DUNGEON -> ItemStack(Items.WITHER_SKELETON_SKULL)
+    GoalKind.COLLECTION -> named(goal.item.removeSuffix(MenuCounts.COLLECTION)) ?: Icons.of("collection")
     GoalKind.SLAYER, GoalKind.SLAYER_BOSS -> boss(goal.item) ?: ItemStack(Items.IRON_SWORD)
     GoalKind.ITEM -> Goals.id(goal)?.let(SkyItems::stack) ?: ItemStack(Items.PAPER)
     GoalKind.NOTE -> SkyItems.catalog?.idOf(goal.item)?.let(SkyItems::stack) ?: ItemStack(Items.PAPER)
+}
+
+private fun named(item: String) = SkyItems.catalog?.idOf(item)?.let(SkyItems::stack)
+
+/** Kuudra has a key for each tier; the first is only a Kuudra Key. */
+private fun run(name: String) = when {
+    name == Procs.NUCLEUS_RUNS -> ItemStack(Items.AMETHYST_CLUSTER)
+    name in DungeonRuns.tiers -> named("$name Key") ?: named("Kuudra Key") ?: ItemStack(Items.MAGMA_CREAM)
+    else -> ItemStack(Items.WITHER_SKELETON_SKULL)
 }
 
 /** The item data has each boss by its tier. */
@@ -99,11 +115,11 @@ internal class GoalDetails(
         )
     }
 
-    private fun unknown(goal: Goal) = when (goal.kind) {
-        GoalKind.POWDER -> "Go to the Dwarven Mines once to count"
-        GoalKind.SLAYER -> "Open the Slayer menu once to count"
-        GoalKind.COINS -> "Purse not seen yet"
-        GoalKind.ITEM, GoalKind.COMMISSIONS, GoalKind.RUNS, GoalKind.SLAYER_BOSS, GoalKind.NOTE -> ""
+    private fun unknown(goal: Goal) = when (goal.kind.source) {
+        GoalSource.POWDER -> "Go to the Dwarven Mines once to count"
+        GoalSource.SEEN -> "Open ${goal.kind.menu.ifEmpty { goal.item }} once to count"
+        GoalSource.COINS -> "Purse not seen yet"
+        GoalSource.ITEMS, GoalSource.EVENTS, GoalSource.NONE -> ""
     }
 
     private fun ago(at: Long) = (Dates.now() - at).let { if (it < MINUTE) "just now" else "${Times.minutes(it)} ago" }

@@ -164,9 +164,9 @@ class GoalsTest : FabricClientGameTest {
         fake
             .menu(
                 "Dungeoneering",
-                mapOf(12 to item(Items.PLAYER_HEAD, "", "§cThe Catacombs 10", "§7Complete this dungeon")),
+                mapOf(12 to item(Items.PLAYER_HEAD, "", "§cThe Catacombs 20", "§7Complete this dungeon")),
             )
-        have("Catacombs", 10)
+        have("Catacombs", 20)
         val lore =
             arrayOf(
                 "§7View all your Diamond Collection",
@@ -200,7 +200,7 @@ class GoalsTest : FabricClientGameTest {
     private fun others() {
         val before = context.on { Goals.all }
         context.on { Goals.change { emptyList() } }
-        val goals = listOf("heart of the mountain 8", "zealot bestiary 10", "1k gold essence", "200 museum items")
+        val goals = listOf("heart of the mountain 8", "zealot bestiary 10", "200k gold essence", "200 museum items")
         goals.forEach { context.command("goals add $it") }
         have("Zealot Bestiary", null)
         val tiers = listOf(7 to "§eTier 7", 6 to "§aTier 6", 5 to "§aTier 5").map { (tier, name) ->
@@ -209,9 +209,9 @@ class GoalsTest : FabricClientGameTest {
         }
         fake.menu("Heart of the Mountain", mapOf(0 to tiers[0], 9 to tiers[1], 18 to tiers[2]))
         have("Heart of the Mountain", 6)
-        val gold = item(Items.GOLD_INGOT, "", "§dGold Essence Shop", "§7Your Gold Essence: §d517")
+        val gold = item(Items.GOLD_INGOT, "", "§dGold Essence Shop", "§7Your Gold Essence: §d123,456")
         fake.menu("Gold Essence Shop", mapOf(4 to gold))
-        have("Gold Essence", 517)
+        have("Gold Essence", 123_456)
         val museum = item(Items.PLAYER_HEAD, "", "§9Museum", "§7Items Donated: §e18.9%", "§2§l§m      §f §e123§6/§e647")
         fake.menu("Your Museum", mapOf(4 to museum))
         have("Museum Items", 123)

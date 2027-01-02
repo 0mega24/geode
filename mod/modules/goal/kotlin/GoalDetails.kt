@@ -80,7 +80,7 @@ internal class GoalDetails(
     private val onRemove: (Goal) -> Unit,
 ) {
     fun StyledComponents.all(goal: Goal?): Box {
-        if (goal == null) return text("§7Type a goal above, or pick one to begin with")
+        if (goal == null) return text("§7Type a goal above or pick an example")
         val parts = listOfNotNull(
             pictured(picture(picture(goal)), text("$goal")),
             pictured(row(if (goal.kind.isLevel) "§7Level" else "§7Amount"), field(amount, "e.g. 2x64")).takeIf {

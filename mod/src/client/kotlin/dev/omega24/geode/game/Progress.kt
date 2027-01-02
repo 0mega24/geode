@@ -77,7 +77,7 @@ object Progress {
         SeenCounts.seeAtLeast(known.named(name) ?: name, level)
     }
 
-    /** `Flaming Worm XIV ➡ XV` as Flaming Worm Bestiary and 15. */
+    /** `Flaming Worm VII ➡ VIII` as Flaming Worm Bestiary and 8. */
     fun up(line: String): Pair<String, Long>? {
         MILESTONE_UP.find(line)?.let { found -> return roman(found.groupValues[1])?.let { MILESTONE to it.toLong() } }
         val (name, level) = BESTIARY_UP.find(line)?.destructured ?: return null

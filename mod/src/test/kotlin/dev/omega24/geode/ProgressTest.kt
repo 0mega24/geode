@@ -21,7 +21,7 @@ class ProgressTest {
 
     private fun heart(tier: Int, vararg lore: String) = Entry("Heart of the Mountain", "Tier $tier", *lore)
 
-    private val garden = Entry("Desk", "Garden Level XIV", "", "Progress to Level XV: 12.3%", "       1,234/10k")
+    private val garden = Entry("Desk", "Garden Level XII", "", "Progress to Level XIII: 12.3%", "       1,234/10k")
     private val museum = Entry("Your Museum", "Museum", "Items Donated: 18.9%", "       123/647", "", "Top Items")
     private val essence = Entry("Gold Essence Shop", "Gold Essence Shop", "", "Your Gold Essence: 1,234")
     private val fish = Entry("Trophy Fish", "Blobfish", "Diamond ✖", "Gold ✔ (1)", "Silver ✔ (23)", "Bronze ✔ (1,234)")
@@ -36,20 +36,20 @@ class ProgressTest {
         ),
         Case(
             "a level to come",
-            Entry("SkyBlock Leveling", "Level 240", "Next Milestone Level"),
-            Shown("SkyBlock Level", null, 240),
+            Entry("SkyBlock Leveling", "Level 160", "Next Milestone Level"),
+            Shown("SkyBlock Level", null, 160),
         ),
         Case("a tier that is done", heart(4, "Rewards", "", "UNLOCKED"), Shown("Heart of the Mountain", 4, null, true)),
         Case("a tier on its way", heart(7, "       12,345/150k"), Shown("Heart of the Mountain", null, 7)),
         Case("a perk of it", Entry("Heart of the Mountain", "Mole", "Level 20", "ENABLED"), null),
-        Case("the garden", garden, Shown("Garden Level", 14, 15)),
+        Case("the garden", garden, Shown("Garden Level", 12, 13)),
         Case(
             "a milestone",
-            Entry("Bestiary Milestones", "Bestiary Milestone CXXIV", "Reward:", "", "Click to claim!"),
-            Shown("Bestiary Milestone", 124, null, true),
+            Entry("Bestiary Milestones", "Bestiary Milestone LXIV", "Reward:", "", "Click to claim!"),
+            Shown("Bestiary Milestone", 64, null, true),
         ),
         Case("the museum", museum, Shown("Museum Items", 123, null)),
-        Case("a part of it", Entry("Your Museum", "Mining", "Items Donated: 40.8%", "       31/76"), null),
+        Case("a part of it", Entry("Your Museum", "Mining", "Items Donated: 15.8%", "       12/76"), null),
         Case("essence", essence, Shown("Gold Essence", 1_234, null)),
         Case("what its shop sells", Entry("Gold Essence Shop", "Perk", "Your Gold Essence: 1,234"), null),
         Case("a trophy fish, all tiers", fish, Shown("Trophy Blobfish", 1_258, null)),
@@ -80,9 +80,9 @@ class ProgressTest {
 
     @TestFactory
     fun `a line in chat`() = table(
-        "                           Flaming Worm XIV ➡ XV" gives ("Flaming Worm Bestiary" to 15L),
-        "                                CXXI➡CXXII" gives ("Bestiary Milestone" to 122L),
-        "  SKILL LEVEL UP Combat XXXIII➜XXXIV" gives null,
+        "                           Flaming Worm VII ➡ VIII" gives ("Flaming Worm Bestiary" to 8L),
+        "                                LXIII➡LXIV" gives ("Bestiary Milestone" to 64L),
+        "  SKILL LEVEL UP Combat XX➜XXI" gives null,
         "[MVP+] Somebody: Zealot I ➡ II" gives null,
         rule = Progress::up,
     )
@@ -97,13 +97,13 @@ class ProgressTest {
     @Test
     fun `the tab list has some of them all the time`() {
         val lines = listOf(
-            *arrayOf("§b§lArea: §7Garden", " Garden Level: §aXIV §7(12.3%)", ""),
+            *arrayOf("§b§lArea: §7Garden", " Garden Level: §aXII §7(12.3%)", ""),
             *arrayOf("§e§lProfile: §aMango", " SB Level: §8[§9123§8] §b45/100 XP", ""),
             *arrayOf("§6§lBestiary:", " Diamond Goblin 12: §b34/50", " Golden Goblin 15: §b§lMAX"),
         )
         val wanted = listOf(
             "SkyBlock Level" to 123L,
-            "Garden Level" to 14L,
+            "Garden Level" to 12L,
             "Diamond Goblin Bestiary" to 12L,
             "Golden Goblin Bestiary" to 15L,
         )

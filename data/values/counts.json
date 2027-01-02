@@ -25,8 +25,8 @@
   "skill_up": {
     "match": "^\\s+SKILL LEVEL UP (\\w+) (?:[IVXLC\\d]+➜)?([IVXLC\\d]+)\\s*$",
     "yes": [
-      "  SKILL LEVEL UP Combat XXXIII➜XXXIV",
-      "  SKILL LEVEL UP Fishing 22➜23"
+      "  SKILL LEVEL UP Combat XX➜XXI",
+      "  SKILL LEVEL UP Fishing 7➜8"
     ],
     "no": [
       "[MVP+] Somebody: SKILL LEVEL UP Combat X➜XI"
@@ -49,8 +49,8 @@
   "name_level": {
     "match": "^(?:The )?(.+?)(?: ([IVXLC]+|\\d+))?$",
     "yes": [
-      "Combat XXXIII",
-      "The Catacombs 10",
+      "Combat XX",
+      "The Catacombs 20",
       "Healer"
     ]
   },
@@ -165,11 +165,11 @@
   "collection_next": {
     "match": "^([\\d,]+)/([\\d,.]+[kMB]?)$",
     "yes": [
-      "3,539/5k",
+      "12,345/20k",
       "123,456/1M"
     ],
     "no": [
-      "3.2M"
+      "1.2M"
     ]
   },
   "dungeon_runs": [
@@ -250,7 +250,7 @@
   "level_now": {
     "match": "^Progress to Level [IVXLC\\d]+:",
     "yes": [
-      "Progress to Level XV: 85.2%"
+      "Progress to Level XIII: 12.3%"
     ],
     "no": [
       "Progress to Level Up:"
@@ -271,14 +271,14 @@
   "garden_tab": {
     "match": "^([IVXLC\\d]+)(?: \\([\\d.]+%\\))?$",
     "yes": [
-      "XIV (12.3%)",
+      "XII (12.3%)",
       "XV"
     ]
   },
   "milestone_up": {
     "match": "^\\s+[IVXLC\\d]+➡([IVXLC\\d]+)\\s*$",
     "yes": [
-      "                                CXXI➡CXXII"
+      "                                LXIII➡LXIV"
     ]
   },
   "bestiary_menu": {
@@ -331,7 +331,7 @@
   "bestiary_up": {
     "match": "^\\s+(.+?) [IVXLC\\d]+ ➡ ([IVXLC\\d]+)\\s*$",
     "yes": [
-      "                           Flaming Worm XIV ➡ XV"
+      "                           Flaming Worm VII ➡ VIII"
     ],
     "no": [
       "[MVP+] Somebody: Zealot I ➡ II"
@@ -370,8 +370,8 @@
   "essence_has": {
     "match": "^Your .+ Essence: ([\\d,]+)$",
     "yes": [
-      "Your Undead Essence: 28,439",
-      "Your Sun Gecko Essence: 12"
+      "Your Undead Essence: 123,456",
+      "Your Sun Gecko Essence: 123"
     ]
   },
   "trophy_fish": [

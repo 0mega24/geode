@@ -125,20 +125,60 @@
         "value": {"type": "integer"}
       }
     },
+    "pc": {
+      "title": "me, pc: the public keys of this PC, signed with the chat key that Mojang gives the player. Before any goal.",
+      "type": "object",
+      "required": ["pc", "signs", "until", "key", "mojangs", "signature"],
+      "properties": {
+        "pc": {"$ref": "#/$defs/sealed", "description": "X25519: what only this PC can open is locked for it"},
+        "signs": {"$ref": "#/$defs/sealed", "description": "Ed25519: signs all that this PC seals"},
+        "until": {
+          "type": "integer",
+          "description": "When the chat key runs out, in milliseconds since 1970. It counts after that too."
+        },
+        "key": {"$ref": "#/$defs/sealed", "description": "The public chat key"},
+        "mojangs": {"$ref": "#/$defs/sealed", "description": "What Mojang signed: account, until, key"},
+        "signature": {
+          "$ref": "#/$defs/sealed",
+          "description": "The chat key over: geode pc, account, pc, signs, one a line"
+        }
+      }
+    },
     "setGoal": {
       "title": "goal/<id>, set: makes a goal, or changes an own one and invites more. The mod picks the id.",
       "type": "object",
       "required": ["wanted", "invite"],
       "properties": {
-        "wanted": {"$ref": "#/$defs/wanted"},
+        "wanted": {"$ref": "#/$defs/sealed", "description": "In it: wanted"},
         "invite": {"type": "array", "maxItems": 7, "items": {"$ref": "#/$defs/account"}}
       },
-      "description": "join, leave with {\"forget\": true} or {}, and end have no more than that. The server does not read wanted and report."
+      "description": "join, leave with {\"forget\": true} or {}, and end have no more than that. report is a text: in it, report. The server can open neither."
+    },
+    "keys": {
+      "title": "goal/<id>, keys: the keys of the goal, locked for one PC each. The next round takes the place of all before, when somebody left; the same round adds PCs.",
+      "type": "object",
+      "required": ["round", "rings"],
+      "properties": {
+        "round": {"type": "integer", "minimum": 0},
+        "rings": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "required": ["account", "pc", "ring"],
+            "properties": {
+              "account": {"$ref": "#/$defs/account"},
+              "pc": {"$ref": "#/$defs/sealed"},
+              "ring": {"$ref": "#/$defs/sealed"}
+            }
+          }
+        }
+      }
     },
     "wanted": {
-      "title": "What a goal counts. There is no name: players send each other no free text.",
+      "title": "In a seal of the maker: what a goal counts, and for whom its keys are locked. There is no name: players send each other no free text.",
       "type": "object",
-      "required": ["counts", "items"],
+      "required": ["counts", "items", "who", "at"],
       "properties": {
         "counts": {"$ref": "#/$defs/counts"},
         "items": {
@@ -147,11 +187,13 @@
           "maxProperties": 32,
           "propertyNames": {"$ref": "#/$defs/item"},
           "additionalProperties": {"type": "integer", "minimum": 1, "maximum": 1000000000000}
-        }
+        },
+        "who": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/account"}},
+        "at": {"type": "integer", "minimum": 1, "description": "The highest counts"}
       }
     },
     "report": {
-      "title": "goal/<id>, report: all that a member who joined has now, never a step",
+      "title": "In a seal of a member who joined: all that they have now, never a step",
       "description": "Gained: the total since joining; at is 0 and there are no chests. Owned: what is there now.",
       "type": "object",
       "required": ["at", "totals", "chests"],
@@ -178,12 +220,12 @@
             "topic": {"pattern": "^goal/"},
             "data": {
               "type": "object",
-              "required": ["maker", "started", "state", "wanted", "members"],
+              "required": ["maker", "started", "state", "wanted", "members", "round", "ringed"],
               "properties": {
                 "maker": {"$ref": "#/$defs/account"},
                 "started": {"type": "integer", "minimum": 1, "description": "Milliseconds since 1970"},
                 "state": {"$ref": "#/$defs/state"},
-                "wanted": {"$ref": "#/$defs/wanted"},
+                "wanted": {"$ref": "#/$defs/sealed"},
                 "members": {
                   "type": "object",
                   "maxProperties": 8,
@@ -193,9 +235,25 @@
                     "required": ["state"],
                     "properties": {
                       "state": {"$ref": "#/$defs/state"},
-                      "report": {"$ref": "#/$defs/report", "description": "Left out when this line has told it"}
+                      "report": {"$ref": "#/$defs/sealed", "description": "Left out when this line has told it"}
                     }
                   }
+                },
+                "round": {"type": "integer", "minimum": 0},
+                "ring": {"$ref": "#/$defs/sealed", "description": "For the PC that me, pc named"},
+                "ringed": {
+                  "type": "object",
+                  "maxProperties": 8,
+                  "propertyNames": {"$ref": "#/$defs/account"},
+                  "additionalProperties": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/sealed"}},
+                  "description": "The PCs that have keys"
+                },
+                "pcs": {
+                  "type": "object",
+                  "maxProperties": 8,
+                  "propertyNames": {"$ref": "#/$defs/account"},
+                  "additionalProperties": {"type": "array", "maxItems": 4, "items": {"$ref": "#/$defs/pc"}},
+                  "description": "Of all who are in it. Left out when this line has told them"
                 }
               }
             }
@@ -237,6 +295,7 @@
         }
       ]
     },
+    "sealed": {"type": "string", "pattern": "^[A-Za-z0-9+/]+=*$"},
     "state": {"type": "string", "pattern": "^(invited|joined|left)$"},
     "flat": {"type": "integer", "minimum": -30000000, "maximum": 30000000},
     "chest": {

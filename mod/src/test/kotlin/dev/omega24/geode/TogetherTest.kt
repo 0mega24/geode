@@ -10,6 +10,7 @@ import dev.omega24.geode.together.OwnedItems
 import dev.omega24.geode.together.PartyRun
 import dev.omega24.geode.together.Ping
 import dev.omega24.geode.together.SeenChest
+import dev.omega24.geode.together.Wanted
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import java.io.File
@@ -22,7 +23,8 @@ class TogetherTest {
     fun `messages of the server`() = listOf<Pair<String, (JsonElement) -> Any>>(
         "told" to Messages::told,
         "ping" to Messages::ping,
-        "goal" to { event -> Messages.goal(event) },
+        "goal" to Messages::lockedGoal,
+        "wanted" to { json -> Messages.wanted(json) },
         "goals" to Messages::goalIds,
         "answer" to Messages::answer,
         "word" to Messages::word,
@@ -37,7 +39,14 @@ class TogetherTest {
         Case("here", Messages.here(PartyRun("m12AB", setOf(ANNA, BEN))), sample("here")),
         Case("seen", Messages.seen(listOf(Fact("dungeon", "secret", "Deathmite/3", 1))), sample("seen")),
         Case("place", Messages.place(Ping(ANNA, -120, 69, 34, 0)), sample("place")),
-        Case("setGoal", Messages.setGoal(GoalCounting.GAINED, mapOf(TITANIUM to 512), setOf(BEN)), sample("setGoal")),
+        Case(
+            "wanted",
+            Messages.json(
+                Wanted(GoalCounting.GAINED, mapOf(TITANIUM to 512), setOf(ANNA, BEN), 1_798_700_000_000),
+            ),
+            sample("wanted"),
+        ),
+        Case("pc", Messages.json(Messages.card(sample("pc"))), sample("pc")),
         Case(
             "report",
             Messages.report(
@@ -49,7 +58,6 @@ class TogetherTest {
             ),
             sample("report"),
         ),
-        Case("a goal that is saved", Messages.json(Messages.goal(sample("goal"))), sample("goal")["data"]),
     ) { it }
 
     private fun sample(kind: String) =

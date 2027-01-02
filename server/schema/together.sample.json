@@ -263,101 +263,16 @@
     },
     "setGoal": {
       "good": {
-        "plain": {
-          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "for me alone": {"wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}}, "invite": []},
-        "what we own": {
-          "wanted": {"counts": "owned", "items": {"ENCHANTED_TITANIUM": 512}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "an id with a number behind it": {
-          "wanted": {"counts": "gained", "items": {"INK_SACK:4": 64}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "a field of later": {
-          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"],
-          "later": 1
-        }
+        "plain": {"wanted": "bG9ja2Vk", "invite": ["00000000-0000-4000-8000-00000000000b"]},
+        "nobody": {"wanted": "bG9ja2Vk", "invite": []}
       },
       "bad": {
-        "with a text": {
-          "wanted": {"counts": "gained", "items": {"Come to my island": 1}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "small letters": {
-          "wanted": {"counts": "gained", "items": {"titanium": 1}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "no items": {
-          "wanted": {"counts": "gained", "items": {}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "33 items": {
-          "wanted": {
-            "counts": "gained",
-            "items": {
-              "ITEM_0": 1,
-              "ITEM_1": 1,
-              "ITEM_2": 1,
-              "ITEM_3": 1,
-              "ITEM_4": 1,
-              "ITEM_5": 1,
-              "ITEM_6": 1,
-              "ITEM_7": 1,
-              "ITEM_8": 1,
-              "ITEM_9": 1,
-              "ITEM_10": 1,
-              "ITEM_11": 1,
-              "ITEM_12": 1,
-              "ITEM_13": 1,
-              "ITEM_14": 1,
-              "ITEM_15": 1,
-              "ITEM_16": 1,
-              "ITEM_17": 1,
-              "ITEM_18": 1,
-              "ITEM_19": 1,
-              "ITEM_20": 1,
-              "ITEM_21": 1,
-              "ITEM_22": 1,
-              "ITEM_23": 1,
-              "ITEM_24": 1,
-              "ITEM_25": 1,
-              "ITEM_26": 1,
-              "ITEM_27": 1,
-              "ITEM_28": 1,
-              "ITEM_29": 1,
-              "ITEM_30": 1,
-              "ITEM_31": 1,
-              "ITEM_32": 1
-            }
-          },
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "0 of it": {
-          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 0}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "half of one": {
-          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 1.5}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "too much": {
-          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 1000000000001}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "counts nothing": {
-          "wanted": {"counts": "stolen", "items": {"ENCHANTED_TITANIUM": 512}},
-          "invite": ["00000000-0000-4000-8000-00000000000b"]
-        },
-        "a name for an account": {
-          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
-          "invite": ["Anna"]
-        },
-        "8 invited": {
-          "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+        "not locked": {"wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}}, "invite": []},
+        "nothing": {"invite": []},
+        "nobody named": {"wanted": "bG9ja2Vk"},
+        "by name": {"wanted": "bG9ja2Vk", "invite": ["Ben"]},
+        "too long": {
+          "wanted": "bG9ja2Vk",
           "invite": [
             "00000000-0000-4000-8000-00000000000b",
             "00000000-0000-4000-8000-00000000000b",
@@ -368,8 +283,7 @@
             "00000000-0000-4000-8000-00000000000b",
             "00000000-0000-4000-8000-00000000000b"
           ]
-        },
-        "nobody is said": {"wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}}}
+        }
       }
     },
     "report": {
@@ -491,24 +405,28 @@
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "joined",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "wanted": "bG9ja2Vk",
             "members": {
-              "00000000-0000-4000-8000-00000000000a": {
-                "state": "joined",
-                "report": {
-                  "at": 1798700000000,
-                  "totals": {"ENCHANTED_TITANIUM": 140},
-                  "chests": {
-                    "cccccccccccccccccccccccccccccccc": {
-                      "read": 1798600000000,
-                      "items": {"ENCHANTED_TITANIUM": 64}
-                    }
-                  }
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
                 }
-              },
-              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
             }
           }
         },
@@ -519,10 +437,44 @@
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "invited",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
-            "members": {}
+            "wanted": "bG9ja2Vk",
+            "members": {},
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
+                }
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
+            }
+          }
+        },
+        "without a key, PCs known": {
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798700000000,
+            "state": "joined",
+            "wanted": "bG9ja2Vk",
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "round": 1,
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]}
           }
         }
       },
@@ -534,24 +486,28 @@
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "joined",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "wanted": "bG9ja2Vk",
             "members": {
-              "00000000-0000-4000-8000-00000000000a": {
-                "state": "joined",
-                "report": {
-                  "at": 1798700000000,
-                  "totals": {"ENCHANTED_TITANIUM": 140},
-                  "chests": {
-                    "cccccccccccccccccccccccccccccccc": {
-                      "read": 1798600000000,
-                      "items": {"ENCHANTED_TITANIUM": 64}
-                    }
-                  }
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
                 }
-              },
-              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
             }
           }
         },
@@ -562,24 +518,28 @@
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "joined",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "wanted": "bG9ja2Vk",
             "members": {
-              "00000000-0000-4000-8000-00000000000a": {
-                "state": "joined",
-                "report": {
-                  "at": 1798700000000,
-                  "totals": {"ENCHANTED_TITANIUM": 140},
-                  "chests": {
-                    "cccccccccccccccccccccccccccccccc": {
-                      "read": 1798600000000,
-                      "items": {"ENCHANTED_TITANIUM": 64}
-                    }
-                  }
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
                 }
-              },
-              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
             }
           }
         },
@@ -590,24 +550,28 @@
           "at": 1798700000000,
           "data": {
             "maker": "Anna",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "joined",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "wanted": "bG9ja2Vk",
             "members": {
-              "00000000-0000-4000-8000-00000000000a": {
-                "state": "joined",
-                "report": {
-                  "at": 1798700000000,
-                  "totals": {"ENCHANTED_TITANIUM": 140},
-                  "chests": {
-                    "cccccccccccccccccccccccccccccccc": {
-                      "read": 1798600000000,
-                      "items": {"ENCHANTED_TITANIUM": 64}
-                    }
-                  }
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
                 }
-              },
-              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
             }
           }
         },
@@ -618,145 +582,94 @@
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "king",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "wanted": "bG9ja2Vk",
             "members": {
-              "00000000-0000-4000-8000-00000000000a": {
-                "state": "joined",
-                "report": {
-                  "at": 1798700000000,
-                  "totals": {"ENCHANTED_TITANIUM": 140},
-                  "chests": {
-                    "cccccccccccccccccccccccccccccccc": {
-                      "read": 1798600000000,
-                      "items": {"ENCHANTED_TITANIUM": 64}
-                    }
-                  }
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
                 }
-              },
-              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
             }
           }
         },
-        "counts nothing": {
+        "not locked": {
           "v": 1,
           "topic": "goal/00000000-0000-4000-8000-0000000000f1",
           "kind": "goal",
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
-            "state": "joined",
-            "wanted": {"counts": "all", "items": {"ENCHANTED_TITANIUM": 512}},
-            "members": {
-              "00000000-0000-4000-8000-00000000000a": {
-                "state": "joined",
-                "report": {
-                  "at": 1798700000000,
-                  "totals": {"ENCHANTED_TITANIUM": 140},
-                  "chests": {
-                    "cccccccccccccccccccccccccccccccc": {
-                      "read": 1798600000000,
-                      "items": {"ENCHANTED_TITANIUM": 64}
-                    }
-                  }
-                }
-              },
-              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
-            }
-          }
-        },
-        "with a text": {
-          "v": 1,
-          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
-          "kind": "goal",
-          "at": 1798700000000,
-          "data": {
-            "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
-            "state": "joined",
-            "wanted": {"counts": "gained", "items": {"buy at my shop": 1}},
-            "members": {
-              "00000000-0000-4000-8000-00000000000a": {
-                "state": "joined",
-                "report": {
-                  "at": 1798700000000,
-                  "totals": {"ENCHANTED_TITANIUM": 140},
-                  "chests": {
-                    "cccccccccccccccccccccccccccccccc": {
-                      "read": 1798600000000,
-                      "items": {"ENCHANTED_TITANIUM": 64}
-                    }
-                  }
-                }
-              },
-              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
-            }
-          }
-        },
-        "33 items": {
-          "v": 1,
-          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
-          "kind": "goal",
-          "at": 1798700000000,
-          "data": {
-            "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "joined",
             "wanted": {
               "counts": "gained",
-              "items": {
-                "ITEM_0": 1,
-                "ITEM_1": 1,
-                "ITEM_2": 1,
-                "ITEM_3": 1,
-                "ITEM_4": 1,
-                "ITEM_5": 1,
-                "ITEM_6": 1,
-                "ITEM_7": 1,
-                "ITEM_8": 1,
-                "ITEM_9": 1,
-                "ITEM_10": 1,
-                "ITEM_11": 1,
-                "ITEM_12": 1,
-                "ITEM_13": 1,
-                "ITEM_14": 1,
-                "ITEM_15": 1,
-                "ITEM_16": 1,
-                "ITEM_17": 1,
-                "ITEM_18": 1,
-                "ITEM_19": 1,
-                "ITEM_20": 1,
-                "ITEM_21": 1,
-                "ITEM_22": 1,
-                "ITEM_23": 1,
-                "ITEM_24": 1,
-                "ITEM_25": 1,
-                "ITEM_26": 1,
-                "ITEM_27": 1,
-                "ITEM_28": 1,
-                "ITEM_29": 1,
-                "ITEM_30": 1,
-                "ITEM_31": 1,
-                "ITEM_32": 1
-              }
+              "items": {"ENCHANTED_TITANIUM": 512},
+              "who": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+              "at": 1798700000000
             },
             "members": {
-              "00000000-0000-4000-8000-00000000000a": {
-                "state": "joined",
-                "report": {
-                  "at": 1798700000000,
-                  "totals": {"ENCHANTED_TITANIUM": 140},
-                  "chests": {
-                    "cccccccccccccccccccccccccccccccc": {
-                      "read": 1798600000000,
-                      "items": {"ENCHANTED_TITANIUM": 64}
-                    }
-                  }
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
                 }
-              },
-              "00000000-0000-4000-8000-00000000000b": {"state": "left"}
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
+            }
+          }
+        },
+        "a report that is not locked": {
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798700000000,
+            "state": "joined",
+            "wanted": "bG9ja2Vk",
+            "members": {"00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": {}}},
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
+                }
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
             }
           }
         },
@@ -767,9 +680,56 @@
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "joined",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}}
+            "wanted": "bG9ja2Vk",
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
+                }
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
+            }
+          }
+        },
+        "no round": {
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798700000000,
+            "state": "joined",
+            "wanted": "bG9ja2Vk",
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
+                }
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
+            }
           }
         },
         "9 members": {
@@ -779,9 +739,9 @@
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "joined",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "wanted": "bG9ja2Vk",
             "members": {
               "00000000-0000-4000-8000-000000000000": {"state": "joined"},
               "00000000-0000-4000-8000-000000000001": {"state": "joined"},
@@ -792,6 +752,22 @@
               "00000000-0000-4000-8000-000000000006": {"state": "joined"},
               "00000000-0000-4000-8000-000000000007": {"state": "joined"},
               "00000000-0000-4000-8000-000000000008": {"state": "joined"}
+            },
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
+                }
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
             }
           }
         },
@@ -802,36 +778,86 @@
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "joined",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
-            "members": {"Anna": {"state": "joined"}}
+            "wanted": "bG9ja2Vk",
+            "members": {"Anna": {"state": "joined"}},
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
+                }
+              ],
+              "00000000-0000-4000-8000-00000000000b": []
+            }
           }
         },
-        "a report with a text": {
+        "a PC by name": {
           "v": 1,
           "topic": "goal/00000000-0000-4000-8000-0000000000f1",
           "kind": "goal",
           "at": 1798700000000,
           "data": {
             "maker": "00000000-0000-4000-8000-00000000000a",
-            "started": 1798600000000,
+            "started": 1798700000000,
             "state": "joined",
-            "wanted": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}},
+            "wanted": "bG9ja2Vk",
             "members": {
-              "00000000-0000-4000-8000-00000000000a": {
-                "state": "joined",
-                "report": {
-                  "at": 1798700000000,
-                  "totals": {"buy at my shop": 1},
-                  "chests": {
-                    "cccccccccccccccccccccccccccccccc": {
-                      "read": 1798600000000,
-                      "items": {"ENCHANTED_TITANIUM": 64}
-                    }
-                  }
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "Anna": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+                  "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
                 }
-              }
+              ]
+            }
+          }
+        },
+        "a PC without a signature": {
+          "v": 1,
+          "topic": "goal/00000000-0000-4000-8000-0000000000f1",
+          "kind": "goal",
+          "at": 1798700000000,
+          "data": {
+            "maker": "00000000-0000-4000-8000-00000000000a",
+            "started": 1798700000000,
+            "state": "joined",
+            "wanted": "bG9ja2Vk",
+            "members": {
+              "00000000-0000-4000-8000-00000000000a": {"state": "joined", "report": "bG9ja2Vk"},
+              "00000000-0000-4000-8000-00000000000b": {"state": "joined"}
+            },
+            "round": 1,
+            "ring": "bG9ja2Vk",
+            "ringed": {"00000000-0000-4000-8000-00000000000a": ["a2V5IHRoYXQgb3BlbnM="]},
+            "pcs": {
+              "00000000-0000-4000-8000-00000000000a": [
+                {
+                  "pc": "a2V5IHRoYXQgb3BlbnM=",
+                  "signs": "a2V5IHRoYXQgc2lnbnM=",
+                  "until": 1798800000000,
+                  "key": "Y2hhdCBrZXk=",
+                  "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw=="
+                }
+              ]
             }
           }
         }
@@ -873,6 +899,131 @@
       "bad": {
         "to what": {"v": 1, "topic": "me", "kind": "done", "at": 1798700000000, "data": {}},
         "nothing": {"v": 1, "topic": "me", "kind": "done"}
+      }
+    },
+    "pc": {
+      "good": {
+        "plain": {
+          "pc": "a2V5IHRoYXQgb3BlbnM=",
+          "signs": "a2V5IHRoYXQgc2lnbnM=",
+          "until": 1798800000000,
+          "key": "Y2hhdCBrZXk=",
+          "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+          "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
+        }
+      },
+      "bad": {
+        "no key": {
+          "signs": "a2V5IHRoYXQgc2lnbnM=",
+          "until": 1798800000000,
+          "key": "Y2hhdCBrZXk=",
+          "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw==",
+          "signature": "c2lnbmF0dXJlIG9mIHRoZSBjaGF0IGtleQ=="
+        },
+        "no signature": {
+          "pc": "a2V5IHRoYXQgb3BlbnM=",
+          "signs": "a2V5IHRoYXQgc2lnbnM=",
+          "until": 1798800000000,
+          "key": "Y2hhdCBrZXk=",
+          "mojangs": "c2lnbmF0dXJlIG9mIE1vamFuZw=="
+        }
+      }
+    },
+    "keys": {
+      "good": {
+        "plain": {
+          "round": 1,
+          "rings": [
+            {"account": "00000000-0000-4000-8000-00000000000b", "pc": "a2V5IHRoYXQgb3BlbnM=", "ring": "bG9ja2Vk"}
+          ]
+        }
+      },
+      "bad": {
+        "no round": {
+          "rings": [
+            {"account": "00000000-0000-4000-8000-00000000000b", "pc": "a2V5IHRoYXQgb3BlbnM=", "ring": "bG9ja2Vk"}
+          ]
+        },
+        "for nobody": {
+          "round": 1,
+          "rings": [{"account": "00000000-0000-4000-8000-00000000000b", "ring": "bG9ja2Vk"}]
+        }
+      }
+    },
+    "wanted": {
+      "good": {
+        "plain": {
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "who": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "at": 1798700000000
+        }
+      },
+      "bad": {
+        "counts nothing": {
+          "counts": "all",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "who": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "at": 1798700000000
+        },
+        "with a text": {
+          "counts": "gained",
+          "items": {"buy at my shop": 1},
+          "who": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "at": 1798700000000
+        },
+        "33 items": {
+          "counts": "gained",
+          "items": {
+            "ITEM_0": 1,
+            "ITEM_1": 1,
+            "ITEM_2": 1,
+            "ITEM_3": 1,
+            "ITEM_4": 1,
+            "ITEM_5": 1,
+            "ITEM_6": 1,
+            "ITEM_7": 1,
+            "ITEM_8": 1,
+            "ITEM_9": 1,
+            "ITEM_10": 1,
+            "ITEM_11": 1,
+            "ITEM_12": 1,
+            "ITEM_13": 1,
+            "ITEM_14": 1,
+            "ITEM_15": 1,
+            "ITEM_16": 1,
+            "ITEM_17": 1,
+            "ITEM_18": 1,
+            "ITEM_19": 1,
+            "ITEM_20": 1,
+            "ITEM_21": 1,
+            "ITEM_22": 1,
+            "ITEM_23": 1,
+            "ITEM_24": 1,
+            "ITEM_25": 1,
+            "ITEM_26": 1,
+            "ITEM_27": 1,
+            "ITEM_28": 1,
+            "ITEM_29": 1,
+            "ITEM_30": 1,
+            "ITEM_31": 1,
+            "ITEM_32": 1
+          },
+          "who": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"],
+          "at": 1798700000000
+        },
+        "for a name": {
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "who": ["Ben"],
+          "at": 1798700000000
+        },
+        "for nobody": {"counts": "gained", "items": {"ENCHANTED_TITANIUM": 512}, "at": 1798700000000},
+        "no date": {
+          "counts": "gained",
+          "items": {"ENCHANTED_TITANIUM": 512},
+          "who": ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"]
+        }
       }
     }
   },

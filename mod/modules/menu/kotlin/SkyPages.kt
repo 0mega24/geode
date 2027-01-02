@@ -14,6 +14,7 @@ import dev.omega24.geode.ui.components.Spot
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Window
 import dev.omega24.geode.ui.components.chart
+import dev.omega24.geode.ui.components.even
 import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.spread
@@ -52,8 +53,11 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
         return list("Stats", listOf(plate(inside, press = Press(slot = found[STATS.slot]))))
     }
 
-    private fun StyledComponents.stats(isSmall: Boolean) =
-        stats.map { (name, value) -> ends(row("§7$name", isSmall), row(value, isSmall)) }
+    /** The longest name has room beside the longest value, also when they are of two lines. */
+    private fun StyledComponents.stats(isSmall: Boolean): List<Box> {
+        val names = even(0, stats.map { (name, _) -> row("§7$name", isSmall) })
+        return names.zip(stats) { name, (_, value) -> ends(name, row(value, isSmall)) }
+    }
 
     /** What is ready comes first, then what you miss, then what is next. */
     private fun news(): List<News> {

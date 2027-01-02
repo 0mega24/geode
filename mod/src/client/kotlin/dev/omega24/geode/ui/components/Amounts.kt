@@ -12,10 +12,10 @@ fun exact(count: Long, name: String) = "${grouped(count)} $name"
 /** The same for what you have of what you want. */
 fun exact(have: Long, wanted: Long, name: String) = "${grouped(have)} of ${exact(wanted, name)}"
 
-/** [inside] says [words] when the mouse is on it. A click goes to what is below. */
+/** [inside] says [words] when the mouse is on it, and stays as high as it is. A click goes to what is below. */
 fun StyledComponents.told(inside: Box, words: String) = Box(inside.need, inside.least) { room ->
     val laid = inside.lay(room)
-    val frame = Frame(laid.width, laid.height, Press(wordTip(words))) { _, _, _ -> }
+    val frame = Frame(laid.width, laid.bottom, Press(wordTip(words))) { _, _, _ -> }
     FinishedLayout(laid.marks + frame.mark, laid.width, laid.height, laid.low, laid.rows)
 }
 

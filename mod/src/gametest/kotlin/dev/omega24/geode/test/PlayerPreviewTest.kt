@@ -65,6 +65,7 @@ class PlayerPreviewTest : FabricClientGameTest {
         context.on { it.options.cameraType = CameraType.THIRD_PERSON_BACK }
         context.input.pressKey { it.keyInventory }
         context.input.setCursorPos(1.0, 1.0)
+        context.command("names on")
         val (without, again, with) = listOf("off", "off", "on").map { own ->
             context.command("names own $own")
             picture("name-$own", pet = false, sword = false)
@@ -72,6 +73,7 @@ class PlayerPreviewTest : FabricClientGameTest {
         val (noise, changed) = listOf(again, with).map { differs(without, it, it.width * 2 / 3) }
         check(changed <= 2 * noise + SEEN) { "your name is in the picture: $changed pixels change, $noise without it" }
         context.command("names own reset")
+        context.command("names off")
         context.on { it.options.cameraType = CameraType.FIRST_PERSON }
         context.setScreen { null }
     }

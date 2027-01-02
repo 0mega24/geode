@@ -17,7 +17,7 @@ class TooltipOptionsTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
             fake.sidebar(" §7⏣ §bVillage", PURSE)
-            window(context, 2576, 1440, 6)
+            window(context, 2576, 1440, 4)
             val item = context.computeOnClient<RealItem, RuntimeException> { realItems().getValue("drill") }
 
             /** Whether the enchants stand above the stats. */
@@ -68,7 +68,7 @@ class TooltipOptionsTest : FabricClientGameTest {
             drag(context, "options-small-order")
             run(context, "tooltips order reset")
             check(order() == usual)
-            window(context, 2576, 1440, 6)
+            window(context, 2576, 1440, 4)
             check(!isTurned()) { "Reset leaves another order: ${pointed.lines}" }
         }
     }

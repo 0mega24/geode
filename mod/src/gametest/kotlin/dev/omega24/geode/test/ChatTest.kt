@@ -372,7 +372,8 @@ class ChatTest : FabricClientGameTest {
         fake.chat(Component.literal("§eAnother race? ").append(yes).append(no))
         waitFor(context, { "${lines().take(3)}" }) { lines().any { "Another race" in it } }
         context.takeScreenshot("chat-yes")
-        repeat(2) { press(FAR, null, InputConstants.MOUSE_BUTTON_LEFT, FAR) }
+        val besideChat = context.on { ChatBox.right + 20.0 }
+        repeat(2) { press(besideChat, 1, InputConstants.MOUSE_BUTTON_LEFT) }
         waitFor(context, { "${lines().take(3)}" }) { lines().any { "chatprompt a yes" in it } }
         check(lines().none { "prompt a yes" in it && "x2" in it }) { "sent twice: ${lines().take(4)}" }
         context.setScreen { null }
@@ -488,7 +489,6 @@ class ChatTest : FabricClientGameTest {
 
         /** Less than half of the way that a line slides. */
         const val HALF = 120f
-        const val FAR = 200.0
 
         /** At a GUI scale of 3 the least that the game allows. */
         const val SMALL = 960

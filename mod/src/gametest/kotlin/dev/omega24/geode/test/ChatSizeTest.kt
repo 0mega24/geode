@@ -154,7 +154,7 @@ class ChatSizeTest : FabricClientGameTest {
             val tabs = Fits.find(context, "All")
             val scale = context.on { it.window.guiScale }
             if (tabs.second / scale > open.top()) wrong += "$name: the tabs at $tabs are not above $open"
-            if (isFew) isRightAbove("$name, $lines", "All")
+            if (isFew) isRightAbove("$name, $lines", "Search")
             val last = Fits.find(context, "Search")
             if (name in ONE_ROW && last.second != tabs.second) wrong += "$name: the tabs take more than one row"
             context.on { OpenTabs.only = ChatTab.PARTY }

@@ -456,8 +456,8 @@ class StyleTest : FabricClientGameTest {
         check(!says()) { "a slot waits without a key for that" }
         context.command("protect pairKey key.keyboard.x")
         start()
-        check(says()) { "nothing says that a slot waits" }
         context.takeScreenshot("pair-waits")
+        check(says()) { "nothing says that a slot waits: ${Fits.frame(context)}" }
         context.input.pressKey(InputConstants.KEY_ESCAPE)
         check(context.on { it.gui.screen() } != null) { "Escape closed the menu" }
         check(!says()) { "after Escape the slot still waits" }

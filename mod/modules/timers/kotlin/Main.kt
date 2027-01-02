@@ -178,7 +178,7 @@ class Main : Module() {
         val ready = all.filter { it.at <= now }
         val share = "${ready.size}/${all.size}"
         Alerts.raise("§aForge ready §f$share", weight(Forge.KIND))
-        val line = ChatLine(About.FORGE, "Forge ready $share", counted(ready))
+        val line = ChatLine(About.FORGE, "Forge ready §f$share", counted(ready))
         say(Forge.KIND, line.component(), ready.firstNotNullOfOrNull { it.command } ?: return, line.rest)
     }
 

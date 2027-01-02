@@ -30,16 +30,17 @@ fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
 
 /**
  * The rows of [message] as [split] makes them. A level of the server is a number before that, or its name could end one
- * row and the numeral begin the next. What a player wrote stays.
+ * row and the numeral begin the next. What a player wrote stays. [above] is the row that they come below.
  */
 internal fun rowsOf(
     message: GuiMessage,
+    above: GuiMessage.Line? = null,
     split: (GuiMessage) -> List<FormattedCharSequence>,
 ): List<FormattedCharSequence> {
     if (ChatBox.source(message) == ChatBox.Source.PLAYERS) {
-        return wholeRows(message, split).map(::AsWritten)
+        return ChatSplit.rows(message, above, split).map(::AsWritten)
     }
-    return wholeRows(message.with(RomanLevels.inNumbers(message.content)), split)
+    return ChatSplit.rows(message.with(RomanLevels.inNumbers(message.content)), above, split)
 }
 
 internal fun GuiMessage.with(text: Component) = GuiMessage(addedTime, text, signature, source, tag)

@@ -39,24 +39,24 @@ class ChatLineTest {
             "auto",
             ChatLines.Together.FITS,
             listOf(
-                "§3Minion§8: §fRevenant I §7x2\n§3Minion§8: §fSnow XI",
-                "§6Chests §7x3§8: §9Control Switch§8, §aOil Barrel",
+                "§3§lMinion§8: §fRevenant I §7x2\n§3§lMinion§8: §fSnow XI",
+                "§6§lChests §7x3§8: §9Control Switch§8, §aOil Barrel",
             ),
         ),
         Case(
             "one line",
             ChatLines.Together.ONE,
             listOf(
-                "§3Minion§8: §fRevenant I §7x2§8, §fSnow XI",
-                "§6Chests §7x3§8: §9Control Switch§8, §aOil Barrel",
+                "§3§lMinion§8: §fRevenant I §7x2§8, §fSnow XI",
+                "§6§lChests §7x3§8: §9Control Switch§8, §aOil Barrel",
             ),
         ),
         Case(
             "separate",
             ChatLines.Together.EACH,
             listOf(
-                "§3Minion§8: §fRevenant I §7x2\n§3Minion§8: §fSnow XI",
-                "§6Chests §7x3§8: §9Control Switch\n§6Chests§8: §aOil Barrel",
+                "§3§lMinion§8: §fRevenant I §7x2\n§3§lMinion§8: §fSnow XI",
+                "§6§lChests §7x3§8: §9Control Switch\n§6§lChests§8: §aOil Barrel",
             ),
         ),
     ) { way ->
@@ -76,7 +76,7 @@ class ChatLineTest {
     ) { kinds ->
         val things = (1..kinds).map { Thing("Rough Gem Number $it", if (it == kinds) '6' else 'f', it.toLong() + 1) }
         val line = ChatLine(About.CHEST, "Chest", things)
-        check(line.text.startsWith("§6Chest§8: §6Rough Gem Number $kinds "))
+        check(line.text.startsWith("§6§lChest§8: §6Rough Gem Number $kinds "))
         check((kinds == 1) == line.rest.isEmpty())
         things.count { thing ->
             (line.text.split("§8, ", "§8: ") + line.rest.split("\n")).count { it == thing.text } == 1

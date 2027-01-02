@@ -6,22 +6,10 @@ import dev.omega24.geode.hud.About
 import dev.omega24.geode.hud.ChatLine
 import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.Thing
-
-/** How much of a kind of message you want to see. */
-enum class Show {
-    FULL,
-    SMALL,
-    HIDDEN,
-
-    /** As a small alert in place of the line. */
-    TOAST,
-    ;
-
-    val word = name.lowercase()
-}
+import dev.omega24.geode.hud.Voice
 
 /** The kinds of messages that Hypixel sends again and again. Each one is a setting. */
-enum class Topic(val default: Show = Show.SMALL) {
+enum class Topic(val default: Show = Show.AUTO) {
     STASH,
     CLAIMS,
     SACKS,
@@ -80,8 +68,8 @@ class Compact(
 
     data object Hide : Result
 
-    /** One small line in its place, with `§` colours. */
-    data class Short(val text: String, override val key: String? = null) : Result
+    /** One short line in its place, with `§` colours. */
+    data class Short(val text: String, override val key: String? = null, val voice: Voice = About.SAID.voice) : Result
 
     /** A line of ours in its place. */
     data class Own(val line: ChatLine, override val key: String? = null) : Result
@@ -104,18 +92,30 @@ class Compact(
     /** A small alert in its place. */
     data class Toast(val text: String, override val key: String) : Result
 
-    /** What would be a small line, as the [topic] is wanted. */
-    private fun Result.of(topic: Topic) = when {
-        wanted(topic) != Show.TOAST -> this
-        this is Short -> Toast(text, key ?: text)
-        this is Own -> line.onCard().let { Toast(it, key ?: it) }
-        this is Sum -> Toast(line.onCard(), key)
-        this is End -> copy(isToast = true)
-        this is More -> Hide
-        else -> this
+    /** What would be a short line, as the [topic] is wanted. */
+    private fun Result.of(topic: Topic): Result {
+        val show = wanted(topic)
+        return if (show == Show.TOAST) onCard() else show.voice?.let { inVoice(it) } ?: this
     }
 
-    /** [small] makes the small line; null when another message of the same topic says it already. */
+    private fun Result.onCard() = when (this) {
+        is Short -> Toast(text, key ?: text)
+        is Own -> Toast(line.card, key ?: line.card)
+        is Sum -> Toast(line.card, key)
+        is End -> copy(isToast = true)
+        is More -> Hide
+        Hide, Hold, is Toast -> this
+    }
+
+    private fun Result.inVoice(voice: Voice) = when (this) {
+        is Short -> copy(voice = voice)
+        is Own -> copy(line = line.copy(voice = voice))
+        is Sum -> copy(line = line.copy(voice = voice))
+        is End -> copy(line = line?.copy(voice = voice))
+        Hide, Hold, is More, is Toast -> this
+    }
+
+    /** [small] makes the short line; null when another message of the same topic says it already. */
     private class Rule(val topic: Topic, key: String, val small: (MatchResult, String) -> Result?) {
         private val patterns by HypixelValues.patterns("chat.$key")
 
@@ -153,9 +153,17 @@ class Compact(
         for (rule in RULES) {
             val found = rule.find(plain) ?: continue
             return when (wanted(rule.topic)) {
-                Show.FULL -> null
-                Show.HIDDEN -> Hide
-                Show.SMALL, Show.TOAST -> (single(coded) ?: rule.small(found, coded) ?: Hide).of(rule.topic)
+                Show.FULL -> {
+                    null
+                }
+
+                Show.HIDDEN -> {
+                    Hide
+                }
+
+                Show.AUTO, Show.LOUD, Show.NORMAL, Show.QUIET, Show.TOAST -> {
+                    (single(coded) ?: rule.small(found, coded) ?: Hide).of(rule.topic)
+                }
             }
         }
         return single(coded)
@@ -226,9 +234,17 @@ class Compact(
             return Hide
         }
         return when (show) {
-            Show.FULL -> null
-            Show.HIDDEN -> Hide
-            Show.SMALL, Show.TOAST -> if (buff == null) Hide else Own(buffs.line(buff)).of(Topic.DAILY)
+            Show.FULL -> {
+                null
+            }
+
+            Show.HIDDEN -> {
+                Hide
+            }
+
+            Show.AUTO, Show.LOUD, Show.NORMAL, Show.QUIET, Show.TOAST -> {
+                if (buff == null) Hide else Own(buffs.line(buff)).of(Topic.DAILY)
+            }
         }
     }
 
@@ -256,9 +272,6 @@ class Compact(
             }
 
     companion object {
-        /** A card takes no click, so what only says where to click is not on it. */
-        private fun ChatLine.onCard() = copy(notes = notes.filterNot { it.startsWith("§b") }).text
-
         private val BUFF_CHANGED by HypixelValues.pattern("chat.buff_changed")
         private val BUFF by HypixelValues.pattern("chat.buff")
         private val DEATH_OF by HypixelValues.pattern("chat.death_of")

@@ -9,25 +9,35 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
+import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.contents.objects.AtlasSprite
 import net.minecraft.resources.Identifier
 import kotlin.math.roundToLong
 
-/** What a line of Geode is about, with the colour of its head and an item of the game as its picture. */
-enum class About(val color: Char, val picture: String) {
+/** What a line of Geode is about: the colour of its head, an item of the game as its picture, and how loud it is. */
+enum class About(val color: Char, val picture: String, val voice: Voice = Voice.NORMAL) {
     CHEST('6', "chest_minecart"),
     GIFT('a', "mangrove_propagule"),
     NUCLEUS('5', "amethyst_shard"),
-    REWARD('d', "bundle"),
+    REWARD('d', "bundle", Voice.QUIET),
     COMMISSION('9', "writable_book"),
     EVENT('e', "cookie"),
     RUN('c', "bone"),
-    LEVEL('b', "experience_bottle"),
+    RECORD('c', "bone", Voice.LOUD),
+
+    /** A skill, SkyBlock and all that takes long, and the last step of a ladder. */
+    LEVEL('b', "experience_bottle", Voice.LOUD),
+
+    /** One of the many steps of the bestiary, a crop or a collection. */
+    STEP('b', "experience_bottle", Voice.QUIET),
     FORGE('a', "lava_bucket"),
     MINION('3', "armor_stand"),
     TO_DO('e', "paper"),
     TODAY('2', "clock_00"),
     WARNING('c', "barrier"),
+
+    /** A line of Hypixel in fewer words. */
+    SAID('7', "paper", Voice.QUIET),
 }
 
 /**
@@ -102,7 +112,7 @@ data class Thing(val name: String, val color: Char = 'f', val count: Long = 1, v
 /**
  * A line that Geode writes into the chat: a [head] in one colour, the [things] and what else there is to say about
  * them. [times] is how often it happened. [apart] is for things that you visit one by one. A click on the last of the
- * [notes] runs [click].
+ * [notes] runs [click]. In the loud voice [title] stands for the head.
  */
 data class ChatLine(
     val about: About,
@@ -114,13 +124,19 @@ data class ChatLine(
     val color: Char = about.color,
     val picture: String = about.picture,
     val click: String? = null,
+    val voice: Voice = about.voice,
+    val title: String? = null,
 ) {
     /** The colours of a level up are those of stats and no rarities, so it keeps the order of Hypixel. */
-    private val sorted = if (about == About.LEVEL) things else things.sortedWith(Thing.ORDER)
-    private val title get() = "§$color$head" + if (times > 1) " §7x$times" else ""
+    private val sorted =
+        if (about == About.LEVEL || about == About.STEP) things else things.sortedWith(Thing.ORDER)
+    private val start get() = voice.head(color, head) + if (times > 1) " §7x$times" else ""
 
     /** With `§` codes. */
     val text get() = rows().joinToString("\n")
+
+    /** On a card, which takes no click: what only says where to click is not on it. */
+    val card get() = copy(notes = notes.filterNot { it.startsWith("§b") }, voice = Voice.QUIET).text
 
     /** What did not fit in the line, one below the other; empty when all of it is there. */
     val rest get() = sorted.drop(shown().size).joinToString("\n") { it.text }
@@ -128,11 +144,12 @@ data class ChatLine(
     fun rows(): List<String> {
         val shown = shown().map { it.text }
         val more = (things.size - shown.size).takeIf { it > 0 }?.let { "§7+$it more" }
-        val end = notes.joinToString("") { " §8- $it" }
+        val end = notes.joinToString("") { " §8- ${Voice.aside(it)}" }
         val all = shown + listOfNotNull(more)
-        if (all.isEmpty()) return listOf(title + end)
-        if (isApart) return all.mapIndexed { i, one -> "${if (i == 0) title else "§$color$head"}§8: $one$end" }
-        return listOf("$title§8: ${all.joinToString("§8, ")}$end")
+        if (all.isEmpty()) return listOf((title.takeIf { voice == Voice.LOUD } ?: start) + end)
+        if (voice == Voice.LOUD) return listOf(title ?: start, all.joinToString("§8, ") + end)
+        if (isApart) return all.mapIndexed { i, one -> "${if (i == 0) start else voice.head(color, head)}§8: $one$end" }
+        return listOf("$start§8: ${all.joinToString("§8, ")}$end")
     }
 
     private val isApart get() = when (ChatLines.together) {
@@ -149,21 +166,21 @@ data class ChatLine(
         }
     }
 
-    /** In small letters, but for a level up, which is rare and worth reading. */
     fun component(): Component {
-        val line = Component.empty().withStyle { if (about == About.LEVEL) it else it.withFont(ChatBox.SMALL) }
+        val line = ChatLines.sized(Component.empty(), voice)
         rows().forEachIndexed { i, row ->
             if (i > 0) line.append("\n")
-            if (ChatLines.look == ChatLines.ChatLineStyle.PICTURE) line.append(picture()).append(" ")
-            val button = notes.lastOrNull()?.takeIf { click != null }.orEmpty()
-            line.append(Theme.paint(row.removeSuffix(button)))
-            if (click != null) line.append(button(button, click))
+            val hasPicture = ChatLines.look == ChatLines.ChatLineStyle.PICTURE && (i == 0 || voice != Voice.LOUD)
+            if (hasPicture) line.append(picture()).append(" ")
+            val button = notes.lastOrNull()?.takeIf { click != null && row.endsWith(it) }.orEmpty()
+            line.append(voice.paint(row.removeSuffix(button)))
+            if (click != null && button.isNotEmpty()) line.append(button(button, click))
         }
         if (rest.isEmpty()) return line
         return line.withStyle { it.withHoverEvent(HoverEvent.ShowText(Theme.paint(rest))) }
     }
 
-    private fun button(text: String, click: String) = Component.empty().append(Theme.paint(text)).withStyle {
+    private fun button(text: String, click: String) = Component.empty().append(voice.paint(text)).withStyle {
         it
             .withClickEvent(ClickEvent.RunCommand(click))
             .withHoverEvent(HoverEvent.ShowText(Theme.paint("§fClick: $click")))
@@ -189,6 +206,25 @@ object ChatLines {
 
     var look = ChatLineStyle.PLAIN
     var together = Together.FITS
+
+    /** All lines have one size, unless you want those of Geode small. */
+    var isSmall = false
+
+    /** The rows of those that came before change with it. */
+    var loud = LoudLook.BARS
+        set(new) {
+            if (field == new) return
+            field = new
+            ChatBox.redraw()
+        }
+
+    /** A line of ours in its size, and with the sign that it is a loud one. */
+    fun sized(text: MutableComponent, voice: Voice): MutableComponent = when {
+        voice == Voice.LOUD -> Component.literal(ChatSplit.LOUD).append(text)
+        isSmall -> text.withStyle { it.withFont(ChatBox.SMALL) }
+        else -> text
+    }
+
     private val said = HashMap<String, Message>()
 
     /** What the lines about one commission go by, from the day that it is done until you have its rewards. */

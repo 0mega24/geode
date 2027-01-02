@@ -489,7 +489,7 @@ class Geode : MixinCalls {
     override fun asWritten(text: FormattedCharSequence) = AsWritten(text)
 
     override fun chatRows(message: GuiMessage, split: Function<GuiMessage, List<FormattedCharSequence>>) =
-        rowsOf(message, split::apply)
+        rowsOf(message, ChatBox.newestRow, split::apply)
 
     override fun letters(manager: ResourceManager, file: Identifier, plain: NativeImage) =
         FontTextureSwap.picture(manager, file, plain)

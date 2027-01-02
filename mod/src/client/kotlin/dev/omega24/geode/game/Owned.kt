@@ -34,7 +34,9 @@ object Owned {
     fun others(stack: ItemStack): List<HeldAt> {
         val all = places(SkyItems.id(stack).ifEmpty { return emptyList() })
         val slot = Menus.pointed?.takeIf { it.item === stack } ?: return all
-        if (slot.container is Inventory) return besides(all, if (slot.containerSlot < SLOTS) HERE else null, stack.count)
+        if (slot.container is Inventory) {
+            return besides(all, HERE.takeIf { slot.containerSlot < SLOTS }, stack.count)
+        }
         val title = Menus.title
         val shown = StorageContents.shown(title)
         if (shown != null) return all.filter { it.shelf !== shown }

@@ -23,7 +23,10 @@ fun StyledComponents.told(inside: Box, words: String) = Box(inside.need, inside.
 class NumberAt(val x: Int, val y: Int, val wide: Int, val high: Int, val words: String)
 
 /** The same for a drawing with many [numbers], which stand where its width puts them. */
-fun StyledComponents.told(inside: Box, numbers: (wide: Int) -> List<NumberAt>) = Box(inside.need, inside.least) { room ->
+fun StyledComponents.told(
+    inside: Box,
+    numbers: (wide: Int) -> List<NumberAt>,
+) = Box(inside.need, inside.least) { room ->
     val laid = inside.lay(room)
     val frames = numbers(room / unit).map { one ->
         val frame = Frame(one.wide * unit, one.high * unit, Press(wordTip(one.words))) { _, _, _ -> }

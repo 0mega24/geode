@@ -111,7 +111,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             val exact = if (now == null) {
                 exact(amount, name)
             } else {
-                "You ${grouped(now.mine)}, all ${exact(now.have, amount, name)}"
+                "${grouped(now.mine)} from you, ${exact(now.have, amount, name)}"
             }
             val value = "$have${short(amount.toDouble())}"
             line(SkyItems.stack(item), LineText(name, value, share = share, exact = exact))

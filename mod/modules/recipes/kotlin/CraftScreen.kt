@@ -244,7 +244,11 @@ class CraftScreen(
             }
 
             else -> {
-                if (need.missing > 0) told(row("§c$missing missing"), exact(need.missing, line.name)) else row("§aenough")
+                if (need.missing > 0) {
+                    told(row("§c$missing missing"), exact(need.missing, line.name))
+                } else {
+                    row("§aenough")
+                }
             }
         }
     }

@@ -58,7 +58,9 @@ class TreeTest : FabricClientGameTest {
         check(away < AWAY) { "the middle of the tree is $away from the middle of the tiers" }
         val (x, y) = Fits.find(context, "1M")
         context.input.setCursorPos(x, y)
-        check(Fits.says(context, "1,000,000 Glacite Powder")) { "a short number does not say what it is: ${Fits.all(context)}" }
+        check(Fits.says(context, "1,000,000 Glacite Powder")) {
+            "a short number does not say what it is: ${Fits.all(context)}"
+        }
         context.takeScreenshot("tree number")
     }
 

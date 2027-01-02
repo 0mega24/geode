@@ -6,15 +6,15 @@ import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
+import net.minecraft.core.component.DataComponents
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.world.item.ItemStack
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import net.minecraft.core.component.DataComponents
-import net.minecraft.nbt.CompoundTag
-import net.minecraft.world.item.ItemStack
 
 private val FLOORS =
     listOf("the Entrance", "F1", "F2", "F3", "F4 or M1", "F5 or M2", "F6 or M3", "F7 or M4", "M5", "M6", "M7")

@@ -115,7 +115,11 @@ class Tree private constructor(
                 .firstOrNull { it.key in coin }
                 ?.value
                 .orEmpty()
-            if (coin.startsWith("Token")) told(row("$color$amount tokens"), exact(amount, coin)) else amount(amount, coin, color)
+            if (coin.startsWith("Token")) {
+                told(row("$color$amount tokens"), exact(amount, coin))
+            } else {
+                amount(amount, coin, color)
+            }
         }
         return beside(*all.toTypedArray(), gap = Space.EDGE)
     }

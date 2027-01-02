@@ -7,13 +7,13 @@ import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.Style
-import kotlin.math.PI
-import kotlin.math.sin
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.entity.LivingEntity
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** You in the window of a menu, with your pet at your shoulder. */
 class PlayerPreview(private val hasPet: () -> Boolean, private val sticksOut: () -> Boolean) {

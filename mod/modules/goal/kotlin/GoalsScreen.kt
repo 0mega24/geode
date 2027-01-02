@@ -179,7 +179,12 @@ class GoalsScreen(private val parent: Screen?) :
             else -> null
         }
         val share = if (goal.kind == GoalKind.NOTE || goal.isReached) null else share(goal, have)
-        return line(picture(goal), LineText(goal.item, value, share = share, exact = exact), state, Press { choose(goal) })
+        return line(
+            picture(goal),
+            LineText(goal.item, value, share = share, exact = exact),
+            state,
+            Press { choose(goal) },
+        )
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {

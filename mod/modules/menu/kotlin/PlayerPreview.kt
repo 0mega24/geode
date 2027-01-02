@@ -2,17 +2,18 @@ package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.game.Doll
+import dev.omega24.geode.game.NameTags
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.hud.Style
+import kotlin.math.PI
+import kotlin.math.sin
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.entity.LivingEntity
-import kotlin.math.PI
-import kotlin.math.sin
 
 /** You in the window of a menu, with your pet at your shoulder. */
 class PlayerPreview(private val hasPet: () -> Boolean, private val sticksOut: () -> Boolean) {
@@ -66,18 +67,20 @@ class PlayerPreview(private val hasPet: () -> Boolean, private val sticksOut: ()
         size: Int,
         low: Float,
         figure: Figure,
-    ) = InventoryScreen.extractEntityInInventoryFollowsMouse(
-        this,
-        field.left(),
-        field.top(),
-        field.right(),
-        field.bottom(),
-        size,
-        low,
-        figure.mouseX.toFloat(),
-        figure.mouseY.toFloat(),
-        who,
-    )
+    ) = NameTags.without {
+        InventoryScreen.extractEntityInInventoryFollowsMouse(
+            this,
+            field.left(),
+            field.top(),
+            field.right(),
+            field.bottom(),
+            size,
+            low,
+            figure.mouseX.toFloat(),
+            figure.mouseY.toFloat(),
+            who,
+        )
+    }
 
     /** A pet of SkyBlock is a head that floats, so it is somebody unseen who wears it. */
     private fun pet(): Doll? {

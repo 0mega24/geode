@@ -79,6 +79,7 @@ class CraftTest : FabricClientGameTest {
             check(sent == listOf("gfs $EYE 64")) { "a click on more than is missing sent $sent" }
             sacks(fake)
             vault(fake)
+            also(fake)
             large(fake)
             forge()
             context.command("goals remove Aspect of the End")
@@ -137,9 +138,32 @@ class CraftTest : FabricClientGameTest {
         fake.closeMenu()
     }
 
+    /** Its tooltip says where you have more than where you point, and nothing when that is all. */
+    private fun also(fake: FakeSkyBlock) {
+        fake.give(1, eyes(1))
+        context.input.pressKey { it.keyInventory }
+        context.settle()
+        context.hover(HOTBAR + 1)
+        check(Fits.says(context, "You also have")) { "nothing tells where more eyes are: ${Fits.all(context)}" }
+        val said = Fits.all(context)
+        for (words in listOf("Ender Chest 1: 8", "Vault: 2")) check(words in said) { "no '$words' in $said" }
+        check("Here:" !in said) { "it tells of the one that you point at: $said" }
+        context.takeScreenshot("also have")
+        context.hover(HOTBAR)
+        check(Fits.says(context, "You also have", false)) { "you have no other: ${Fits.all(context)}" }
+        context.setScreen { null }
+    }
+
+    /** What a short number says under the mouse: all of it, and of what. */
+    private fun says(short: String, whole: String) {
+        val (x, y) = Fits.find(context, short)
+        context.input.setCursorPos(x, y)
+        check(Fits.says(context, whole)) { "'$short' does not say '$whole': ${Fits.all(context)}" }
+    }
+
     private fun forge() {
         open("craft 3 Travel Scroll to the Dwarven Forge")
-        Fits.find(context, "Forge 3 for 75k coins")
+        says("Forge 3 for 75k coins", "75,000 coins")
         context.takeScreenshot("craft-coins")
     }
 
@@ -155,6 +179,7 @@ class CraftTest : FabricClientGameTest {
             context.on { it.gui.toastManager().clear() }
             context.takeScreenshot("craft large ${width / scale}")
             val faults = Fits.measure(context).faults()
+            says("3,941 / 5,120", "3,941 of 5,120 Enchanted Eye of Ender")
             check(faults.isEmpty()) { "large numbers in $width x $height at $scale: $faults" }
         }
         context.window(2576, 1415, 4)

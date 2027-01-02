@@ -1,33 +1,21 @@
 package dev.omega24.geode.module.menu
 
-import dev.omega24.geode.core.grouped
-import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.MenuTips
-import dev.omega24.geode.game.Owned
-import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CardRow
 import dev.omega24.geode.hud.CardRows
 import dev.omega24.geode.hud.MenuTheme
 import net.minecraft.client.Minecraft
-import net.minecraft.world.item.ItemStack
 
-/** A small card at the left of a menu: where you have more of an item, or what the anvil takes. */
-class Side(private val style: Style, private val menu: GeodeMenu? = null) {
-    private var stack: ItemStack? = null
+/** A small card at the left of the anvil of the server: what it takes. */
+class Side(private val menu: GeodeMenu) {
     private var card: CardRows? = null
 
     fun changed() {
-        stack = null
+        card = anvil().takeIf { it.isNotEmpty() }?.let { CardRows(it, WIDTH) }
     }
 
-    fun Canvas.draw(right: Int, top: Int, pointed: ItemStack?) {
-        val new = pointed ?: ItemStack.EMPTY
-        if (new !== stack) {
-            stack = new
-            card = (anvil() + where(new)).takeIf { it.isNotEmpty() }?.let { CardRows(it, WIDTH) }
-        }
+    fun Canvas.draw(right: Int, top: Int) {
         val rows = card ?: return
         // On a narrow screen there is no room for it, and it must not lie on the menu.
         val x = right - WIDTH - 2 * PAD - GAP
@@ -38,21 +26,8 @@ class Side(private val style: Style, private val menu: GeodeMenu? = null) {
         }
     }
 
-    private fun where(stack: ItemStack): List<CardRow> {
-        if (!MenuTips.hasWhere() || stack.isEmpty) return emptyList()
-        val id = SkyItems.id(stack).ifEmpty { return emptyList() }
-        val places = Owned.places(id).ifEmpty { return emptyList() }
-        // What you have in front of you needs no card.
-        if (places.singleOrNull()?.let { it.shelf == null && it.name == "here" } == true) return emptyList()
-        return listOf(CardRow(stack.hoverName.coded)) +
-            places.take(MOST).map {
-                CardRow("§f${it.name.replaceFirstChar(Char::uppercase)}", "§f${grouped(it.count)}")
-            } +
-            if (places.size > 1) listOf(CardRow("§fAll", "§e${grouped(places.sumOf { it.count })}")) else emptyList()
-    }
-
     private fun anvil(): List<CardRow> {
-        if (menu?.name != "Anvil" || menu.hasOwnLook) return emptyList()
+        if (menu.name != "Anvil" || menu.hasOwnLook) return emptyList()
         val cost = Costs.of(menu.stack(COMBINE).lore) ?: return emptyList()
         val levels = Minecraft.getInstance().player?.experienceLevel ?: 0
         val isEnough = (cost.substringBefore(' ').toIntOrNull() ?: 0) <= levels
@@ -66,7 +41,6 @@ class Side(private val style: Style, private val menu: GeodeMenu? = null) {
         private const val WIDTH = 116
         private const val PAD = 5
         private const val GAP = 4
-        private const val MOST = 8
         private const val COMBINE = 22
     }
 }

@@ -67,7 +67,6 @@ class Bag(
     private val hidden = if (hasGrid) setOf(OFF_HAND) else CRAFT + OFF_HAND
     private val quicks = Quicks(style)
     private val vitals = Vitals()
-    private val where = Side(style)
     private var lines = emptyList<List<Tag>>()
     private var page = page()
 
@@ -217,7 +216,6 @@ class Bag(
         clicks.draw(mouseX, mouseY) {
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
             page.draw(canvas, this)
-            with(where) { canvas.draw(page.left, page.card.top(), hoveredSlot?.item) }
         }
     }
 

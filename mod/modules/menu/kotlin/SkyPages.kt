@@ -48,7 +48,7 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
     /** As high as the lists beside it, which have so many [lines]. */
     private fun StyledComponents.you(lines: Int): Box {
-        val inside = pictured(window(FIGURE, lines, player), spread(lines) { isSmall -> stats(isSmall) })
+        val inside = pictured(window(WIDE * TALL, lines, player), spread(lines) { isSmall -> stats(isSmall) })
         return list("Stats", listOf(plate(inside, press = Press(slot = found[STATS.slot]))))
     }
 
@@ -78,7 +78,9 @@ class SkyYou(screen: GeodeMenu, found: Map<String, Int>) : SkyMenu(screen, found
 
     private companion object {
         const val NEWS = 4
-        const val FIGURE = 50
+
+        /** In blocks, as in the inventory of the game: you with both arms and what you hold. */
+        const val WIDE = 1.65f
 
         /** How large you are in a window of this height. */
         const val TALL = 0.4f

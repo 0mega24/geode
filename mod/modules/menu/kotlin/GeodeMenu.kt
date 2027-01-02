@@ -137,7 +137,7 @@ class GeodeMenu(
 
     /** How many slots are the server's; yours come behind them. */
     val size = menu.container.containerSize
-    private val side = Side(style, this)
+    private val side = Side(this)
     private var plan: Plan = Plain(this)
     private var rail = Rail(this, emptyList(), null, 0)
 
@@ -377,7 +377,7 @@ class GeodeMenu(
                 if (plan.hasArrow && plan.card?.containsPoint(mouseX, mouseY) == true) TallTooltip.giveWay()
                 with(rail) { canvas.draw() }
             }
-            with(side) { canvas.draw(plan.edge ?: (leftPos - rail.width), topPos, hoveredSlot?.item) }
+            with(side) { canvas.draw(plan.edge ?: (leftPos - rail.width), topPos) }
         }
     }
 

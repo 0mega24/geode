@@ -6,6 +6,7 @@ import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.loader.Clock
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.CameraType
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.item.ItemStack
@@ -51,9 +52,26 @@ class PlayerPreviewTest : FabricClientGameTest {
                 picture("inventory-$name-both", pet = true, sword = true)
                 context.setScreen { null }
             }
+            tag()
             check(faults.isEmpty()) { "the pet lies on you, in pixels: $faults" }
             listOf("skyLook", "pictures", "previewPet", "previewOver").forEach { context.command("menu $it reset") }
         }
+    }
+
+    /** Your name hangs over you in the world, when you want it, but not in the picture. */
+    private fun tag() {
+        context.on { it.options.cameraType = CameraType.THIRD_PERSON_BACK }
+        context.input.pressKey { it.keyInventory }
+        context.input.setCursorPos(1.0, 1.0)
+        val (without, again, with) = listOf("off", "off", "on").map { own ->
+            context.command("names own $own")
+            picture("name-$own", pet = false, sword = false)
+        }
+        val (noise, changed) = listOf(again, with).map { differs(without, it, it.width * 2 / 3) }
+        check(changed <= 2 * noise + SEEN) { "your name is in the picture: $changed pixels change, $noise without it" }
+        context.command("names own reset")
+        context.on { it.options.cameraType = CameraType.FIRST_PERSON }
+        context.setScreen { null }
     }
 
     private fun pet(name: String) {

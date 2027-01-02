@@ -36,11 +36,13 @@ import dev.omega24.geode.ui.components.bare
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.even
+import dev.omega24.geode.ui.components.exact
 import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.itemTip
 import dev.omega24.geode.ui.components.picture
 import dev.omega24.geode.ui.components.placed
 import dev.omega24.geode.ui.components.plate
+import dev.omega24.geode.ui.components.told
 import net.minecraft.client.gui.screens.Screen
 
 /**
@@ -165,7 +167,8 @@ class CraftScreen(
         val price = if (coins > 0) " for $color${short(coins.toDouble())} coins" else ""
         val what = "§7${if (isForge) "Forge" else "Craft"} ${grouped(amount)}$price"
         val stack = SkyItems.stack(id)
-        val words = groups(row(RomanLevels.inNumbers(catalog.items[id]?.name ?: id)), row(what))
+        val says = if (coins > 0) told(row(what), exact(coins, "coins")) else row(what)
+        val words = groups(row(RomanLevels.inNumbers(catalog.items[id]?.name ?: id)), says)
         return headline(
             bare(pictured(picture(stack), words), Press(itemTip(stack))),
             beside(
@@ -216,7 +219,8 @@ class CraftScreen(
         } else {
             "§a"
         }
-        return row("$color${short(need.have.toDouble())} / ${short(need.wanted.toDouble())}")
+        val words = row("$color${short(need.have.toDouble())} / ${short(need.wanted.toDouble())}")
+        return told(words, exact(need.have, need.wanted, line.name))
     }
 
     /** What you can do about it, or how much is missing. */
@@ -226,9 +230,10 @@ class CraftScreen(
         val chest = line.chest?.shelf?.at
         return when {
             line.parts.isNotEmpty() -> {
-                button("Craft $missing more") {
+                val more = button("Craft $missing more") {
                     minecraft.gui.setScreen(CraftScreen(catalog, need.id, need.missing, this@CraftScreen))
                 }
+                told(more, exact(need.missing, line.name))
             }
 
             line.needsFetch && chest != null -> {
@@ -239,7 +244,7 @@ class CraftScreen(
             }
 
             else -> {
-                row(if (need.missing > 0) "§c$missing missing" else "§aenough")
+                if (need.missing > 0) told(row("§c$missing missing"), exact(need.missing, line.name)) else row("§aenough")
             }
         }
     }

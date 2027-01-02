@@ -6,6 +6,7 @@ import dev.omega24.geode.game.plainName
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -31,6 +32,7 @@ class TreeTest : FabricClientGameTest {
                 WINDOWS.forEach { (width, height) -> looks(perks, width, height, recorded) }
             }
             context.command("menu perks reset")
+            numbers()
             check("click to look at it once" !in Fits.all(context)) { "a tier that was seen is not there" }
             Fits.find(context, "Tier 10").let { (x, y) -> context.input.setCursorPos(x, y) }
             context.settle()
@@ -43,6 +45,21 @@ class TreeTest : FabricClientGameTest {
             check(taken == "Scroll Up") { "a tier out of the chest took '$taken'" }
             context.setScreen { null }
         }
+    }
+
+    /** The tree is what you look at: its tiers are as wide as their text. And a short number says the whole one. */
+    private fun numbers() {
+        val tier = Fits.find(context, "Tier 5").first
+        val perk = context.on {
+            val screen = it.gui.screen() as AbstractContainerScreen<*>
+            (field(screen, "leftPos") + screen.menu.slots[PERK].x) * it.window.guiScale
+        }
+        val away = (perk - tier) / context.on { it.window.guiScale }
+        check(away < AWAY) { "the middle of the tree is $away from the middle of the tiers" }
+        val (x, y) = Fits.find(context, "1M")
+        context.input.setCursorPos(x, y)
+        check(Fits.says(context, "1,000,000 Glacite Powder")) { "a short number does not say what it is: ${Fits.all(context)}" }
+        context.takeScreenshot("tree number")
     }
 
     private fun looks(perks: String, width: Int, height: Int, recorded: Map<Int, ItemStack>) {
@@ -85,6 +102,9 @@ class TreeTest : FabricClientGameTest {
         const val WIDE = 9
         const val FOOT = 45
         const val PERK = 13
+
+        /** Half of "Tier 10" with its frame, and three perks. */
+        const val AWAY = 90
         val WINDOWS = listOf(1920 to 1053, 1440 to 792)
     }
 }

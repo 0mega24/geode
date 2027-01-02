@@ -48,7 +48,7 @@ fun StyledComponents.bare(inside: Box, press: Press) = Box(inside.need, inside.l
 /**
  * What a line of a list says: its [name], a [value] at the right, and how far it is ([share]) below that. A [note] is
  * what you read second; it goes when there is no room for all of it, or it [stands below][isBelow] the name. With that
- * all lines are as high as the two texts need.
+ * all lines are as high as the two texts need. Under the mouse the value says its [exact] numbers.
  */
 class LineText(
     val name: String,
@@ -56,6 +56,7 @@ class LineText(
     val note: String = "",
     val isBelow: Boolean = false,
     val share: Float? = null,
+    val exact: String = "",
 )
 
 /** One line of a list: a picture, if it has one, and its [text]. */
@@ -69,7 +70,7 @@ fun StyledComponents.line(
     val note = row(text.note, isSmall = true)
     val words = when {
         text.isBelow && text.note.isNotEmpty() -> rows(name, note)
-        text.value.isNotEmpty() -> ends(name, row(text.value))
+        text.value.isNotEmpty() -> ends(name, value(text))
         text.note.isNotEmpty() -> ends(name, note).or(name)
         else -> name
     }
@@ -78,6 +79,9 @@ fun StyledComponents.line(
     if (stack == null) return plate(main, state, press)
     return plate(pictured(tinted(stack, high), main), state, press, Space.NEAR)
 }
+
+private fun StyledComponents.value(text: LineText) =
+    row(text.value).let { if (text.exact.isEmpty()) it else told(it, text.exact) }
 
 /** A thing without a slot, in the middle of what is at least so [high]. */
 fun StyledComponents.picture(stack: ItemStack, high: Int = 0): Box {
@@ -146,7 +150,3 @@ fun StyledComponents.details(stack: ItemStack, title: String, lines: List<String
     val head = pictured(builder.picture(Picture.SIDE * unit) { stack }, text(RomanLevels.inNumbers(title)))
     return groups(head, builder.stack(lines.map { text(RomanLevels.inNumbers(it), isSmall = true) }))
 }
-
-/** [rest] at the right in its own width, or in all that a [head] so [wide] leaves. The head has what is left. */
-fun StyledComponents.headed(head: Box, rest: Box, wide: Int? = null) =
-    ends(head, Box(rest.need) { room -> rest.lay(if (wide == null) rest.need else room - wide * unit) })

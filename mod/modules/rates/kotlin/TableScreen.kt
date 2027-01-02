@@ -18,13 +18,16 @@ import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.MenuPage
+import dev.omega24.geode.ui.components.NumberAt
 import dev.omega24.geode.ui.components.PageFit
 import dev.omega24.geode.ui.components.SideCard
 import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.controls
+import dev.omega24.geode.ui.components.exact
 import dev.omega24.geode.ui.components.field
+import dev.omega24.geode.ui.components.told
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
@@ -63,10 +66,7 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
             if (rows.isEmpty()) {
                 text(if (table.words.isEmpty()) "§7Nothing yet" else "§7No item with this name")
             } else {
-                controls({ rows.size * LINE }) { _, width ->
-                    val shown = shown(width)
-                    rows.forEachIndexed { i, row -> row(row, i, shown, width) }
-                }
+                table()
             }
         }
 
@@ -138,6 +138,29 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
         }
     }
 
+    private fun StyledComponents.table(): Box {
+        val lines = controls({ rows.size * LINE }) { _, width ->
+            val shown = shown(width)
+            rows.forEachIndexed { i, row -> row(row, i, shown, width) }
+        }
+        return told(lines) { width ->
+            val shown = shown(width)
+            rows.flatMapIndexed { line, row ->
+                shown.mapIndexedNotNull { i, column ->
+                    val words = exact(row, column) ?: return@mapIndexedNotNull null
+                    NumberAt(right(i, shown, width) - COLUMN, line * LINE, COLUMN, LayoutBuilder.LETTER, words)
+                }
+            }
+        }
+    }
+
+    private fun exact(row: DropTable.Row, column: Column) = when (column) {
+        Column.NAME -> null
+        Column.TOTAL -> exact(row.total.toLong(), row.name)
+        Column.HOUR -> row.hour?.let { "${exact(it.toLong(), row.name)} an hour" }
+        Column.COINS -> if (row.coins > 0) exact(row.coins.toLong(), "coins") else null
+    }
+
     private fun Canvas.row(row: DropTable.Row, line: Int, shown: List<Column>, width: Int) {
         val y = line * LINE
         with(icons.getOrPut(row.name) { Icon(row.name) }) { draw(y) }
@@ -156,7 +179,10 @@ class TableScreen(private val recent: Recent, hasValue: Boolean, private val par
     /** As wide as a side can be, so it stays so when a longer name comes. */
     private fun StyledComponents.recent(): Box {
         val now = Dates.now()
-        val rows = drops.map { ends(row("§a+${short(it.count)} §r${it.name}"), row("§8${ago(now - it.time)}")) }
+        val rows = drops.map {
+            val came = told(row("§a+${short(it.count)} §r${it.name}"), exact(it.count.toLong(), it.name))
+            ends(came, row("§8${ago(now - it.time)}"))
+        }
         val all = list("Recent", rows.ifEmpty { listOf(text("§7Nothing yet")) })
         return Box(ANY, 0) { all.lay(it) }
     }

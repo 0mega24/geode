@@ -1,18 +1,20 @@
 package dev.omega24.geode.module.tooltips
 
+import dev.omega24.geode.core.grouped
 import dev.omega24.geode.data.SkyItems
+import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.lore
-import net.minecraft.core.component.DataComponents
-import net.minecraft.nbt.CompoundTag
-import net.minecraft.world.item.ItemStack
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import net.minecraft.core.component.DataComponents
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.world.item.ItemStack
 
 private val FLOORS =
     listOf("the Entrance", "F1", "F2", "F3", "F4 or M1", "F5 or M2", "F6 or M3", "F7 or M4", "M5", "M6", "M7")
@@ -28,13 +30,21 @@ class Extras(private val options: Options, private val writer: Writer, private v
             if (options.hasId && item.id.isNotEmpty()) "§8${item.id}" else null,
         ).map { Block(Section.METER, listOf(it)) }
         val since = date(item.data)?.let { Block(Section.DATE, listOf("§7Since §f$it"), isApart = false) }
-        return counters + sources("always", tip, item) + listOfNotNull(since)
+        return counters + sources("always", tip, item) + others(tip.stack) + listOfNotNull(since)
     }
 
     /** What you can do with it. */
     fun advice(tip: Tooltip, item: Item): List<Block> {
         val bare = Item(listOf("") + tip.stack.lore, item.data)
         return missing(tip.stack) + sources("with Shift", tip, item) + writer.advice(bare, options)
+    }
+
+    private fun others(stack: ItemStack): List<Block> {
+        val all = if (options.hasPlace) Owned.others(stack) else emptyList()
+        if (all.isEmpty()) return emptyList()
+        val places = all.take(MOST).map { "§7${it.name.replaceFirstChar(Char::uppercase)}: §f${grouped(it.count)}" }
+        val sum = if (all.size > 1) listOf("§7All of these: §e${grouped(all.sumOf { it.count })}") else emptyList()
+        return listOf(Block(Section.YOURS, listOf("§7You also have") + places + sum))
     }
 
     private fun missing(stack: ItemStack): List<Block> {
@@ -69,5 +79,10 @@ class Extras(private val options: Options, private val writer: Writer, private v
                 runCatching { LocalDateTime.parse(it, OLD_DATE).toInstant(ZoneOffset.UTC) }.getOrNull()
             }
         return time?.let { DATE.format(it.atZone(ZoneId.systemDefault())) }
+    }
+
+    private companion object {
+        /** So many places; the sum has the others too. */
+        const val MOST = 8
     }
 }

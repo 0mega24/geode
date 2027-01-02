@@ -74,7 +74,7 @@ class TrueLevelsTest : FabricClientGameTest {
             listOf("Mining 71", "Catacombs 53", "Nether Wart 49", "21"),
             listOf("Mining 60+11", "Catacombs 50+3", "Nether Wart 46+3", "15+6"),
             listOf("Mining 60 (71)", "Catacombs 50 (53)", "Nether Wart 46 (49)", "15 (21)"),
-            listOf("Mining 60", "Catacombs 50", "Nether Wart 46", "XV"),
+            listOf("Mining 60", "Catacombs 50", "Nether Wart 46", "15"),
         )
         for ((way, lines) in ways.zip(wanted)) {
             context.command("menu petLevel $way")
@@ -83,12 +83,13 @@ class TrueLevelsTest : FabricClientGameTest {
             context.input.releaseKey { it.keyPlayerList }
             val lost = (lines + "Healer 12" + "Nether Wart 9").filter { line -> said.none { line in it } }
             check(lost.isEmpty()) { "$way: the tab list has no $lost but $said" }
+            check(said.none { "XV" in it }) { "$way: the garden still has a numeral: $said" }
         }
     }
 
     /** The skill over the bars, and the garden on the card of the sidebar. */
     private fun bar(fake: FakeSkyBlock) {
-        val gardens = listOf("21 53%", "15+6 53%", "15 (21) 53%", "XV")
+        val gardens = listOf("21 53%", "15+6 53%", "15 (21) 53%", "15")
         for ((i, way) in ways.withIndex()) {
             val shown = listOf("Mining 71", "Mining 60+11", "Mining 60 (71)", "Mining 60")[i]
             context.command("menu petLevel $way")

@@ -3,6 +3,7 @@ package dev.omega24.geode.module.beams
 import dev.omega24.geode.game.Brush
 import dev.omega24.geode.game.Mobs
 import dev.omega24.geode.game.Rarity
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.plainName
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.item.ItemEntity
@@ -116,7 +117,8 @@ class Labels(private val look: Look) {
         val stack = entity.item
         val rarity = Rarity.of(stack) ?: Rarity.COMMON
         val count = if (stack.count > 1) " §7x${stack.count}" else ""
-        return Lying(entity, stack, rarity.color or OPAQUE, rarity.ordinal, stack.plainName + count)
+        val name = RomanLevels.inNumbers(stack.plainName)
+        return Lying(entity, stack, rarity.color or OPAQUE, rarity.ordinal, name + count)
     }
 
     fun draw(brush: Brush) {

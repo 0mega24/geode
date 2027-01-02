@@ -6,6 +6,7 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.OwnPet
 import dev.omega24.geode.game.Phone
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.game.TabList.Section
 import dev.omega24.geode.game.TrueLevels
@@ -120,10 +121,13 @@ object Cards {
         return if (end < 0) line else line.take(end).plain + line.drop(end)
     }
 
-    /** A line of the tab list, with the true level of what is past its highest one. */
+    /**
+     * A line of the tab list, with the true level of what is past its highest one. A numeral is a number before its name
+     * is cut off, as it says nothing alone.
+     */
     fun line(line: String, title: String = ""): CardRow {
+        val past = TrueLevels.tab(title, line.plain) ?: return CardRow.of(RomanLevels.inNumbers(line))
         val row = CardRow.of(line)
-        val past = TrueLevels.tab(title, line.plain) ?: return row
         val level = "§d${past.shown}"
         val share = "§7%.0f%%".format(Locale.ROOT, past.share * 100)
         val isBehind = row.right.plain.startsWith(past.written)

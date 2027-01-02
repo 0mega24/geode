@@ -1,5 +1,6 @@
 package dev.omega24.geode.module.storage
 
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
@@ -62,8 +63,8 @@ class Own(private val search: Search, clicks: Clicks) : Clickable by clicks {
         val isOver = over(x, y, width, IDEA - BETWEEN)
         spot(x, y, width, IDEA - BETWEEN, if (one === search.idea || isOver) Theme.cardEdge else Theme.slot)
         search.icon(one)?.let { graphics.item(it, x + 2, y + 2) }
-        text(font.plainSubstrByWidth(one.title, width - 24), x + 21, y + 1)
-        text(font.plainSubstrByWidth(one.text, width - 24), x + 21, y + 11, Theme.quiet)
+        text(font.plainSubstrByWidth(RomanLevels.inNumbers(one.title), width - 24), x + 21, y + 1)
+        text(font.plainSubstrByWidth(RomanLevels.inNumbers(one.text), width - 24), x + 21, y + 11, Theme.quiet)
         val at = ScreenRectangle(x, y, width, IDEA - BETWEEN)
         if (isOver) Beside(at).show(graphics, one.text)
     }

@@ -357,6 +357,7 @@ func TestNewSignatureIsNoNews(t *testing.T) {
 		}
 	}
 	maker.goal("done", 1, "set", wanting("w", 1))
+	maker.quiet(0)
 	card("s", "one", "one", 0, 0)
 	ben.goal("done", 1, "take", nil)
 	maker.quiet(0)

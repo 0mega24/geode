@@ -16,6 +16,12 @@ interface StandsFor : OwnScreen {
     /** Where it leaves room for the button to that menu, at the top of its left side; null for the corner of the window. */
     val spare: ScreenRectangle? get() = null
 
+    /** Where its card is; null where the game has the menu. */
+    val card: ScreenRectangle? get() = null
+
+    /** What the mouse is on, when its slots are not as large as those of the game or stand elsewhere. */
+    val pointedAt: ScreenRectangle? get() = null
+
     /** What opens that menu, for a screen that has none open. */
     val command: String? get() = null
 }

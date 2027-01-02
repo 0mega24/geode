@@ -1,6 +1,6 @@
 package dev.omega24.geode.ui.components
 
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Hud
@@ -105,10 +105,6 @@ class MenuPage(
     var pointed: Touch? = null
         private set
     private var pointedAt = ScreenRectangle.empty()
-    private val isOnRail get() = pointed != null && whole?.rail.orEmpty().any { it.what === pointed }
-
-    /** Where the tooltip of a button of the rail stands while the mouse is on one. */
-    val besideRail get() = if (isOnRail) BesidePage.ofRail(pointedAt) else null
 
     /** The page has something new to say. It stays where you scrolled it. */
     fun renew() {
@@ -207,8 +203,7 @@ class MenuPage(
         whole.still.forEach { canvas.touch(it, clicks, null, hole) }
         whole.cards.forEach { canvas.show(it, whole.unit, clicks) }
         canvas.live(whole, clicks)
-        val beside = besideRail ?: BesidePage(pointedAt, place)
-        pointed?.press?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY, beside)
+        pointed?.press?.tip?.show(canvas.graphics, Beside(pointedAt, card))
     }
 
     /** What lives in the window. It counts in pixels of the game. */

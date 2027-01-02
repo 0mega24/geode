@@ -22,6 +22,7 @@ import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
+import dev.omega24.geode.ui.components.exact
 import dev.omega24.geode.ui.components.field
 import dev.omega24.geode.ui.components.line
 import net.minecraft.client.Minecraft
@@ -194,13 +195,19 @@ class GoalsScreen(private val parent: Screen?) :
             goal.kind == GoalKind.NOTE -> ""
             else -> "§f${have?.let { short(it.toDouble()) } ?: "?"}§7/${short(goal.amount.toDouble())}"
         }
+        val exact = if (have == null || "/" !in value) "" else exact(have, goal.amount, goal.item)
         val state = when {
             isChosen -> MenuItemState.CHOSEN
             goal.isReached -> MenuItemState.DONE
             else -> null
         }
         val share = if (goal.kind == GoalKind.NOTE || goal.isReached) null else share(goal, have)
-        return line(picture(goal), LineText(goal.item, value, share = share), state, Press { choose(goal) })
+        return line(
+            picture(goal),
+            LineText(goal.item, value, share = share, exact = exact),
+            state,
+            Press { choose(goal) },
+        )
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {

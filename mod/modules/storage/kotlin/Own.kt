@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.storage
 
-import dev.omega24.geode.hud.BesidePage
+import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.ItemPicture
@@ -36,7 +36,7 @@ class Own(private val search: Search, clicks: Clicks) : Clickable by clicks {
             shade(search, x, y, stack)
             if (over(x, y, 17, 17)) {
                 light(x, y)
-                graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY)
+                Beside(ScreenRectangle(x, y, 17, 17)).show(graphics, stack)
             }
         }
     }
@@ -65,7 +65,7 @@ class Own(private val search: Search, clicks: Clicks) : Clickable by clicks {
         text(font.plainSubstrByWidth(one.title, width - 24), x + 21, y + 1)
         text(font.plainSubstrByWidth(one.text, width - 24), x + 21, y + 11, Theme.quiet)
         val at = ScreenRectangle(x, y, width, IDEA - BETWEEN)
-        if (isOver) BesidePage(at, at).show(graphics, one.text)
+        if (isOver) Beside(at).show(graphics, one.text)
     }
 
     private companion object {

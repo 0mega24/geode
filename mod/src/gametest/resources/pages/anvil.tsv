@@ -8,5 +8,5 @@ text	Item, Sacrifice, Result	the names of the places	-	0	Anvil.kt:47
 text	what it costs of your levels	green when you have enough, else red	-	0	Anvil.kt:66
 text	+ <line>	two lines that the result has and the item not	-	0	Anvil.kt:68
 see	what it costs at the left	while the chest of the server is there	-	0	Side.kt:52
-hover	an item	where you have more of it, at the left	-	0	Side.kt:41
+hover	an item	where you have more of it, in its tooltip	-	0	Extras.kt:36
 setting	anvil	off: the chest of the server	-	0	Main.kt:86

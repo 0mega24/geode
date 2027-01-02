@@ -18,7 +18,6 @@ import dev.omega24.geode.ui.components.Tip
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.figure
-import dev.omega24.geode.ui.components.itemTip
 import dev.omega24.geode.ui.components.link
 import dev.omega24.geode.ui.components.middle
 import dev.omega24.geode.ui.components.oneOf
@@ -99,7 +98,7 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         override val widths get() = 160..600
 
         /** The dye of a set says only that a click wears it. */
-        override val tip get() = if (screen.hovered?.index in STATUS until BEFORE) ItemStack.EMPTY else super.tip
+        override val isSilent get() = screen.hovered?.index in STATUS until BEFORE || super.isSilent
 
         private fun SeenSet.isPinned() = pins.isPinned(kind, number)
 
@@ -210,9 +209,9 @@ class Sets private constructor(screen: GeodeMenu, outfits: Outfits, private val 
         private fun tip(stack: ItemStack): Tip? {
             if (stack.isEmpty) return null
             val note = notes.indexOf(stack.hoverName.string)
-            return Tip { graphics, x, y ->
+            return Tip { graphics, beside ->
                 told = note
-                if (MenuTips.hasSet()) itemTip(stack).show(graphics, x, y)
+                if (MenuTips.hasSet()) beside.show(graphics, stack)
             }
         }
 

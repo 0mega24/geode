@@ -547,7 +547,8 @@ class Geode : MixinCalls {
         OwnPet.show(entity, state)
     }
 
-    override fun showsOwnName() = WorldRenderTweaks.hasOwnName
+    /** The picture of you on a page is drawn without [nameTag]. */
+    override fun showsOwnName() = WorldRenderTweaks.hasOwnName && !VanillaHud.isPageOpen
 
     override fun ownSize() = WorldRenderTweaks.ownSize()
 

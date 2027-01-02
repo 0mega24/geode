@@ -21,7 +21,7 @@ class Powers private constructor(screen: GeodeMenu, slots: List<Int>, override v
 
         private val powers = slots.map { Power(it, screen.stack(it)) }
         private var shown = powers.indexOfFirst { it.entry.state == MenuItemState.CHOSEN }.coerceAtLeast(0)
-        override val tip get() = if (pointed() >= 0) ItemStack.EMPTY else super.tip
+        override val isSilent get() = pointed() >= 0 || super.isSilent
 
         private fun pointed() = powers.indexOfFirst { it.slot == screen.hovered?.index }
 

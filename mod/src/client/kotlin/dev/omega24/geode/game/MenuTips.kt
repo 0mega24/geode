@@ -11,16 +11,10 @@ object MenuTips {
     var hasSet: () -> Boolean = IS_SHIFT
         private set
 
-    /** Whether a card beside the menu tells where you have more of the item under the mouse. */
-    var hasWhere: () -> Boolean = { true }
-        private set
-
-    fun own(scope: Scope, hasSet: () -> Boolean, hasWhere: () -> Boolean) {
+    fun own(scope: Scope, hasSet: () -> Boolean) {
         this.hasSet = hasSet
-        this.hasWhere = hasWhere
         scope.onStop {
             this.hasSet = IS_SHIFT
-            this.hasWhere = { true }
         }
     }
 }

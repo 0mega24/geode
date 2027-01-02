@@ -209,8 +209,8 @@ object Menus {
             lines.replaceAll(RomanLevels::inNumbers)
         }
 
-    /** What [words] of ours look like under the mouse: as all tooltips. */
-    fun said(words: String): List<Component> = mutableListOf<Component>(Component.literal(words)).also {
+    /** What [lines] of ours look like under the mouse: as all tooltips. */
+    fun said(lines: List<Component>): List<Component> = lines.toMutableList().also {
         if (isActive) tooltip.send(Tooltip(ItemStack.EMPTY, it))
     }
 

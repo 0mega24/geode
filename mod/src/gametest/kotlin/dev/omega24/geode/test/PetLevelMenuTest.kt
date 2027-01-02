@@ -30,7 +30,7 @@ class PetLevelMenuTest : FabricClientGameTest {
         writeItemData()
         context.worldBuilder().create().use { world ->
             val fake = FakeSkyBlock(context, world)
-            context.window(1920, 1080, 3)
+            context.window(2576, 1415, 4)
             listOf("recipes off", "recipes on", "tooltips on").forEach(context::command)
             waitFor(context, { "no item data" }) { SkyItems.catalog != null }
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)

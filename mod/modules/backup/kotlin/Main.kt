@@ -24,6 +24,7 @@ import kotlin.io.path.name
 /** Keeps copies of all that you set and collected, and puts your settings in the clipboard for a friend. */
 class Main : Module() {
     override val help = "Once a day. /geode share copies your settings"
+    override val commands = listOf("restore", "share", "export", "import")
 
     override fun Scope.start() {
         val keep by setting("keep", 14, Kind.Number(1..60))

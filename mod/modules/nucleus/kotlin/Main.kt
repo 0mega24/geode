@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3
 /** Works out where to go from what the tools of the Crystal Hollows tell you. */
 class Main : Module() {
     override val onByDefault get() = false
+    override val commands = listOf("runs")
 
     private val detector = Detector()
     private val compass = Compass()

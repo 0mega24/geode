@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
@@ -9,6 +10,10 @@ import dev.omega24.geode.ui.HudEditor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.CameraType
+import net.minecraft.client.CameraType.FIRST_PERSON as FIRST
+import net.minecraft.client.CameraType.THIRD_PERSON_BACK as BACK
+import net.minecraft.client.CameraType.THIRD_PERSON_FRONT as FRONT
+import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.util.ARGB
 import net.minecraft.world.item.ItemStack
@@ -40,6 +45,7 @@ class GameHudTest : FabricClientGameTest {
             moved()
             larger()
             crosshair()
+            camera()
             level()
             pulse()
             rows()
@@ -158,6 +164,34 @@ class GameHudTest : FabricClientGameTest {
         check(near(after.getRGB(after.width / 2, after.height / 2), red)) { "no crosshair in third person" }
         context.on { it.options.cameraType = CameraType.FIRST_PERSON }
         listOf("cross", "crossColor", "crossThird").forEach { context.command("gamehud $it reset") }
+    }
+
+    /** As in the game at first. With the switch the camera key has one view, and Shift with it the other. */
+    private fun camera() {
+        val key = InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_V)
+
+        fun bind(to: InputConstants.Key) = context.on {
+            it.options.keyTogglePerspective.setKey(to)
+            KeyMapping.resetMapping()
+        }
+
+        fun press(isShift: Boolean): CameraType {
+            if (isShift) context.input.holdKey(InputConstants.KEY_LSHIFT)
+            context.input.pressKey(key.value)
+            context.settle()
+            if (isShift) context.input.releaseKey(InputConstants.KEY_LSHIFT)
+            return context.on { it.options.cameraType }
+        }
+        bind(key)
+        val seen = List(3) { press(false) }
+        check(seen == listOf(BACK, FRONT, FIRST)) { "without the switch the key goes to $seen" }
+        context.command("zoom front on")
+        val alone = listOf(press(false), press(false))
+        check(alone == listOf(BACK, FIRST)) { "the key alone goes to $alone" }
+        val shifted = listOf(press(true), press(true), press(true), press(false), press(true), press(true))
+        check(shifted == listOf(FRONT, FIRST, FRONT, BACK, FRONT, FIRST)) { "with Shift it goes to $shifted" }
+        context.command("zoom front reset")
+        bind(context.on { it.options.keyTogglePerspective.defaultKey })
     }
 
     private fun level() {

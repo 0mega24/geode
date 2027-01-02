@@ -12,6 +12,7 @@ import kotlin.math.pow
 /** Sums about a drop, so you know what bad luck is. */
 class Main : Module() {
     override val help = "/geode chance 1/500 300 mf 150 got 2"
+    override val commands = listOf("chance")
 
     override fun Scope.start() {
         command(

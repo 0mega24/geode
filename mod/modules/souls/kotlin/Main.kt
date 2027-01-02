@@ -29,6 +29,7 @@ private class Souls(val name: String, val new: String, val old: String, val reac
 /** The souls that you do not have yet, one after the other. Places from SkyHanni-REPO (MIT). */
 class Main : Module() {
     override val help = "/geode soul"
+    override val commands = listOf("soul")
     override val onByDefault get() = false
     override val screen: (Screen?) -> Screen get() = { SoulsScreen(counts, enigmas.size, it) }
 

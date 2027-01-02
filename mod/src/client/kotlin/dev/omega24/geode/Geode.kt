@@ -93,6 +93,7 @@ import net.fabricmc.loader.api.FabricLoader
 import net.hypixel.modapi.HypixelModAPI
 import net.hypixel.modapi.fabric.event.HypixelModAPICallback
 import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
+import net.minecraft.client.CameraType
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -283,9 +284,7 @@ class Geode : MixinCalls {
         }
     }
 
-    override fun command(line: String) = Commands.run(line).let {
-        MixinCalls.Answer(Theme.paint(it), it.startsWith("§c"))
-    }
+    override fun command(line: String) = Chats.answer(line)
 
     override fun complete(line: String) = Commands.complete(line)
 
@@ -518,7 +517,7 @@ class Geode : MixinCalls {
 
     override fun fire() = WorldRenderTweaks.fire()
 
-    override fun hasFrontView() = WorldRenderTweaks.hasFrontView()
+    override fun view(now: CameraType, next: CameraType) = WorldRenderTweaks.view(now, next)
 
     override fun hand() = WorldRenderTweaks.hand
 

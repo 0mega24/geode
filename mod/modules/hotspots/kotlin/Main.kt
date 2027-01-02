@@ -72,6 +72,8 @@ class Main : Module() {
     private var marked: Waypoint? = null
     private val lastFished = LastFished()
 
+    override val commands = listOf("hotspot")
+
     override fun Scope.start() {
         val ring by setting("ring", "pink", COLOR)
         val width by setting("width", 10, Kind.Number(1..20))

@@ -20,6 +20,7 @@ import net.minecraft.world.phys.EntityHitResult
 /** What the server really sent, for the clipboard. The parts are those of Firmament (GPL-3.0) and SkyHanni (LGPL-2.1). */
 class Main : Module() {
     override val help = "/geode copy item, menu, tab list, sidebar, sounds, mob"
+    override val commands = listOf("copy")
     override val onByDefault get() = false
 
     private val sources = linkedMapOf(

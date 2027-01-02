@@ -1,6 +1,5 @@
 package dev.omega24.geode.module.goal
 
-import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.plain
@@ -172,7 +171,7 @@ internal class GoalDetails(
 
     /** Another part of Geode opens its screen; while that is off you hear of it. */
     private fun run(line: String) {
-        Commands.run(line).takeIf { it.isNotEmpty() }?.let(Chats::tell)
+        Chats.answer(line).text.takeIf { it.string.isNotEmpty() }?.let(Chats::tell)
     }
 
     private fun show(spot: NamedSpot) {

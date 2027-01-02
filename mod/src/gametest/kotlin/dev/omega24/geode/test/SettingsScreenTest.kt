@@ -284,7 +284,7 @@ class SettingsScreenTest : FabricClientGameTest {
         /** The six of the sketch. */
         val TASKS = listOf(
             "grid.fuel",
-            "light.front",
+            "zoom.front",
             "protect.coop",
             "paths.emissary",
             "bars.height",

@@ -18,6 +18,9 @@ abstract class Module {
     open val help get() = ""
     open val onByDefault get() = true
 
+    /** The words behind `/geode` that it adds to its own id. While it is off, they say so. */
+    open val commands: List<String> get() = emptyList()
+
     /** A screen of its own, for what does not fit in a list of settings. It gets the screen to go back to. */
     open val screen: ((Screen?) -> Screen)? get() = null
 

@@ -29,6 +29,7 @@ class DungeonRoomsTest : FabricClientGameTest {
             val large = MadeRoom(world, "altar-6", RoomTurn.SW, RoomCell(4, 2))
             val entered = ArrayList<String?>()
             val scope = Scope("test")
+            context.command("dungeons off")
 
             fun see(name: String, room: MadeRoom?) =
                 waitFor(context, { "$name: ${DungeonRooms.here}" }) { where(DungeonRooms.here) == where(room?.room) }

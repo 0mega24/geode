@@ -1,0 +1,65 @@
+{
+  "blaze": {
+    "match": "^\\[Lv\\d+\\] +(?:\\S+ )?Blaze [\\d,]+/([\\d,]+)❤$",
+    "yes": [
+      "[Lv15]  Blaze 5,000/5,000❤",
+      "[Lv15] ♨ Blaze 800/12,500❤"
+    ],
+    "no": [
+      "[Lv15] Blaze Minion 5/5❤"
+    ]
+  },
+  "quiz_offer": {
+    "match": "^([ⓐⓑⓒ]) (.+)$",
+    "yes": [
+      "ⓐ Zoomer Dragon",
+      "ⓒ 295 Fairy Souls"
+    ],
+    "no": [
+      "Which of these is not a dragon in The End?"
+    ]
+  },
+  "quiz_question": {
+    "match": "^ +\\S.*\\?$",
+    "yes": [
+      "                      What is the status of Livid?"
+    ],
+    "no": [
+      "Party > Somebody: what now?"
+    ]
+  },
+  "quiz_year": {
+    "match": "^What SkyBlock year is it\\?$",
+    "yes": [
+      "What SkyBlock year is it?"
+    ]
+  },
+  "quiz_done": {
+    "match": "^\\[STATUE] Oruo the Omniscient: (?:\\w+ answered .+ correctly!|I bestow upon you all the power of a hundred years!|Yikes)$",
+    "yes": [
+      "[STATUE] Oruo the Omniscient: Player answered Question #2 correctly!",
+      "[STATUE] Oruo the Omniscient: Player answered the final question correctly!",
+      "[STATUE] Oruo the Omniscient: I bestow upon you all the power of a hundred years!",
+      "[STATUE] Oruo the Omniscient: Yikes"
+    ],
+    "no": [
+      "[STATUE] Oruo the Omniscient: One more question!"
+    ]
+  },
+  "weirdo_right": {
+    "match": "^\\[NPC] ([^:]+): (?:The reward is not in my chest!|At least one of them is lying, and the reward is not in .+'s chest\\.?|My chest doesn't have the reward\\. We are all telling the truth\\.?|My chest has the reward and I'm telling the truth!|The reward isn't in any of our chests\\.?|Both of them are telling the truth\\. Also, .+ has the reward in their chest\\.?)$",
+    "yes": [
+      "[NPC] Baxter: My chest doesn't have the reward. We are all telling the truth.",
+      "[NPC] Hope: The reward isn't in any of our chests.",
+      "[NPC] Baxter: The reward is not in my chest!",
+      "[NPC] Baxter: At least one of them is lying, and the reward is not in Hope's chest.",
+      "[NPC] Baxter: My chest has the reward and I'm telling the truth!",
+      "[NPC] Baxter: Both of them are telling the truth. Also, Hope has the reward in their chest."
+    ],
+    "no": [
+      "[NPC] Baxter: One of us is telling the truth!",
+      "[NPC] Baxter: The reward is in my chest.",
+      "[NPC] Baxter: They are both telling the truth, the reward is in Hope's chest."
+    ]
+  }
+}

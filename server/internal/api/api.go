@@ -7,7 +7,6 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -36,12 +35,11 @@ const (
 	ownerAMinute = 600 // requests of the owner; the mod sends some twenty a round when it catches up
 )
 
-// Home is what the owner's mod, page and charts ask, on an address of the home network.
+// Home is what the owner's mod, web page and charts ask, on an address of the home network.
 type Home struct {
 	Pool   *pgxpool.Pool
 	Prices *prices.Board
 	Token  string
-	Web    fs.FS
 	// Words go to the jobs. One that waits already is enough, so nobody waits for the jobs.
 	Words chan<- string
 }
@@ -66,8 +64,6 @@ func (h *Home) Handler() http.Handler {
 		r.Post("/v1/suggestions", h.suggest)
 		r.Post("/v1/suggestions/{id}/{answer}", h.answer)
 	})
-	// The page itself holds no data; it asks for the token.
-	r.Handle("/*", http.FileServerFS(h.Web))
 	return r
 }
 

@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -28,7 +27,7 @@ func ask(h http.Handler, method, path, auth, body string) int {
 }
 
 func TestOnlyOwner(t *testing.T) {
-	h := (&Home{Token: token, Web: fstest.MapFS{}}).Handler()
+	h := (&Home{Token: token}).Handler()
 	for _, route := range []string{
 		"GET /metrics", "POST /v1/events", "GET /v1/prices", "GET /v1/goals",
 		"GET /v1/stock", "GET /v1/days", "GET /v1/progress", "GET /v1/patterns", "GET /v1/suggestions",
@@ -41,14 +40,14 @@ func TestOnlyOwner(t *testing.T) {
 			}
 		}
 	}
-	closed := (&Home{Web: fstest.MapFS{}}).Handler()
+	closed := (&Home{}).Handler()
 	if got := ask(closed, "GET", "/v1/goals", "Bearer ", ""); got != http.StatusUnauthorized {
 		t.Errorf("no token set: %d", got)
 	}
 }
 
 func TestIngestLimits(t *testing.T) {
-	h := (&Home{Token: token, Web: fstest.MapFS{}}).Handler()
+	h := (&Home{Token: token}).Handler()
 	for name, c := range map[string]struct {
 		body string
 		want int

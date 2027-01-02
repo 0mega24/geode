@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -47,7 +46,7 @@ func server(t *testing.T) http.Handler {
 }
 
 func homeOf(pool *pgxpool.Pool) *Home {
-	return &Home{Pool: pool, Prices: prices.NewBoard(q.New(pool)), Token: token, Web: fstest.MapFS{}}
+	return &Home{Pool: pool, Prices: prices.NewBoard(q.New(pool)), Token: token}
 }
 
 func TestSentTwiceCountsOnce(t *testing.T) {

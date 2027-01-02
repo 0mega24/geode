@@ -97,6 +97,7 @@ class ChatSizeTest : FabricClientGameTest {
             opened { onHearts("$name, open") }
         }
         context.command("bars on")
+        fake.actionBar("§61,900/1,700\uE010     §a336\uE008     §b312/848\uE003")
     }
 
     private fun onHearts(where: String) {

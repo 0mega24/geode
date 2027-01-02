@@ -33,6 +33,11 @@ class ChatTabsTest : FabricClientGameTest {
             val counts = context.on { OpenTabs.heard.unseen.mapKeys { it.key.title } }
             check(counts == mapOf("Trades" to 1, "Waves" to 1, "Guild" to 1)) { "new: $counts" }
 
+            // The chat keeps what the test before typed and did not send.
+            context.on {
+                it.gui.hud.chat
+                    .discardDraft()
+            }
             context.input.pressKey { it.keyChat }
             context.settle()
             context.on { OpenTabs.only = OpenTabs.own.first() }

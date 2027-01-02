@@ -309,6 +309,12 @@ object GameHud {
         return ScreenRectangle(left.coerceIn(Hud.MARGIN, most), top, width, TEXT_HEIGHT)
     }
 
+    /** What else is in the way of a [text] that would be at [want]: the name of the item, and the chat left of it. */
+    private fun othersOf(text: GameText, want: ScreenRectangle, lines: ScreenRectangle?): List<ScreenRectangle> {
+        val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).takeIf { it !== text }?.at
+        return listOfNotNull(name, lines?.takeIf { want.left() < it.right() })
+    }
+
     /**
      * The game draws the name of a new item in your hand and what is left of the action bar by itself, in the middle.
      * They go out of the way of what you placed, and the name goes along with the items.
@@ -328,12 +334,11 @@ object GameHud {
         val height = ceil(TEXT_HEIGHT * scale).toInt()
         // Without hearts the game puts the name lower.
         val top = graphics.guiHeight() - text.top + if (isName && game.gameMode?.canHurtPlayer() == false) 14 else 0
+        val middle =
+            ScreenRectangle(graphics.guiWidth() / 2 - width / 2, top + TEXT_HEIGHT - rise - height, width, height)
         val want = (if (isName) overItems(width, graphics.guiWidth()) else null)
-            ?: ScreenRectangle(graphics.guiWidth() / 2 - width / 2, top + TEXT_HEIGHT - rise - height, width, height)
-                .let { ChatRoom.beside(it, lines, graphics.guiWidth()) }
-        val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).at
-        val chat = lines?.takeIf { want.left() < it.right() }
-        val around = Hud.taken.values + listOfNotNull(name.takeIf { !isName }, chat)
+            ?: ChatRoom.beside(middle, lines, graphics.guiWidth())
+        val around = Hud.taken.values + othersOf(text, want, lines)
         if (want != text.want || around != text.around) {
             text.want = want
             text.around = around

@@ -100,7 +100,7 @@ object HudDrawing {
             frame.zones[zone]?.let { draw(frame, zone, it) }
             if (zone != Zone.MIDDLE) continue
             if (frame.isMoved) ChatRoom.besideMiddle(frame, frame.zones[zone].orEmpty())
-            ChatRoom.lowBottom = maxOf(ChatRoom.lowBottom, ChatRoom.lowFloor)
+            if (!ChatBox.isOurs) ChatRoom.lowBottom = maxOf(ChatRoom.lowBottom, ChatRoom.lowFloor)
         }
     }
 

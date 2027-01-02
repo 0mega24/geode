@@ -68,7 +68,8 @@ class ShareScreenTest : FabricClientGameTest {
         sees(QUESTION, server)
         click("Yes, share")
         waitFor(context, { "nobody calls after the yes" }) { calls.get() > 0 }
-        waitFor(context, { "it does not ask again" }) { "Cloudflare stands before this server" in Fits.all(context) }
+        repeat(LONGEST_TICKS) { if (BEHIND !in Fits.all(context)) context.waitTick() }
+        sees(BEHIND)
         context.takeScreenshot("share-question-behind")
         val before = calls.get()
         click("Yes, share")
@@ -111,6 +112,8 @@ class ShareScreenTest : FabricClientGameTest {
 
     private companion object {
         const val QUESTION = "What goes to this server"
+        const val BEHIND = "Cloudflare stands before this server"
         const val LONGEST = 8192
+        const val LONGEST_TICKS = 200
     }
 }

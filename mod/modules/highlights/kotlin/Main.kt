@@ -36,6 +36,7 @@ import net.minecraft.world.phys.Vec3
 /** A line around mobs and blocks that matter. Only around those that you can see: it is never a view through walls. */
 class Main : Module() {
     override val onByDefault get() = false
+    override val commands = listOf("finds")
 
     override fun Scope.start() {
         val line by switch("line")

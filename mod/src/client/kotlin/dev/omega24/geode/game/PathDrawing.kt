@@ -1,10 +1,14 @@
 package dev.omega24.geode.game
 
 import dev.omega24.geode.hud.lighter
+import net.minecraft.core.Direction
+import net.minecraft.util.Mth
 import net.minecraft.util.Util
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /** [starts] is how far in front of you it begins. The flat ones lie on the ground. */
@@ -34,14 +38,19 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
     private val size = look.width / USUAL
     private val plain = if (style == PathStyle.LINE) THIN else STEEP
 
-    /** From [from], and then the points from [next] on. */
-    fun draw(from: Vec3, points: List<Vec3>, next: Int) {
+    /**
+     * From [from], and then the points from [next] on, and to [goal] where the way leads to it. Near that it begins nearer
+     * to you, so a piece of it always stays.
+     */
+    fun draw(from: Vec3, points: List<Vec3>, next: Int, goal: Vec3?) {
         val height = when (style) {
             PathStyle.LINE -> look.height
             PathStyle.EDGED -> look.height.coerceAtMost(WAIST)
-            PathStyle.BAND, PathStyle.ARROWS -> FLAT
+            PathStyle.BAND, PathStyle.ARROWS -> LOW
         }
-        val line = ahead(raise(from, points, next, height), style.starts)
+        val whole = bend(raise(from, points, next, height), goal, height)
+        val skip = if (goal == null) style.starts else style.starts.coerceAtMost(length(whole) / 3)
+        val line = ahead(whole, skip)
         var gone = 0.0
         for ((start, end) in line.zipWithNext()) {
             val length = start.distanceTo(end)
@@ -192,8 +201,7 @@ class PathDrawing(private val brush: Brush, private val style: PathStyle, privat
         /** Blocks: one of the short parts near your eyes. */
         const val PART = 0.2
 
-        /** Blocks above the ground: one that lies on it, and what lies on that. */
-        const val FLAT = 0.06
+        /** Blocks: what lies on a style that lies on the ground. */
         const val ABOVE = 0.01
 
         const val USUAL = 7f
@@ -249,6 +257,41 @@ fun raise(from: Vec3, points: List<Vec3>, next: Int, height: Double): List<Vec3>
     return line
 }
 
+/**
+ * The line, and its last [BEND] blocks lead more and more to [end], the middle of a block. Up to one above you it rises
+ * before it goes in, so it does not end at the block below. Down to one in the ground it stays above that until it is over
+ * the block. [height] is how high above the ground the line is.
+ */
+fun bend(line: List<Vec3>, end: Vec3?, height: Double): List<Vec3> {
+    if (end == null) return line
+    val length = length(line)
+    val begin = (length - BEND).coerceAtLeast(0.0)
+    val bent = arrayListOf(line.first())
+    var gone = 0.0
+    for ((from, to) in line.zipWithNext()) {
+        val piece = from.distanceTo(to)
+        if (piece == 0.0) continue
+        val count = if (gone + piece <= begin) 1 else ceil(piece / BEND_PART).toInt()
+        for (i in 1..count) {
+            val share = ((gone + piece * i / count - begin) / (length - begin)).coerceIn(0.0, 1.0)
+            val at = from.lerp(to, i.toDouble() / count)
+            bent += lead(at, end, share, at.y - height + min(height, LOW))
+        }
+        gone += piece
+    }
+    if (bent.last() != end) bent += end
+    return bent
+}
+
+private fun lead(from: Vec3, to: Vec3, share: Double, ground: Double): Vec3 {
+    val at = from.lerp(to, share * share)
+    if (to.y > from.y) return at.with(Direction.Axis.Y, Mth.lerp(share * share * (3 - 2 * share), from.y, to.y))
+    val isOver = max(abs(at.x - to.x), abs(at.z - to.z)) <= 0.5
+    return if (isOver || at.y >= ground) at else at.with(Direction.Axis.Y, ground)
+}
+
+private fun length(line: List<Vec3>) = line.zipWithNext { a, b -> a.distanceTo(b) }.sum()
+
 /** Whether the line goes level to point [i], straight up or down one step, and on level. */
 private fun isHook(points: List<Vec3>, i: Int): Boolean {
     if (i < 1 || i + 2 > points.lastIndex) return false
@@ -259,4 +302,11 @@ private fun isHook(points: List<Vec3>, i: Int): Boolean {
 }
 
 private const val WAIST = 1.0
+
+/** Blocks: how much of the end bends, and one of its short parts. */
+private const val BEND = 3.0
+private const val BEND_PART = 0.25
+
+/** Blocks above the ground: what lies on it. */
+private const val LOW = 0.06
 private const val STEP = 1.26

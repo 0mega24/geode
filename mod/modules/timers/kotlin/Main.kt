@@ -28,6 +28,7 @@ import net.minecraft.network.protocol.game.ClientboundTabListPacket
 /** Fills the list of what is due, and tells you when it is time. */
 class Main : Module() {
     override val help = "/geode timer 30m Tea"
+    override val commands = listOf("timer")
 
     private class Told(val weight: () -> String, val lead: () -> Long = { 0 })
 

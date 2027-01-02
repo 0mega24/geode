@@ -55,6 +55,7 @@ import kotlin.math.sin
  */
 class Main : Module() {
     override val onByDefault get() = false
+    override val commands = listOf("note")
 
     private lateinit var tape: Tape
     private lateinit var privacy: Privacy

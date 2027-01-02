@@ -13,6 +13,7 @@ fun interface MovedSettings {
             RowsOfSwitches.BOARD,
             SplitSetting("outline.tools", listOf("outline.pickobulus", "outline.logs", "outline.wands")),
             KeptOn("recorder"),
+            FrontView,
             SwitchesOfRows(
                 "scoreboard.behind",
                 mapOf("chat" to "scoreboard.behindChat", "F3" to "scoreboard.behindF3"),
@@ -39,6 +40,26 @@ class KeptOn(private val switch: String) : MovedSettings {
 
     private companion object {
         const val MARK = "defaults."
+    }
+}
+
+/**
+ * With the module `light` on, F5 left the front view out unless `light.front` was on. Whoever had it that way keeps it
+ * with the switch of today, which brings the front view back with Shift.
+ */
+object FrontView : MovedSettings {
+    private const val MARK = "defaults.zoom.front"
+    private const val OLD = "light.front"
+
+    private fun JsonObject.isOn(key: String) = get(key)?.takeIf { it.isJsonPrimitive }?.asBoolean == true
+
+    override fun move(settings: JsonObject): Boolean {
+        if (settings.has(MARK)) return false
+        val isLeftOut = settings.isOn("light") && !settings.isOn(OLD)
+        val isOld = settings.remove(OLD) != null || isLeftOut
+        if (isLeftOut) settings.addProperty("zoom.front", true)
+        settings.addProperty(MARK, true)
+        return isOld
     }
 }
 

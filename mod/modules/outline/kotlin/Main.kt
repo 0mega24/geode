@@ -23,6 +23,7 @@ import net.minecraft.world.phys.HitResult
 
 class Main : Module() {
     override val onByDefault get() = false
+    override val commands = listOf("reach")
 
     override fun Scope.start() {
         var reached = emptySet<BlockPos>()

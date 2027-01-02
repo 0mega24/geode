@@ -30,7 +30,7 @@ class PetLevelTest {
     @TestFactory
     fun `each way to show a level`() = table(
         "134" gives "134",
-        "100 +34" gives "100 +34",
+        "100+34" gives "100+34",
         "100 (134)" gives "100 (134)",
         "100" gives "100",
     ) { PetInfo.level("100", 134, it) }
@@ -52,7 +52,7 @@ class PetLevelTest {
     @TestFactory
     fun `the tooltip shows the level in the way you chose`() = table(
         PetInfo.TRUE gives "[Lvl 147] Bal",
-        PetInfo.REST gives "[Lvl 100 +47] Bal",
+        PetInfo.REST gives "[Lvl 100+47] Bal",
         PetInfo.BOTH gives "[Lvl 100 (147)] Bal",
         PetInfo.WRITTEN gives "[Lvl 100] Bal",
     ) { way ->

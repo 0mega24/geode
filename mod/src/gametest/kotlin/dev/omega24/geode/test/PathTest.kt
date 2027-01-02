@@ -6,6 +6,7 @@ import dev.omega24.geode.data.Pathfinder
 import dev.omega24.geode.game.Blocks
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Brush
+import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.PathDrawing
 import dev.omega24.geode.game.PathLook
 import dev.omega24.geode.game.PathStyle
@@ -36,6 +37,7 @@ class PathTest : FabricClientGameTest {
             world.server.runCommand("gamerule spectators_generate_chunks true")
             blocks()
             nearYou()
+            ends()
             souls()
             rift()
             mines()
@@ -73,7 +75,7 @@ class PathTest : FabricClientGameTest {
         val drawn = SimpleGizmoCollector()
         Gizmos.withCollector(drawn).use {
             PathDrawing(Brush(game, game.level!!, eye), PathStyle.LINE, PathLook(-1, 64.0, 7f, false, false, 1.35))
-                .draw(feet, listOf(feet, feet.add(0.0, 0.0, 30.0)), 1)
+                .draw(feet, listOf(feet, feet.add(0.0, 0.0, 30.0)), 1, null)
         }
         val lines = drawn.drainGizmos().map { it.gizmo() as LineGizmo }
 
@@ -83,6 +85,36 @@ class PathTest : FabricClientGameTest {
         check(seen(0.02) == 0.0) { "it is in your eyes: ${seen(0.02)}" }
         check(seen(0.7) > 0.5) { "before your feet you see ${seen(0.7)} of it" }
         check(seen(3.0) > 0.85) { "ahead you see ${seen(3.0)} of it" }
+    }
+
+    /** From each distance the line leads to a block up in a wall, and a piece of it stays when you are close. */
+    private fun ends() {
+        context.window(1280, 720, 2)
+        fill("-8 -60 60 8 -54 60 stone_bricks")
+        fill("2 -58 60 2 -58 60 gold_block")
+        val goal = BlockPos(2, -58, 60)
+        for (height in listOf("eyes", "waist", "ground")) {
+            context.command("paths height $height")
+            for (far in listOf(10, 4, 2)) end("$height-$far", goal, far)
+        }
+        context.command("paths height reset")
+        for (style in PathStyle.entries.drop(1)) {
+            context.command("paths style ${style.word}")
+            end("${style.name.lowercase()}-4", goal, 4)
+        }
+        context.command("paths style reset")
+        context.command("go stop")
+    }
+
+    private fun end(name: String, goal: BlockPos, far: Int) {
+        world.server.runCommand("gamemode spectator @p")
+        world.server.runCommand("tp @p 0.5 -60 ${goal.z - far}.5 facing ${goal.x}.5 ${goal.y - 1.5} ${goal.z}.5")
+        context.on { Waypoints.clear() }
+        context.settle()
+        context.on { Waypoints.mark("Chest", goal) }
+        waitFor(context, { "no way to the wall" }) { Waypoints.walk != null }
+        context.settle()
+        context.shot("path-end-$name")
     }
 
     private fun souls() {
@@ -105,18 +137,48 @@ class PathTest : FabricClientGameTest {
         }
         val first = context.on { Waypoints.goal!!.at }
         fly(text(first.below()))
+        use(first)
         fake.chat("SOUL! You found a Fairy Soul!")
-        waitFor(context, { "the same soul again" }) { Waypoints.goal.let { it != null && it.at != first } }
+        waitFor(context, { "after $first the goal is ${Waypoints.goal?.at}" }) {
+            Waypoints.goal.let { it != null && it.at != first }
+        }
         check("§f1§7/§f81" in context.command("soul")) { context.command("soul") }
+        soulAgain()
         search()
-        context.command("souls off")
     }
+
+    /** The line comes back after a click without an answer and after another goal, but not when you end it. */
+    private fun soulAgain() {
+        fun isBack(why: String, soul: BlockPos) =
+            waitFor(context, { "$why: the goal is ${Waypoints.goal?.at}, not $soul" }) { Waypoints.goal?.at == soul }
+
+        val soul = context.on { Waypoints.goal!!.at }
+        use(soul)
+        isBack("no answer", soul)
+        val chest = soul.above(20)
+        context.on { Waypoints.mark("Chest", chest) }
+        looks()
+        use(chest)
+        isBack("the chest is open", soul)
+        context.command("go stop")
+        looks()
+        check(context.on { Waypoints.goal } == null) { "the way that you ended is back" }
+        context.command("soul next")
+        isBack("asked for", soul)
+    }
+
+    private fun use(at: BlockPos) {
+        context.on { GameEvents.usedBlock.send(at) }
+        looks()
+    }
+
+    /** The souls look each half second where the way leads. */
+    private fun looks() = repeat(4) { context.settle() }
 
     private fun rift() {
         isAt("§dThe Rift", " §7ф §dWyld Woods")
         map("the_rift")
-        context.command("souls on")
-        waitFor(context, { "no soul" }) { Waypoints.goal != null }
+        waitFor(context, { "no soul on a new island" }) { Waypoints.goal != null }
         fly("-15 91 94")
         fake.chat("SOUL! You unlocked an Enigma Soul!")
         waitFor(context, { Commands.run("soul") }) { "§f1§7/§f52" in Commands.run("soul") }

@@ -13,10 +13,12 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap
 import it.unimi.dsi.fastutil.longs.LongArrayList
 import it.unimi.dsi.fastutil.longs.LongHeapPriorityQueue
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import net.minecraft.util.Mth
 import net.minecraft.world.phys.Vec3
 import java.util.BitSet
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
@@ -73,6 +75,17 @@ class Pathfinder(ground: Ground) {
             spread(spot, x, y, z)
         }
         return walk(best, false)
+    }
+
+    /** Whether you can get to [to] from the end of this walk, or see a side of it near you, such as in the ceiling. */
+    fun leads(walk: Walk, to: BlockPos): Boolean {
+        val eyes = walk.points.last().add(0.0, EYES, 0.0)
+        return walk.reached || Direction.entries.any { sees(eyes, Vec3.atCenterOf(to).relative(it, SIDE), to) }
+    }
+
+    private fun sees(eyes: Vec3, at: Vec3, to: BlockPos): Boolean {
+        val looks = ceil(eyes.distanceTo(at) * LOOKS).toInt()
+        return looks <= NEAR * LOOKS && (0..looks).all { footing.isOpen(eyes.lerp(at, it.toDouble() / looks), to) }
     }
 
     /** The place to stand at [at]: there, on top of it, or below it when you are in the air. */
@@ -196,5 +209,13 @@ class Pathfinder(ground: Ground) {
         const val PULL = 1.2f
         const val ASIDE = 0.15f
         const val MOST_ASIDE = 3f
+
+        /** Blocks: your eyes above the ground, and how far from them a block is near. A look has [LOOKS] steps a block. */
+        const val EYES = 1.62
+        const val NEAR = 6
+        const val LOOKS = 8
+
+        /** From the middle of a block to just inside its side. */
+        const val SIDE = 0.49
     }
 }

@@ -26,6 +26,7 @@ import dev.omega24.geode.game.BlockLooks
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Commissions
+import dev.omega24.geode.game.DungeonRooms
 import dev.omega24.geode.game.FontTextureSwap
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.GeodeTextures
@@ -93,6 +94,7 @@ import net.fabricmc.loader.api.FabricLoader
 import net.hypixel.modapi.HypixelModAPI
 import net.hypixel.modapi.fabric.event.HypixelModAPICallback
 import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
+import net.minecraft.client.CameraType
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -176,6 +178,7 @@ class Geode : MixinCalls {
         TallTooltip.start()
         Beams.start()
         Mobs.start(core)
+        DungeonRooms.start(core)
         WorldDrawing.start { !VanillaHud.isPageOpen }
         InventoryChanges.start(core)
         Kills.start(core)
@@ -285,9 +288,7 @@ class Geode : MixinCalls {
         }
     }
 
-    override fun command(line: String) = Commands.run(line).let {
-        MixinCalls.Answer(Theme.paint(it), it.startsWith("§c"))
-    }
+    override fun command(line: String) = Chats.answer(line)
 
     override fun complete(line: String) = Commands.complete(line)
 
@@ -529,7 +530,7 @@ class Geode : MixinCalls {
 
     override fun fire() = WorldRenderTweaks.fire()
 
-    override fun hasFrontView() = WorldRenderTweaks.hasFrontView()
+    override fun view(now: CameraType, next: CameraType) = WorldRenderTweaks.view(now, next)
 
     override fun hand() = WorldRenderTweaks.hand
 
@@ -540,14 +541,15 @@ class Geode : MixinCalls {
     override fun nameSize() = WorldRenderTweaks.nameSize()
 
     /** One below a page of ours would shine through its texts. */
-    override fun nameTag(entity: Entity, at: Vec3) = if (VanillaHud.isPageOpen) null else NameTags.place(entity, at)
+    override fun nameTag(entity: Entity, state: EntityRenderState) {
+        val at = state.nameTagAttachment ?: return
+        state.nameTagAttachment = if (VanillaHud.isPageOpen) null else NameTags.place(entity, at)
+        OwnPet.show(entity, state)
+    }
 
     override fun showsOwnName() = WorldRenderTweaks.hasOwnName
 
     override fun ownSize() = WorldRenderTweaks.ownSize()
 
-    override fun body(entity: Entity, state: EntityRenderState) {
-        TintedMobs.extract(entity, state)
-        OwnPet.show(entity, state)
-    }
+    override fun body(entity: Entity, state: EntityRenderState) = TintedMobs.extract(entity, state)
 }

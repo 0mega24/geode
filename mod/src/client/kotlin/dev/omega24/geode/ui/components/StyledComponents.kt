@@ -88,7 +88,7 @@ class StyledComponents(private val font: StringSplitter, internal val unit: Int,
     }
 
     /** As many beside each other as there is room for. */
-    fun flow(all: List<Box>) = builder.flow(all, Space.APART * unit)
+    fun flow(all: List<Box>) = builder.flow(all, Space.APART * unit, ::rows)
 
     /** What belongs together, with its [title] above. */
     fun list(title: String, all: List<Box>) = rows(listOf(row("§e$title")) + all)

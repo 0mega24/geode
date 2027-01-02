@@ -6,6 +6,7 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.loader.MixinCalls
 import dev.omega24.geode.mixin.OverlayAccessor
 import it.unimi.dsi.fastutil.ints.Int2IntMap
+import net.minecraft.client.CameraType
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -26,7 +27,6 @@ object WorldRenderTweaks {
     // First, because the values below start with them.
     private val NO_LIGHT = { 0f }
     private val REAL_TIME = { -1L }
-    private val YES = { true }
     private val ONE = { 1f }
     private val AS_IT_IS: (String) -> Float = { 1f }
     private val NOTHING: (Any) -> Boolean = { false }
@@ -40,7 +40,17 @@ object WorldRenderTweaks {
 
     /** The time that the sky shows, in ticks of a day; negative for the real one. */
     var skyTime: () -> Long = REAL_TIME
-    var hasFrontView: () -> Boolean = YES
+
+    /** Whether the front view comes with Shift and the camera key, and never without Shift. */
+    var isFrontWithShift: () -> Boolean = { false }
+
+    /** The camera key goes to its view, and from there back to first person. */
+    fun view(now: CameraType, next: CameraType): CameraType {
+        if (!isFrontWithShift()) return next
+        val isShift = Minecraft.getInstance().hasShiftDown()
+        val view = if (isShift) CameraType.THIRD_PERSON_FRONT else CameraType.THIRD_PERSON_BACK
+        return if (now == view) CameraType.FIRST_PERSON else view
+    }
 
     /** How high the flames before your eyes are: 1 as in the game, 0 for none. */
     var fire: () -> Float = ONE

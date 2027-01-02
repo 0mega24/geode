@@ -1,5 +1,7 @@
 package dev.omega24.geode.data
 
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
 import kotlin.math.ceil
 
 /** What stands in a block, as one number made by [Cell]. */
@@ -62,6 +64,14 @@ class Footing(private val ground: Ground) {
         val cell = ground.at(x, y, z)
         return cell and Cell.NEVER == 0 && Cell.top(cell) / 16f <= height + STEP && free(x, y + 1, z) &&
             (Cell.top(cell) == 0 || free(x, y + 2, z))
+    }
+
+    /** Whether you see through [at], or it is in the block [to] itself. */
+    fun isOpen(at: Vec3, to: BlockPos): Boolean {
+        val pos = BlockPos.containing(at)
+        val cell = ground.at(pos.x, pos.y, pos.z)
+        val up = (at.y - pos.y) * 16
+        return pos == to || up < Cell.bottom(cell) || up >= Cell.top(cell)
     }
 
     /** What going up or down costs. Up to [STEP], and on stairs, you just walk; higher is a jump. */

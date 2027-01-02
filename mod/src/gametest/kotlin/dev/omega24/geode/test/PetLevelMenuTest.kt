@@ -13,9 +13,12 @@ import dev.omega24.geode.ui.SettingsScreen
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
+import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.entity.state.ArmorStandRenderState
+import net.minecraft.client.renderer.entity.state.EntityRenderState
 import net.minecraft.util.ARGB
-import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.item.Items
+import net.minecraft.world.phys.Vec3
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.math.abs
@@ -34,7 +37,7 @@ class PetLevelMenuTest : FabricClientGameTest {
             listOf("recipes off", "recipes on", "tooltips on").forEach(context::command)
             waitFor(context, { "no item data" }) { SkyItems.catalog != null }
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
-            for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
+            for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100+47", "100 (147)", "100"))) {
                 context.command("menu petLevel $way")
                 context.command("menu pets list")
                 fake.menu("(1/1) Pets", pets())
@@ -82,7 +85,7 @@ class PetLevelMenuTest : FabricClientGameTest {
     private fun skills(fake: FakeSkyBlock) {
         val ways = mapOf(
             PetInfo.TRUE to listOf("Mining 71", "Taming 69", "Foraging 55"),
-            PetInfo.REST to listOf("Mining 60 +11", "Taming 50 +19", "Foraging 54 +1"),
+            PetInfo.REST to listOf("Mining 60+11", "Taming 50+19", "Foraging 54+1"),
             PetInfo.BOTH to listOf("Mining 60 (71)", "Taming 50 (69)", "Foraging 54 (55)"),
             PetInfo.WRITTEN to listOf("Mining 60", "Taming 50", "Foraging 54"),
         )
@@ -114,7 +117,7 @@ class PetLevelMenuTest : FabricClientGameTest {
             context.settle()
             val start = Fits.find(context, NAMES[0])
             context.input.setCursorPos(start.first, start.second)
-            for ((i, shown) in listOf("147", "100 +47", "100 (147)", "100").withIndex()) {
+            for ((i, shown) in listOf("147", "100+47", "100 (147)", "100").withIndex()) {
                 val all = texts("button $look $width ${i + 1}")
                 check(shown in all && NAMES[i] in all) { "${NAMES[i]}: the $look has $all" }
                 val at = Fits.find(context, NAMES[i])
@@ -173,9 +176,9 @@ class PetLevelMenuTest : FabricClientGameTest {
         context.setScreen { null }
         fake.menu("(1/1) Pets", pets())
         context.hover(BAL)
-        texts("apart").let { check("[Lvl 100 +47] Bal" in it && "100 (147)" in it) { "not both ways: $it" } }
+        texts("apart").let { check("[Lvl 100+47] Bal" in it && "100 (147)" in it) { "not both ways: $it" } }
         context.command("tooltips petLevel reset")
-        texts("joined").let { check("[Lvl 100 +47] Bal" !in it) { "the tooltip does not follow: $it" } }
+        texts("joined").let { check("[Lvl 100+47] Bal" !in it) { "the tooltip does not follow: $it" } }
         fake.closeMenu()
     }
 
@@ -194,7 +197,7 @@ class PetLevelMenuTest : FabricClientGameTest {
             world.server.runCommand("execute at @p rotated as @p run summon armor_stand ^ ^1 ^$far $tag")
         }
         context.command("gear on")
-        for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
+        for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100+47", "100 (147)", "100"))) {
             context.command("menu petLevel $way")
             for (gear in listOf("on", "off")) {
                 context.command("gear pet $gear")
@@ -206,25 +209,35 @@ class PetLevelMenuTest : FabricClientGameTest {
             val wanted = listOf("[Lv$shown] Bal", "[Lv100] Bal")
             waitFor(context, { "$way: the lines over the pets are ${tags()}" }) { tags() == wanted }
         }
+        follow(world)
         world.server.runCommand("kill @e[type=armor_stand]")
         listOf("gear pet reset", "gear off").forEach(context::command)
     }
 
-    /** What stands over each pet, the nearest first. */
-    private fun tags() = context.on { game ->
-        val player = checkNotNull(game.player)
-        checkNotNull(game.level)
-            .entitiesForRendering()
-            .filterIsInstance<ArmorStand>()
-            .sortedBy(player::distanceToSqr)
-            .map { stand ->
-                game.entityRenderDispatcher
-                    .getRenderer(stand)
-                    .createRenderState(stand, 1f)
-                    .nameTag
-                    ?.string
-            }
+    /** Your pet has its level behind a wall too, and the first one is not yours when it stays behind. */
+    private fun follow(world: TestSingleplayerContext) {
+        fun shows(
+            why: String,
+            isNew: (EntityRenderState) -> Boolean,
+        ) = waitFor(context, { "$why: the lines over the pets are ${tags()}" }) {
+            WorldTexts.names.any(isNew) && tags() == listOf("[Lv147] Bal", "[Lv100] Bal")
+        }
+        context.command("menu petLevel ${PetInfo.TRUE}")
+        shows("in sight") { it is ArmorStandRenderState }
+        WorldTexts.isCulled = true
+        shows("behind a wall") { it !is ArmorStandRenderState }
+        WorldTexts.isCulled = false
+        world.server.runCommand(
+            "execute at @p rotated as @p as @e[type=armor_stand,sort=nearest,limit=1] run tp @s ^ ^1 ^30",
+        )
+        shows("the first stays behind") { distance(it) > FAR }
     }
+
+    private fun distance(state: EntityRenderState) =
+        checkNotNull(Minecraft.getInstance().player).position().distanceTo(Vec3(state.x, state.y, state.z))
+
+    /** What stands over each pet, the nearest first. */
+    private fun tags() = WorldTexts.names.sortedBy(::distance).map { it.nameTag?.string }
 
     private fun texts(picture: String): List<String> {
         context.settle()
@@ -252,10 +265,11 @@ class PetLevelMenuTest : FabricClientGameTest {
         const val BAL = 10
         const val SCALE = 3
         const val STRENGTH = 40
+        const val FAR = 20
 
         /** The names stand at the left of the button, so their middles are not the same. */
         const val WIDEST = 20
         const val OWN = "Pet level"
-        val NAMES = listOf("true level", "100 +extra", "100 (true)", "SkyBlock level")
+        val NAMES = listOf("true level", "100+extra", "100 (true)", "SkyBlock level")
     }
 }

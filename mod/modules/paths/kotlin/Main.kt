@@ -23,6 +23,7 @@ import net.minecraft.core.BlockPos
 /** The way to the place that you marked, as a line in front of you. */
 class Main : Module() {
     override val help = "/geode go <place> or <x y z>"
+    override val commands = listOf("commission", "emissary", "go")
 
     private val sameName = SameName()
 
@@ -103,7 +104,7 @@ class Main : Module() {
                 HEIGHTS.getValue(height),
             )
             PathDrawing(this, PathStyle.entries.first { it.word == style }, look)
-                .draw(follow.here, route.points, follow.next)
+                .draw(follow.here, route.points, follow.next, route.end)
         }
     }
 

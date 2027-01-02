@@ -34,7 +34,7 @@ import kotlin.math.sign
  */
 class HudEditor(private val parent: Screen?, first: HudPart? = null) : CanvasScreen("Move HUD") {
     private var page = EditorPage.SETTINGS
-    private val options = OptionList()
+    private val options = OptionList { steps.change(it) }
     private var scroll = 0
 
     /** Whose color wheel was open: the page goes to a new one, which would not be seen low on it. */

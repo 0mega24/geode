@@ -15,13 +15,16 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 
-/** Settings below each other, each with the control that fits it. Two screens show them. */
-class OptionList {
+/**
+ * Settings below each other, each with the control that fits it. Two screens show them. [picked] runs what an open list
+ * changes, as that comes after the click on the screen.
+ */
+class OptionList(private val picked: (change: () -> Unit) -> Unit = { it() }) {
     private val font = Minecraft.getInstance().font
     private val picker = ColorPicker()
     private val keys = KeyPicker()
     private val fold = FoldedRows()
-    private val rows = RowList(keys)
+    private val rows = RowList(keys, picked)
 
     /** Whether you write in a cell or in the hex of a colour; then [writes] has the keyboard. */
     val isWriting get() = rows.isWriting || picker.box.isFocused
@@ -104,7 +107,7 @@ class OptionList {
             is Kind.Switch -> switch(clicks, setting, place)
             is Kind.Own<*> -> error("you set ${setting.key} with what it can hold")
             is Kind.Fold -> opened(clicks, setting, kind, place)
-            is Kind.Choice -> choice(clicks, setting, kind, place)
+            is Kind.Choice -> choice(clicks, setting, kind, place) { picked { setting.set(it) } }
             is Kind.Number -> number(clicks, setting, kind, place)
             is Kind.Tint -> with(picker) { tint(clicks, setting, place) }
             is Kind.Order -> with(rows) { order(clicks, setting, kind, place) }

@@ -229,8 +229,8 @@ object ChatButtons {
 
     /** The first choice comes up under the mouse, so a second click is enough. What sends something is beside it. */
     private fun menus(screen: Screen, click: MouseButtonEvent, message: Component): List<SmallMenu> {
-        fun menu(x: Int, choices: List<Pair<String, () -> Unit>>) =
-            SmallMenu(x, SmallMenu.top(click.y().toInt(), choices.size, screen.height), choices)
+        fun menu(x: Int, choices: List<MenuRow>) =
+            SmallMenu(x, SmallMenu.top(click.y().toInt(), choices, screen.height), choices)
         val copy = menu(
             click.x().toInt() - 6,
             listOfNotNull(
@@ -249,7 +249,7 @@ object ChatButtons {
         )
     }
 
-    private fun copying(title: String, text: String) = title to {
+    private fun copying(title: String, text: String) = MenuRow(title) {
         Minecraft.getInstance().keyboardHandler.clipboard = text.withoutPictures()
     }
 

@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "geode:font/stats.png",
+      "height": 7,
+      "ascent": 7,
+      "chars": [
+        "\u262f\u2e19\u272f\u096a\u238b\ua56e"
+      ]
+    }
+  ]
+}

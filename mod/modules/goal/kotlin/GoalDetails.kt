@@ -77,7 +77,7 @@ internal class GoalDetails(
     private val choose: (Goal) -> Unit,
     private val onRemove: (Goal) -> Unit,
 ) {
-    fun StyledComponents.title(goal: Goal) = pictured(picture(picture(goal)), text("$goal"))
+    fun StyledComponents.title(goal: Goal) = groups(pictured(picture(picture(goal)), text("$goal")))
 
     fun StyledComponents.all(goal: Goal): Box {
         val parts = listOfNotNull(

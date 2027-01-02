@@ -15,11 +15,11 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/0mega24/geode/server/internal/login"
 	"github.com/0mega24/geode/server/internal/party"
+	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/pgtest"
 	"github.com/0mega24/geode/server/internal/q"
 	"github.com/0mega24/geode/server/internal/shared"
@@ -50,15 +50,12 @@ func startBoth(t *testing.T, players int) (url, short string) {
 	for n := range players {
 		list = append(list, playerID(n))
 	}
-	pool := pgtest.New(t)
-	db := q.New(pool)
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
 	closing, end := context.WithCancel(context.Background())
-	a := &API{
-		Pool: pool, DB: db, Token: token, Web: fstest.MapFS{},
-		Login: login.New(db, "geode.example", mojang.URL, list), Party: party.New(), Closing: closing,
-	}
-	a.Shared = &shared.Service{Pool: pool, Plays: a.Login.Plays}
-	h := a.Handler()
+	in := login.New(q.New(pool), []byte("key"), "geode.example", mojang.URL, list)
+	h := (&Players{
+		Pool: pool, Login: in, Party: party.New(), Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: closing,
+	}).Handler()
 	at := func(limit time.Duration) string {
 		s := httptest.NewUnstartedServer(h)
 		s.Config.ReadTimeout, s.Config.WriteTimeout = limit, limit
@@ -296,20 +293,21 @@ func TestFakeParty(t *testing.T) {
 	t.Logf("stranger: heard %d players", len(stranger.from))
 }
 
-// A player's token opens nothing of the owner, the owner's opens nothing of the players, and no token opens nothing.
+// What is the owner's is not at the address of the players, also not with the owner's token. Their own needs theirs.
 func TestTokensStayApart(t *testing.T) {
 	url := start(t, 1)
 	player := join(t, url, 0, nil)
 	owner := &game{t: t, url: url, token: token, client: player.client}
 	nobody := &game{t: t, url: url, client: player.client}
 	for _, route := range []string{
-		"GET /metrics", "POST /v1/events", "GET /v1/prices", "GET /v1/prices/LEATHER/history", "GET /v1/goals",
-		"GET /v1/stock", "GET /v1/days", "GET /v1/progress", "GET /v1/patterns", "GET /v1/suggestions",
-		"POST /v1/suggestions", "POST /v1/suggestions/1/accept",
+		"GET /", "GET /metrics", "POST /v1/events", "GET /v1/prices", "GET /v1/goals", "GET /v1/stock", "GET /v1/days",
+		"GET /v1/progress", "GET /v1/patterns", "GET /v1/suggestions", "POST /v1/suggestions", "POST /v1/suggestions/1/accept",
 	} {
 		method, path, _ := strings.Cut(route, " ")
-		if got, _ := player.ask(method, path, "{}"); got != http.StatusUnauthorized {
-			t.Errorf("a player asks %s: %d", route, got)
+		for name, g := range map[string]*game{"player": player, "owner": owner} {
+			if got, _ := g.ask(method, path, "{}"); got != http.StatusNotFound {
+				t.Errorf("%s asks %s: %d", name, route, got)
+			}
 		}
 	}
 	for _, route := range []string{

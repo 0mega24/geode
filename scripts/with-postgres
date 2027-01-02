@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs a command with an empty Postgres in a container, open to localhost only. Its address is GEODE_TEST_DB.
+# Runs a command with an empty Postgres in a container, open to localhost only. Its address is GEODE_TEST_DB. The user has
+# the rights of the one on the real machine, and that it can make databases for the tests.
 set -euo pipefail
 
 db=$(docker run -d --rm -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1::5432 postgres:17-alpine)
@@ -9,5 +10,7 @@ for _ in $(seq 60); do
   docker exec "$db" pg_isready -q -h 127.0.0.1 && break
   sleep 1
 done
+docker exec "$db" psql -qU postgres -h 127.0.0.1 -c 'CREATE ROLE geode LOGIN CREATEROLE CREATEDB' \
+  -c 'CREATE DATABASE geode OWNER geode'
 port=$(docker port "$db" 5432/tcp | cut -d: -f2)
-GEODE_TEST_DB="postgres://postgres@127.0.0.1:$port/postgres?sslmode=disable" "$@"
+GEODE_TEST_DB="postgres://geode@127.0.0.1:$port/geode?sslmode=disable" "$@"

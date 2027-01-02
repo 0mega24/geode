@@ -10,6 +10,9 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/pgtest"
 	"github.com/0mega24/geode/server/internal/prices"
 	"github.com/0mega24/geode/server/internal/q"
@@ -40,9 +43,11 @@ func batch() string {
 
 func server(t *testing.T) http.Handler {
 	t.Helper()
-	pool := pgtest.New(t)
-	db := q.New(pool)
-	return (&API{Pool: pool, DB: db, Prices: prices.New(db), Token: token, Web: fstest.MapFS{}}).Handler()
+	return homeOf(pgtest.As(t, pgtest.New(t), pg.Owner)).Handler()
+}
+
+func homeOf(pool *pgxpool.Pool) *Home {
+	return &Home{Pool: pool, Prices: prices.NewBoard(q.New(pool)), Token: token, Web: fstest.MapFS{}}
 }
 
 func TestSentTwiceCountsOnce(t *testing.T) {

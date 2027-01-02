@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/0mega24/geode/server/internal/api"
+	"github.com/0mega24/geode/server/internal/pg"
 	"github.com/0mega24/geode/server/internal/pgtest"
 	"github.com/0mega24/geode/server/internal/prices"
 	"github.com/0mega24/geode/server/internal/q"
@@ -45,10 +46,11 @@ func TestEveryPanelHasData(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer admin.Close(ctx)
-	if _, err := admin.Exec(ctx, "CREATE ROLE geode_read"); err != nil && !strings.Contains(err.Error(), "already exists") {
+	if _, err := admin.Exec(ctx, "CREATE ROLE geode_read; GRANT geode_read TO CURRENT_USER"); err != nil && !strings.Contains(err.Error(), "already exists") {
 		t.Fatal(err)
 	}
-	pool := pgtest.New(t)
+	address := pgtest.New(t)
+	pool := pgtest.As(t, address, "")
 	demo, err := os.ReadFile("testdata/demo.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -62,11 +64,11 @@ func TestEveryPanelHasData(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	db := q.New(pool)
+	owner := pgtest.As(t, address, pg.Owner)
 	page := httptest.NewRecorder()
 	ask := httptest.NewRequest(http.MethodGet, "/metrics", nil)
 	ask.Header.Set("Authorization", "Bearer test")
-	(&api.API{Pool: pool, DB: db, Prices: prices.New(db), Token: "test", Web: fstest.MapFS{}}).Handler().ServeHTTP(page, ask)
+	(&api.Home{Pool: owner, Prices: prices.NewBoard(q.New(owner)), Token: "test", Web: fstest.MapFS{}}).Handler().ServeHTTP(page, ask)
 	metrics := page.Body.String()
 	// For the pictures of the live dashboard.
 	if to := os.Getenv("GEODE_METRICS_OUT"); to != "" {

@@ -128,6 +128,15 @@ func (q *Queries) AddGain(ctx context.Context, arg AddGainParams) error {
 	return err
 }
 
+const addLoginKey = `-- name: AddLoginKey :exec
+INSERT INTO login_key (key) VALUES ($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) AddLoginKey(ctx context.Context, key []byte) error {
+	_, err := q.db.Exec(ctx, addLoginKey, key)
+	return err
+}
+
 const addMinute = `-- name: AddMinute :exec
 INSERT INTO area_minutes (session_id, hour, area, minutes)
 VALUES ($1::text::uuid, date_trunc('hour', $2::timestamptz), $3, 1)
@@ -287,6 +296,15 @@ DELETE FROM price_hours WHERE hour < now() - interval '180 days'
 
 func (q *Queries) DropOldHours(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, dropOldHours)
+	return err
+}
+
+const dropOldWords = `-- name: DropOldWords :exec
+DELETE FROM login_words WHERE until < now()
+`
+
+func (q *Queries) DropOldWords(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, dropOldWords)
 	return err
 }
 
@@ -533,6 +551,17 @@ func (q *Queries) LockSharedGoal(ctx context.Context, id string) (LockSharedGoal
 	return i, err
 }
 
+const loginKey = `-- name: LoginKey :one
+SELECT key FROM login_key
+`
+
+func (q *Queries) LoginKey(ctx context.Context) ([]byte, error) {
+	row := q.db.QueryRow(ctx, loginKey)
+	var key []byte
+	err := row.Scan(&key)
+	return key, err
+}
+
 const markGone = `-- name: MarkGone :exec
 UPDATE prices SET gone_at = now()
 WHERE gone_at IS NULL AND (buy IS NOT NULL OR sell IS NOT NULL) AND NOT item = ANY ($1::text[])
@@ -583,48 +612,6 @@ func (q *Queries) Patterns(ctx context.Context) ([]PatternsRow, error) {
 			&i.Median,
 			&i.Low,
 			&i.High,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const priceHistory = `-- name: PriceHistory :many
-SELECT hour, buy, sell, bin FROM price_hours
-WHERE item = $1 AND hour > now() - make_interval(days => $2::integer) ORDER BY hour
-`
-
-type PriceHistoryParams struct {
-	Item string `json:"item"`
-	Days int32  `json:"days"`
-}
-
-type PriceHistoryRow struct {
-	Hour time.Time `json:"hour"`
-	Buy  *float64  `json:"buy"`
-	Sell *float64  `json:"sell"`
-	Bin  *float64  `json:"bin"`
-}
-
-func (q *Queries) PriceHistory(ctx context.Context, arg PriceHistoryParams) ([]PriceHistoryRow, error) {
-	rows, err := q.db.Query(ctx, priceHistory, arg.Item, arg.Days)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []PriceHistoryRow{}
-	for rows.Next() {
-		var i PriceHistoryRow
-		if err := rows.Scan(
-			&i.Hour,
-			&i.Buy,
-			&i.Sell,
-			&i.Bin,
 		); err != nil {
 			return nil, err
 		}
@@ -1099,4 +1086,21 @@ func (q *Queries) TokenAccount(ctx context.Context, hash []byte) (string, error)
 	var account string
 	err := row.Scan(&account)
 	return account, err
+}
+
+const useWord = `-- name: UseWord :execrows
+INSERT INTO login_words (word, until) VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type UseWordParams struct {
+	Word  string    `json:"word"`
+	Until time.Time `json:"until"`
+}
+
+func (q *Queries) UseWord(ctx context.Context, arg UseWordParams) (int64, error) {
+	result, err := q.db.Exec(ctx, useWord, arg.Word, arg.Until)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

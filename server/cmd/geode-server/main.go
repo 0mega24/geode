@@ -126,13 +126,13 @@ func forPlayers(ctx, moving context.Context, pool *pgxpool.Pool, address string,
 			return nil, fmt.Errorf("GEODE_PROXIES: %w", err)
 		}
 	}
-	behind := os.Getenv("GEODE_BEHIND")
-	if !api.IsName(behind) {
+	in.Behind = os.Getenv("GEODE_BEHIND")
+	if !api.IsName(in.Behind) {
 		return nil, errors.New("GEODE_BEHIND must be the name of a company: 40 letters, digits, spaces, dots and lines at most")
 	}
 	lines := bus.New()
 	return &api.Players{
-		Pool: pool, Proxies: proxies, Behind: behind, Login: in, Bus: lines, Party: party.New(lines.Wake),
+		Pool: pool, Proxies: proxies, Login: in, Bus: lines, Party: party.New(lines.Wake),
 		Shared: &shared.Service{Pool: pool, Plays: plays}, Closing: ctx, Moving: moving,
 	}, nil
 }

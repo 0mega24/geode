@@ -198,7 +198,7 @@ class LockedGoals(
     private fun stateOf(safe: Safe, told: LockedGoal) =
         told.state.takeIf { it != GoalMembership.JOINED || safe.isIn == true } ?: GoalMembership.INVITED
 
-    private fun readCards(safe: Safe, all: Map<String, List<String>>) {
+    private fun readCards(safe: Safe, all: Map<String, List<CardText>>) {
         safe.cards = all.mapValues { (account, cards) ->
             cards.mapNotNull { orLog("A PC of $account") { PcCard.check(account, it, chat) } }
         }

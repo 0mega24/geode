@@ -37,7 +37,6 @@ const (
 type Players struct {
 	Pool    *pgxpool.Pool
 	Proxies []string // whose word about the address of a caller counts
-	Behind  string   // the company that stands before this server and can read all, such as Cloudflare
 	Login   *login.Service
 	Bus     *bus.Bus
 	Party   *party.Rooms
@@ -83,7 +82,7 @@ func (p *Players) together(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(perMinute(loginsAMinute, home), perMinute(siteAMinute, site))
 		r.Post("/v1/login", func(w http.ResponseWriter, _ *http.Request) {
-			write(w, map[string]string{"word": p.Login.Word(), "behind": p.Behind})
+			write(w, map[string]string{"word": p.Login.Word(), "behind": p.Login.Behind})
 		})
 		r.Post("/v1/login/check", p.signIn)
 	})

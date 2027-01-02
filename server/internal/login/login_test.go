@@ -126,6 +126,28 @@ func TestDeletedElsewhere(t *testing.T) {
 	}
 }
 
+// Who plays each day would else never read the name of the new one.
+func TestAnotherCompanyEndsTheSignIn(t *testing.T) {
+	s, m := start(t, pgtest.As(t, pgtest.New(t), pg.Players))
+	signIn := func(again bool) string {
+		word := s.Word()
+		m.join(here, word)
+		got, err := s.SignIn(t.Context(), Check{Name: "Anna", ID: anna, Word: word, Again: again})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Token
+	}
+	token := signIn(false)
+	s.Behind = "Cloudflare"
+	if _, err := s.Account(t.Context(), token); !errors.Is(err, ErrNo) {
+		t.Error("the sign-in from before goes on:", err)
+	}
+	if id, err := s.Account(t.Context(), signIn(true)); id != anna || err != nil {
+		t.Error("she cannot sign in anew:", id, err)
+	}
+}
+
 // Who plays stays signed in. Who shares no goal would else be taken for somebody who deleted all.
 func TestSignInGoesOnForWhoPlays(t *testing.T) {
 	pool := pgtest.As(t, pgtest.New(t), pg.Players)

@@ -177,7 +177,7 @@ class Tree private constructor(
         if (super.scroll(by)) return true
         val arrow = if (by > 0) DOWN else UP
         val now = Util.getMillis()
-        if (by == 0 || now - scrolledAt < FASTEST || !screen.stack(arrow).plainName.startsWith("Scroll")) return false
+        if (by == 0 || now - scrolledAt < FASTEST || !isArrow(arrow)) return false
         scrolledAt = now
         OneActionPerPress.begin()
         try {
@@ -187,6 +187,10 @@ class Tree private constructor(
         }
         return false
     }
+
+    override val hasArrow get() = isArrow(UP) || isArrow(DOWN)
+
+    private fun isArrow(slot: Int) = screen.stack(slot).plainName.startsWith("Scroll")
 
     /** With the right button an arrow goes to the last tier, so each tier is one click away. */
     private fun go(tier: Int) = Menus.click(if (tier > rows.keys.max()) UP else DOWN, button = 1)

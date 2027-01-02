@@ -135,7 +135,7 @@ in
         file = mkOption {
           type = types.nullOr types.path;
           default = null;
-          description = "File with one line, `GEODE_PLAYERS=\"<uuid> <uuid>\"`: who may sign in. It is not in the store.";
+          description = "File with the line `GEODE_PLAYERS=\"<uuid> <uuid>\"`: who may sign in, or `all`. A second line, `GEODE_BANNED=\"<uuid>\"`, says who may not. It is not in the store.";
         };
         proxies = mkOption {
           type = types.listOf types.str;

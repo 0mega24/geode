@@ -138,6 +138,34 @@ func (s *Service) Use(ctx context.Context, me, pc string, card json.RawMessage) 
 	return concerns, err
 }
 
+// Own is all that the server keeps of me, as it stands there.
+func (s *Service) Own(ctx context.Context, me string) (json.RawMessage, error) {
+	return q.New(s.Pool).OwnData(ctx, me)
+}
+
+// Forget ends the goals of me, takes me out of all others with what I had for them, and drops the keys of my PCs.
+func (s *Service) Forget(ctx context.Context, me string) (map[string][]string, error) {
+	ids, err := s.Mine(ctx, me)
+	if err != nil {
+		return nil, err
+	}
+	concerns := map[string][]string{}
+	for _, id := range ids {
+		all, err := s.End(ctx, id, me)
+		if errors.Is(err, ErrNo) {
+			all, err = s.Leave(ctx, id, me, true)
+		}
+		if err != nil && !errors.Is(err, ErrNo) {
+			return concerns, err
+		}
+		concerns[id] = all
+	}
+	return concerns, pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		db := q.New(tx)
+		return errors.Join(db.ForgetSharedGoalRings(ctx, me), db.DropPlayerPCs(ctx, me))
+	})
+}
+
 // See gives ErrNo for who is no member, invited or not. The ring is the one for the PC pc.
 func (s *Service) See(ctx context.Context, id, me, pc string) (View, error) {
 	db := q.New(s.Pool)

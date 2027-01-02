@@ -7,6 +7,7 @@ import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudSpace
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.clip
@@ -198,6 +199,7 @@ class MenuPage(
         val whole = whole ?: return
         pointed = null
         mouse = ScreenPosition(clicks.mouseX, clicks.mouseY)
+        if (whole.cards.any { it.most > 0 && it.at.inGame().containsPoint(mouse.x, mouse.y) }) TallTooltip.giveWay()
         whole.still.forEach { canvas.touch(it, clicks, null, hole) }
         whole.cards.forEach { canvas.show(it, whole.unit, clicks) }
         canvas.live(whole, clicks)

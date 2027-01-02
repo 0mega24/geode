@@ -13,6 +13,8 @@ Early work. What runs now:
 - **Chat** box with spam as small lines, tabs for players, server and mods, and a right click to copy; each kind of message is full, small or hidden. Your own rules,
   links, pictures, and a key to look back.
 - **Party**: `/geode ping` or a key sends the place you look at. Coordinates in chat become waypoints, `!warp` and the like become a button for you to click.
+- **Share with party**: dungeon secrets, pings without a chat line and goals that you gather together, over a server that
+  one of you [hosts](server/nix/module.nix). It is off, asks before anything leaves your PC, and `/geode party-share` shows, saves and deletes what the server has of you.
 - **Items**: rarity and levels in menus, kept items, locked slots, tooltips with missing enchants,
   and with `/geode tooltips museum on` what you have not donated. `/coopadd` needs a second time.
 - **Recipes and wiki**: SkyBlock recipes in REI, and `W` on an item opens its wiki page in the game.

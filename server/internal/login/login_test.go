@@ -54,7 +54,7 @@ func start(t *testing.T, db *q.Queries) (*Service, *mojang) {
 	m := &mojang{joined: map[string]string{}}
 	fake := httptest.NewServer(m)
 	t.Cleanup(fake.Close)
-	s := New(db, []byte("key"), here, fake.URL, []string{anna, ben})
+	s := New(db, []byte("key"), here, fake.URL, Plays([]string{anna, ben}, nil))
 	s.client.Timeout = 200 * time.Millisecond
 	return s, m
 }
@@ -87,7 +87,7 @@ func TestSignIn(t *testing.T) {
 	if _, err := s.Account(t.Context(), got.Token); !errors.Is(err, ErrNo) {
 		t.Error("the token before the last sign-in:", err)
 	}
-	off := New(db, []byte("key"), here, "", []string{ben})
+	off := New(db, []byte("key"), here, "", Plays([]string{ben}, nil))
 	if _, err := off.Account(t.Context(), next.Token); !errors.Is(err, ErrNo) {
 		t.Error("taken off the list:", err)
 	}
@@ -112,7 +112,7 @@ func TestSignInGoesOnOverANewStart(t *testing.T) {
 	}
 	before, m := start(t, db)
 	before.key = first
-	after := New(db, second, here, before.mojang, []string{anna})
+	after := New(db, second, here, before.mojang, Plays([]string{anna}, nil))
 	word := before.Word()
 	m.join(here, word)
 	if _, err := after.SignIn(t.Context(), Check{"Anna", anna, word}); err != nil {
@@ -214,6 +214,28 @@ func TestJoinSamples(t *testing.T) {
 	for _, s := range samples.Joins {
 		if got := join(s.Address, s.Word); got != s.Join {
 			t.Errorf("%s: %s, want %s", s.Address, got, s.Join)
+		}
+	}
+}
+
+func TestPlays(t *testing.T) {
+	all := []string{Everybody}
+	for name, c := range map[string]struct {
+		list, banned []string
+		id           string
+		want         bool
+	}{
+		"on the list":             {list: []string{ben, anna}, id: anna, want: true},
+		"not on it":               {list: []string{ben}, id: anna},
+		"no list":                 {id: anna},
+		"open to all":             {list: all, id: anna, want: true},
+		"banned from an open one": {list: all, banned: []string{anna}, id: anna},
+		"banned from a list":      {list: []string{anna}, banned: []string{anna}, id: anna},
+		"another one is banned":   {list: all, banned: []string{ben}, id: anna, want: true},
+		"no account":              {list: all, id: Everybody},
+	} {
+		if got := Plays(c.list, c.banned)(c.id); got != c.want {
+			t.Errorf("%s: %v, want %v", name, got, c.want)
 		}
 	}
 }

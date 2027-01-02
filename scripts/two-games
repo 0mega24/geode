@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+"""Two real games with two accounts share a secret, a ping and a goal over the real server on this PC.
+
+scripts/two-games              the whole way; ends with 1 at the first thing that one of them does not see
+scripts/two-games <folder>     and a film of both, side by side, as <folder>/two-games.mp4
+
+Under them the server of main is updated to the one of this branch and set back, and a job crashes, hangs and fills its memory. Mojang is one of our own
+on this PC: it knows the two accounts, and gives each a chat key as the real one does.
+"""
+
+import base64
+import json
+import os
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import time
+import uuid
+from datetime import UTC, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+from threading import Thread
+from urllib.parse import parse_qs, urlparse
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent.parent
+tests = SourceFileLoader("game_tests", str(HERE / "scripts/game-tests")).load_module()
+WHO = {f"Player{n}": str(uuid.UUID(int=(4 << 76) | (8 << 60) | n)) for n in (1, 2)}
+BAD_JOBS = ("crashes", "hangs", "fills its memory")
+LONGEST_S = 90
+
+
+def openssl(*words, text=None):
+    return subprocess.run(["openssl", *words], check=True, input=text, capture_output=True).stdout
+
+
+class Keys:
+    def __init__(self, folder, name, bits):
+        self.file = folder / f"{name}.pem"
+        openssl("genpkey", "-algorithm", "RSA", "-pkeyopt", f"rsa_keygen_bits:{bits}", "-out", str(self.file))
+        self.public = openssl("pkey", "-in", str(self.file), "-pubout", "-outform", "DER")
+        self.private = openssl("pkcs8", "-topk8", "-nocrypt", "-in", str(self.file), "-outform", "DER")
+
+    def sign(self, text):
+        return openssl("dgst", "-sha1", "-sign", str(self.file), text=text)
+
+
+def pem(kind, key):
+    return f"-----BEGIN RSA {kind} KEY-----\n{base64.encodebytes(key).decode()}-----END RSA {kind} KEY-----\n"
+
+
+class Mojang(ThreadingHTTPServer):
+    """Who joins with the token of an account is that account, and the server asks for it."""
+
+    def __init__(self, folder):
+        super().__init__(("127.0.0.1", 0), Answers)
+        self.address = f"http://127.0.0.1:{self.server_port}"
+        self.own = Keys(folder, "mojang", 4096)
+        self.keys = {name: Keys(folder, name, 2048) for name in WHO}
+        self.joined = set()
+        Thread(target=self.serve_forever, daemon=True).start()
+
+    def places(self):
+        def all_of(**places):
+            return {"endpoints": {name: {"uri": self.address + place} for name, place in places.items()}}
+
+        found = {
+            "product": "minecraft",
+            "authentication": all_of(getPublicKeys="/keys"),
+            "session": all_of(join="/join", verify="/session/minecraft/hasJoined"),
+            "player": all_of(getCertificates="/certificates"),
+            "profiles": all_of(),
+            "telemetry": all_of(),
+        }
+        return {"environment": "test", "product": "minecraft", "discovery": found}
+
+    def certificate(self, name):
+        until = datetime.now(UTC).replace(microsecond=0) + timedelta(days=1)
+        key = self.keys[name]
+        said = uuid.UUID(WHO[name]).bytes + struct.pack(">q", int(until.timestamp()) * 1000) + key.public
+        return {
+            "keyPair": {"privateKey": pem("PRIVATE", key.private), "publicKey": pem("PUBLIC", key.public)},
+            "publicKeySignatureV2": base64.b64encode(self.own.sign(said)).decode(),
+            "expiresAt": until.isoformat().replace("+00:00", "Z"),
+            "refreshedAfter": (until - timedelta(hours=8)).isoformat().replace("+00:00", "Z"),
+        }
+
+
+class Answers(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.answer()
+
+    def do_POST(self):
+        self.answer()
+
+    def answer(self):
+        url, mojang = urlparse(self.path), self.server
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        name = (self.headers.get("Authorization") or "").removeprefix("Bearer token-of-")
+        if url.path == "/places":
+            self.say(mojang.places())
+        elif url.path == "/keys":
+            key = {"publicKey": base64.b64encode(mojang.own.public).decode()}
+            self.say({"profilePropertyKeys": [key], "playerCertificateKeys": [key]})
+        elif url.path == "/certificates" and name in WHO:
+            self.say(mojang.certificate(name))
+        elif url.path == "/join":
+            asked = json.loads(body)
+            mojang.joined.add((asked["accessToken"].removeprefix("token-of-"), asked["serverId"]))
+            self.say(None)
+        elif url.path == "/session/minecraft/hasJoined":
+            asked = parse_qs(url.query)
+            name = asked["username"][0]
+            is_here = (name, asked["serverId"][0]) in mojang.joined
+            self.say({"id": WHO[name].replace("-", ""), "name": name} if is_here else None)
+        else:
+            self.send_error(404)
+
+    def say(self, what):
+        text = b"" if what is None else json.dumps(what).encode()
+        self.send_response(204 if what is None else 200)
+        self.send_header("Content-Type", "application/json")
+        if what is not None:
+            self.send_header("Content-Length", str(len(text)))
+        self.end_headers()
+        self.wfile.write(text)
+
+    def log_message(self, *_):
+        pass
+
+
+class Servers:
+    """The one that runs, and the next one at the same address. A test program is the server too, with a bad job."""
+
+    def __init__(self, run, mojang):
+        with socket.socket() as free:
+            free.bind(("127.0.0.1", 0))
+            self.port = free.getsockname()[1]
+        secret = run / "secret"
+        secret.write_text("test-" * 8)
+        (run / "runtime").mkdir()
+        self.log = (run / "server.log").open("w")
+        self.env = {
+            **os.environ,
+            "GEODE_DB": os.environ["GEODE_TEST_DB"],
+            "GEODE_TOKEN_FILE": str(secret),
+            "GEODE_LISTEN_HOME": "127.0.0.1:0",
+            "GEODE_LISTEN_PLAYERS": f"127.0.0.1:{self.port}",
+            "GEODE_ADDRESS": f"127.0.0.1:{self.port}",
+            "GEODE_PLAYERS": " ".join(WHO.values()),
+            "GEODE_MOJANG": mojang,
+            "RUNTIME_DIRECTORY": str(run / "runtime"),
+            "HTTPS_PROXY": "http://127.0.0.1:1",
+        }
+        self.running = None
+
+    def go_to(self, program, **more):
+        """Starts it beside the one that runs, which then hands its players over and ends."""
+        old = self.running
+        env = {**self.env, **more}
+        self.running = subprocess.Popen([program], env=env, stdout=self.log, stderr=self.log, start_new_session=True)
+        if old:
+            old.wait(timeout=LONGEST_S)
+        until(lambda: self.is_up() and self.running.poll() is None, "the server is up")
+
+    def is_up(self):
+        with socket.socket() as line:
+            return line.connect_ex(("127.0.0.1", self.port)) == 0
+
+    def end(self):
+        if self.running:
+            os.killpg(self.running.pid, signal.SIGKILL)
+            self.running.wait()
+
+
+def until(is_so, what):
+    end = time.monotonic() + LONGEST_S
+    while not is_so():
+        if time.monotonic() > end:
+            sys.exit(f"not in {LONGEST_S} seconds: {what}")
+        time.sleep(0.1)
+
+
+class Player:
+    def __init__(self, name, run, base, mojang, is_film):
+        self.name, self.count = name, 0
+        self.folder = run / f"say-{name}"
+        self.folder.mkdir()
+        options = [f"-Dminecraft.api.discovery.host={mojang}/places", f"-Dgeode.two={self.folder}"]
+        account = ["--username", name, "--uuid", WHO[name], "--accessToken", f"token-of-{name}"]
+        card = max(free, key=free.get) if (free := tests.cards()) else None
+        film = ["-Dgeode.film=1"] if is_film else []
+        self.game = tests.TestGame(name, ["TwoGamesTest"], base, card, options + film, account)
+
+    def ask(self, words):
+        """Gives the words, and the way to wait for the answer: both games do theirs at the same time."""
+        self.count += 1
+        done = self.folder / f"{self.count}.done"
+        part = self.folder / "part-do"
+        part.write_text(words)
+        part.rename(self.folder / f"{self.count}.do")
+
+        def wait():
+            until(lambda: done.exists() or not self.game.look(), f"{self.name}: {words}")
+            said = done.read_text() if done.exists() else f"the game ended: {self.game.log}"
+            print(f"  {self.name}  {words}: {said}")
+            if said != "done":
+                sys.exit(1)
+
+        return wait
+
+    def do(self, *all_words):
+        for words in all_words:
+            self.ask(words)()
+
+
+def both(players, *all_words):
+    for words in all_words:
+        for wait in [one.ask(words) for one in players]:
+            wait()
+
+
+def play(players, servers, old, new, bad, chapter):
+    anna, ben = players
+    page = "geode party-share"
+    # It takes a game a while to start, and the film begins behind that.
+    both(players, "close")
+    chapter("Both say yes")
+    servers.go_to(old)
+    both(players, "geode together on", f"geode together address http://127.0.0.1:{servers.port}")
+    both(players, "sees What goes to this server", "click Yes, share", "geode together ping key.keyboard.g")
+    both(players, f"party mini12AB {' '.join(WHO.values())}", page, "sees Connected")
+    chapter("A secret, a ping and a goal")
+    anna.do("secret Altar/1")
+    both(players, "sees Secrets in this run: 1", "close")
+    anna.do("press key.keyboard.g")
+    anna.do("marks Player1")
+    ben.do("marks Party member")
+    anna.do("goal 512 Diamond", page, "click Share 512 Diamond with your party", "sees End for all")
+    ben.do(page, "sees Invitation from", "click Join", "sees Leave", "gain 140 Diamond")
+    anna.do("gain 100 Diamond")
+    both(players, "sees 240/512")
+    chapter("The server is updated")
+    servers.go_to(new)
+    ben.do("secret Altar/2", "gain 10 Diamond")
+    both(players, "sees Connected", "sees Secrets in this run: 2", "sees 250/512")
+    chapter("And set back")
+    servers.go_to(old)
+    anna.do("secret Altar/3", "gain 10 Diamond")
+    both(players, "sees Connected", "sees Secrets in this run: 3", "sees 260/512")
+    for number, job in enumerate(BAD_JOBS, 4):
+        chapter(f"A job {job}")
+        servers.go_to(bad, GEODE_TEST_IS_SERVER="1", GEODE_TEST_BAD_JOB=job)
+        # The job has gone wrong some times by then.
+        time.sleep(4)
+        ben.do(f"secret Altar/{number}", "gain 10 Diamond")
+        have = 260 + 10 * (number - 3)
+        both(players, "sees Connected", f"sees Secrets in this run: {number}", f"sees {have}/512")
+    chapter("Ben sees what is kept of him, and deletes it")
+    servers.go_to(new)
+    both(players, "sees Connected")
+    ben.do("click Show", "sees made by you: 0", "click Delete all", "click Really delete all", "sees Sharing is off")
+    anna.do("sees 110/512", "sees Secrets in this run: 6")
+    chapter("The end")
+    both(players, "end")
+
+
+def film(run, players, chapters, to):
+    """Both games beside each other at the speed that they had, with what happens above."""
+    parts = []
+    for one in players:
+        shots = sorted((one.game.run / "screenshots").glob("*film-*.png"), key=lambda it: int(it.stem.split("-")[-1]))
+        times = [int(it.stem.split("-")[-1]) / 1000 for it in shots]
+        lines = [f"file '{shots[0]}'\nduration {max(0.01, times[0] - chapters[0][0]):.3f}"]
+        for shot, now, after in zip(shots, times, [*times[1:], times[-1] + 1], strict=True):
+            lines.append(f"file '{shot}'\nduration {after - now:.3f}")
+        parts.append(run / f"{one.name}.txt")
+        parts[-1].write_text("\n".join(lines))
+    start = chapters[0][0]
+    ends = [it[0] for it in chapters[1:]] + [time.time()]
+    title = ",".join(
+        f"drawtext=text='{words}':x=(w-tw)/2:y=14:fontsize=30:fontcolor=white:enable='between(t,{at - start:.2f},{end - start:.2f})'"
+        for (at, words), end in zip(chapters, ends, strict=True)
+    )
+    sources = [word for part in parts for word in ("-f", "concat", "-safe", "0", "-i", str(part))]
+    graph = f"[0]fps=20,scale=960:720[a];[1]fps=20,scale=960:720[b];[a][b]hstack,pad=iw:ih+60:0:60,{title}[v]"
+    out = ["-map", "[v]", "-c:v", "libx264", "-crf", "26", "-pix_fmt", "yuv420p", str(to / "two-games.mp4")]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *sources, "-filter_complex", graph, *out], check=True)
+
+
+def main(words):
+    if words[:1] in (["-h"], ["--help"]):
+        tests.shared.stop(__doc__)
+    if "GEODE_TEST_DB" not in os.environ:
+        os.execv(HERE / "scripts/with-postgres", ["with-postgres", __file__, *words])
+    to = Path(words[0]).resolve() if words else None
+    run = tests.RUNS / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+    run.mkdir(parents=True)
+    tests.shared.GAMES = run
+    print(f"Logs and pictures: {run}")
+    main_has = tests.git("merge-base", "origin/main", "HEAD")
+    (run / "main").mkdir()
+    code = subprocess.run(["git", "archive", main_has, "server"], cwd=HERE, check=True, capture_output=True).stdout
+    subprocess.run(["tar", "-x", "-C", str(run / "main")], input=code, check=True)
+    for name, place, call in (
+        ("old", run / "main/server", ["build"]),
+        ("new", HERE / "server", ["build"]),
+        ("bad", HERE / "server", ["test", "-c"]),
+    ):
+        words = ["go", "-C", str(place), *call, "-o", str(run / name), "./cmd/geode-server"]
+        subprocess.run(["nix", "develop", ".#server", "-c", *words], cwd=HERE, check=True)
+    (run / "keys").mkdir()
+    mojang = Mojang(run / "keys")
+    base = tests.build(run)
+    servers, players, chapters = Servers(run, mojang.address), [], []
+
+    def chapter(text):
+        chapters.append((time.time(), text))
+        print(text)
+
+    try:
+        for name in WHO:
+            players.append(Player(name, run, base, mojang.address, to is not None))
+        play(players, servers, run / "old", run / "new", run / "bad", chapter)
+        if to:
+            to.mkdir(parents=True, exist_ok=True)
+            film(run, players, chapters, to)
+    finally:
+        servers.end()
+        for one in players:
+            tests.shared.end(one.game)
+    print("Both games saw all of it")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(line_buffering=True)
+    main(sys.argv[1:])

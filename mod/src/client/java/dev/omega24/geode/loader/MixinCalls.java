@@ -433,6 +433,9 @@ public interface MixinCalls {
         return false;
     }
 
+    /** In each frame with the mouse over an item list of more than one page. */
+    default void listScrolls() {}
+
     /** Draws the tooltip our way; false leaves it to the game. */
     default boolean tooltipDraws(
             GuiGraphicsExtractor graphics,

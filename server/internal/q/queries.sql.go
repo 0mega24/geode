@@ -333,6 +333,15 @@ func (q *Queries) DropOldWords(ctx context.Context) error {
 	return err
 }
 
+const dropPlayerPCs = `-- name: DropPlayerPCs :exec
+DELETE FROM player_pcs WHERE account = $1::text::uuid
+`
+
+func (q *Queries) DropPlayerPCs(ctx context.Context, account string) error {
+	_, err := q.db.Exec(ctx, dropPlayerPCs, account)
+	return err
+}
+
 const dropSharedGoalRings = `-- name: DropSharedGoalRings :exec
 DELETE FROM shared_goal_rings WHERE goal = $1::text::uuid
 `
@@ -385,6 +394,17 @@ type ForgetSharedGoalMemberParams struct {
 
 func (q *Queries) ForgetSharedGoalMember(ctx context.Context, arg ForgetSharedGoalMemberParams) error {
 	_, err := q.db.Exec(ctx, forgetSharedGoalMember, arg.Goal, arg.Account)
+	return err
+}
+
+const forgetSharedGoalRings = `-- name: ForgetSharedGoalRings :exec
+UPDATE shared_goal_rings SET account = '00000000-0000-0000-0000-000000000000', pc = gen_random_uuid()::text, ring = ''
+WHERE account = $1::text::uuid
+`
+
+// A ring of nobody stays in its place, so the next member who plays sees that somebody left and makes new keys.
+func (q *Queries) ForgetSharedGoalRings(ctx context.Context, account string) error {
+	_, err := q.db.Exec(ctx, forgetSharedGoalRings, account)
 	return err
 }
 
@@ -623,6 +643,33 @@ func (q *Queries) NextSharedGoalRound(ctx context.Context, arg NextSharedGoalRou
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const ownData = `-- name: OwnData :one
+SELECT json_build_object(
+  'account', $1::text,
+  'signedInUntil', (SELECT until FROM tokens t WHERE t.account = $1::text::uuid),
+  'pcs', (
+    SELECT coalesce(json_agg(json_build_object('card', p.card, 'seenAt', p.seen_at) ORDER BY p.seen_at), '[]')
+    FROM player_pcs p WHERE p.account = $1::text::uuid
+  ),
+  'goals', (
+    SELECT coalesce(json_agg(json_build_object(
+      'id', g.id, 'isMine', g.maker = m.account, 'startedAt', g.started_at, 'wanted', g.wanted, 'state', m.state,
+      'report', m.report,
+      'rings', (SELECT coalesce(json_agg(r.ring), '[]') FROM shared_goal_rings r WHERE r.goal = g.id AND r.account = m.account)
+    ) ORDER BY g.started_at), '[]')
+    FROM shared_goal_members m JOIN shared_goals g ON g.id = m.goal WHERE m.account = $1::text::uuid
+  )
+)::json AS data
+`
+
+// All that is kept of a player. Each new table with an account in it belongs here, and in Forget.
+func (q *Queries) OwnData(ctx context.Context, account string) ([]byte, error) {
+	row := q.db.QueryRow(ctx, ownData, account)
+	var data []byte
+	err := row.Scan(&data)
+	return data, err
 }
 
 const patterns = `-- name: Patterns :many

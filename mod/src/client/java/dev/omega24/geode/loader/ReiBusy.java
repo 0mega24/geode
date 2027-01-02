@@ -1,12 +1,19 @@
 package dev.omega24.geode.loader;
 
-import me.shedaniel.rei.api.common.plugins.PluginManager;
+import dev.omega24.geode.mixin.rei.ReloadAccessor;
+import dev.omega24.geode.mixin.rei.ReloadsAccessor;
 
 /** Named only when REI is there. */
-final class ReiBusy {
+public final class ReiBusy {
     private ReiBusy() {}
 
-    static boolean isReloading() {
-        return PluginManager.areAnyReloading();
+    /**
+     * By the work that runs: the flag of REI is off between two steps, and stays after a fault. A
+     * task that ended before REI noted it stays in its list, where REI counts it and waits for it.
+     */
+    public static boolean isReloading() {
+        var tasks = ReloadsAccessor.geode$tasks();
+        tasks.removeIf(task -> ((ReloadAccessor) task).geode$future().isDone());
+        return !tasks.isEmpty();
     }
 }

@@ -5,6 +5,7 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.short
 import dev.omega24.geode.loader.SwappableListener
@@ -199,6 +200,7 @@ object DropDown {
         }
         if (list.hasSearch) search(x + Space.NEAR, y + Space.NEAR, width)
         rows(list, x + Space.NEAR, y + Space.NEAR + head, width)
+        if (list.found.size > list.seen && list.box.containsPoint(clicks.mouseX, clicks.mouseY)) TallTooltip.giveWay()
     }
 
     /** It ends with what is found. Above the control it keeps its height, or the search would move away. */

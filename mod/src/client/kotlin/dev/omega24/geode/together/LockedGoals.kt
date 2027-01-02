@@ -189,7 +189,7 @@ class LockedGoals(
         if (safe.isIn == null && (maker == me || isSignedByMe(members))) safe.isIn = true
         val state = stateOf(safe, told)
         val asked = askedByMe(maker, wanted, members)
-        goals.hear(SharedGoal(told.id, maker, wanted.counts, told.started, state, wanted.items, members, asked))
+        goals.hear(SharedGoal(told.id, maker, wanted.counts, told.started, state, wanted.items, sure(safe, members), asked))
         if (state == GoalMembership.JOINED) lockFor(safe, told, wanted)?.let { goals.say(told.id, "keys", it) }
         safe.hadLeft = state == GoalMembership.LEFT
     }
@@ -197,6 +197,9 @@ class LockedGoals(
     /** That I am in the goal only I can say, not the server. */
     private fun stateOf(safe: Safe, told: LockedGoal) =
         told.state.takeIf { it != GoalMembership.JOINED || safe.isIn == true } ?: GoalMembership.INVITED
+
+    /** The server alone could say of a stranger's goal that I am in it on another PC. So I must know the goal from before. */
+    private fun sure(safe: Safe, members: Map<String, GoalMember>) = if (safe.isIn == null) members - me else members
 
     private fun readCards(safe: Safe, all: Map<String, List<CardText>>) {
         safe.cards = all.mapValues { (account, cards) ->

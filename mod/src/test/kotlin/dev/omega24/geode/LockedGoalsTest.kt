@@ -164,6 +164,7 @@ class LockedGoalsTest : GoalFriends() {
         ben.hears { it.takeOver(Friend(EVE), ben, keys, 1) }
         ben.goals.gained(ITEM, 3)
         assertEquals(GoalMembership.INVITED, ben.state())
+        assertFalse(ben.goals.isElsewhere(ben.goals.all.single()), "nor on another PC")
         assertEquals(listOf<String>(), ben.tellsWhoHas(keys))
     }
 

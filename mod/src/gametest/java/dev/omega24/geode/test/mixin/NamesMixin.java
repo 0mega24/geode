@@ -21,8 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * The names of a picture, before the game forgets them. And the mod EntityCulling, which is in the
- * pack: of a stand that it takes for hidden it draws only the
- * name.
+ * pack: of a stand that it takes for hidden it draws only the name.
  */
 @Mixin(LevelExtractor.class)
 abstract class NamesMixin {

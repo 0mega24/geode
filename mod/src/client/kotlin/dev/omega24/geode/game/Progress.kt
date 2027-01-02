@@ -52,7 +52,10 @@ object Progress {
         yieldAll(families.map { it + BESTIARY })
         yieldAll(SeenCounts.names.filter { it.endsWith(BESTIARY) })
     }.distinct()
-    private val families get() = SkyItems.catalog?.bestiary.orEmpty()
+    private val families get() = SkyItems.catalog
+        ?.bestiary
+        ?.keys
+        .orEmpty()
 
     /** Null for one that has no end that is known. */
     fun most(name: String): Long? = LADDERS.firstOrNull { it.name == name }?.most?.takeIf { it > 0 }

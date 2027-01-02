@@ -51,8 +51,8 @@ class Catalog(
     val dyes: Map<String, List<Int>> = emptyMap(),
     val pets: PetLevels? = null,
 ) {
-    /** The families by their names. */
-    var bestiary: Set<String> = emptySet()
+    /** The families by their names with the last level; null where the data has more than one, or none. */
+    var bestiary: Map<String, Int?> = emptyMap()
         private set
 
     /** What levels take, by a name such as `Catacombs`; a crop has its id. */
@@ -213,7 +213,7 @@ class Catalog(
                     constants("pets", ::PetLevels),
                 ).apply {
                     bestiary = constants("bestiary", NameLists::bestiary).orEmpty()
-                    levels = constants("leveling", ::levelSteps).orEmpty() + constants("garden", ::cropSteps).orEmpty()
+                    for ((name, read) in LEVEL_FILES) levels += constants(name, read).orEmpty()
                 }
             }
 

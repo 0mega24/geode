@@ -19,6 +19,9 @@ class LevelSteps(
         require(steps.isNotEmpty() && steps.last() > 0) { "Without a last step nothing ends" }
     }
 
+    /** The last level that the game has of it. */
+    val most get() = steps.size
+
     fun at(amount: Double): Reached {
         var left = amount
         var level = 0
@@ -59,4 +62,12 @@ fun cropSteps(json: JsonObject): Map<String, LevelSteps> {
         ("Garden Level" to LevelSteps(json.longs("garden_exp")))
 }
 
+/** From `constants/attribute_shards.json`: how many shards each level takes, by the rarity; all have as many levels. */
+fun attributeSteps(json: JsonObject): Map<String, LevelSteps> =
+    mapOf("Attribute" to LevelSteps(json.getAsJsonObject("attribute_levelling").longs("COMMON")))
+
 internal fun JsonObject.longs(key: String) = getAsJsonArray(key)?.map { it.asLong }.orEmpty()
+
+/** The files of the item data that say what a level takes. */
+internal val LEVEL_FILES =
+    mapOf("leveling" to ::levelSteps, "garden" to ::cropSteps, "attribute_shards" to ::attributeSteps)

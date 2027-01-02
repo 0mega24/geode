@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Packs the rooms of the Catacombs that Skyblocker keeps into the files of Geode.
+
+usage: dungeon-rooms <clone of Skyblocker> <clone of Odin>
+rooms.bin: for each room its id and kind, then how many blocks it is long, deep and high, its lowest layer, and one
+byte for each block, layer after layer: 0 or the number of the block in Skyblocker's list (NUMERIC_ID).
+rooms.json: the name of each room, and how Odin calls it where the pair is sure."""
+
+import json
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+OUT = Path(__file__).parent.parent / "mod/src/client/resources/assets/geode/dungeon"
+
+# Skyblocker has the switch of its room in the name.
+TITLES = {"blaze-room-1-high": "Higher Blaze", "blaze-room-1-low": "Lower Blaze"}
+
+# Where the names differ. Found by the places of their secrets; rooms that could be two stay out.
+ODIN = {
+    "crypts-1": "Criss-Cross",
+    "dino-dig-site-4": "Dino Site",
+    "double-stair-3": "Staircase",
+    "dragon-skull-0": "Dragon",
+    "lava-pool-3": "Lava Pit",
+    "lots-of-floors-3": "Lots Of Floors",
+    "midas-0": "King Midas",
+    "mini-rail-track-3": "Rail Track",
+    "pillars-1": "Rare Pillars",
+    "rail-track-9": "Rails",
+    "redstone-skull-3": "Redstone Crypt",
+    "sanctuary-1": "Vinny 8 Ball",
+    "silvers-sword-1": "Silver Sword",
+    "super-tall-6": "Supertall",
+    "waterfall-2": "Small Waterfall",
+    "withermancers-4": "Withermancer",
+}
+
+
+def blocks(file):
+    """An int[] as Java writes it: x, y, z and the number of the block, one byte each."""
+    data = zlib.decompress(file.read_bytes())
+    start = data.index(b"\x78\x70") + 2
+    (count,) = struct.unpack_from(">i", data, start)
+    assert len(data) == start + 4 + 4 * count, file
+    return list(struct.iter_unpack("4B", data[start + 4 :]))
+
+
+def packed(file):
+    found = blocks(file)
+    length, depth = (max(b[i] for b in found) + 1 for i in (0, 2))
+    low = min(b[1] for b in found)
+    high = max(b[1] for b in found) - low + 1
+    grid = bytearray(length * depth * high)
+    for x, y, z, block in found:
+        grid[((y - low) * length + x) * depth + z] = block
+    words = b"".join(struct.pack(">H", len(w)) + w.encode() for w in (file.stem, file.parent.name))
+    return words + struct.pack(">4B", length, depth, high, low) + bytes(grid)
+
+
+def main():
+    skyblocker, odin = (Path(a) for a in sys.argv[1:])
+    files = sorted(skyblocker.glob("src/main/resources/assets/skyblocker/dungeons/catacombs/*/*.skeleton"))
+    known = {r["name"] for r in json.loads((odin / "src/main/resources/assets/odin/rooms.json").read_text())}
+    names = {}
+    for file in files:
+        title = TITLES.get(file.stem) or json.loads(file.with_suffix(".json").read_text())["info"]["name"]
+        other = ODIN.get(file.stem, title)
+        names[file.stem] = {"name": title} | ({"odin": other} if other in known else {})
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "rooms.bin").write_bytes(zlib.compress(struct.pack(">H", len(files)) + b"".join(map(packed, files)), 9))
+    lines = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in names.items())
+    (OUT / "rooms.json").write_text(f"{{\n{lines}\n}}\n")
+
+
+main()

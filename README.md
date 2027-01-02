@@ -264,6 +264,7 @@ Much of Geode is ported from other open mods, and the file that has it says so:
 [CommandKeys](https://github.com/TerminalMC/CommandKeys) (Apache-2.0),
 [SkyblockAddons](https://github.com/Fix3dll/SkyblockAddons) (LGPL-3.0),
 [Odin](https://github.com/odtheking/Odin) (BSD-3-Clause),
+[DungeonRoomsMod](https://github.com/Quantizr/DungeonRoomsMod) (GPL-3.0),
 [ChatEmojis](https://github.com/RMJTromp/ChatEmojis) (GPL-3.0) and
 [Compact Chat](https://github.com/caoimhebyrne/compact-chat) (MIT).
 

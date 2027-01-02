@@ -26,6 +26,7 @@ import dev.omega24.geode.game.BlockLooks
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.Commissions
+import dev.omega24.geode.game.DungeonRooms
 import dev.omega24.geode.game.FontTextureSwap
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.GeodeTextures
@@ -177,6 +178,7 @@ class Geode : MixinCalls {
         TallTooltip.start()
         Beams.start()
         Mobs.start(core)
+        DungeonRooms.start(core)
         WorldDrawing.start { !VanillaHud.isPageOpen }
         InventoryChanges.start(core)
         Kills.start(core)

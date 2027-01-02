@@ -1,5 +1,6 @@
 package dev.omega24.geode.mixin.rei;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -15,8 +16,12 @@ import me.shedaniel.rei.api.client.gui.widgets.Widget;
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.EntryListStackEntry;
 import me.shedaniel.rei.impl.client.gui.widget.entrylist.PaginatedEntryListWidget;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ScrollWheelHandler;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -30,6 +35,7 @@ import java.util.Map;
 abstract class PageMixin {
     @Shadow protected List<EntryListStackEntry> entries;
     @Shadow private Button rightButton;
+    @Unique private final ScrollWheelHandler geode$wheel = new ScrollWheelHandler();
 
     /** Here and not while it is drawn, because it stays the same until the page changes. */
     @Inject(method = "updateEntries", at = @At("TAIL"))
@@ -49,6 +55,18 @@ abstract class PageMixin {
             if (groups.get(new Point(at.x, at.y + size)) == group) joins |= 8;
             ((Joined) entry).geode$joins(joins);
         }
+    }
+
+    /** REI turns one page for each event: a touchpad sends many small ones, a fast wheel a large one. */
+    @WrapMethod(method = "mouseScrolled")
+    private boolean geode$wheel(
+            double x, double y, double sideways, double by, Operation<Boolean> turn) {
+        if (Minecraft.getInstance().hasControlDown()) return turn.call(x, y, sideways, by);
+        int pages = geode$wheel.onMouseScroll(0, by).y;
+        for (int i = 0; i < Math.abs(pages); i++) {
+            turn.call(x, y, 0.0, (double) Integer.signum(pages));
+        }
+        return true;
     }
 
     @WrapOperation(

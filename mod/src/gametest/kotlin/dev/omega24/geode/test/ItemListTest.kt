@@ -50,7 +50,6 @@ class ItemListTest : FabricClientGameTest {
             waitFor(context, { "still in the world" }) { isBetween() }
             waitFor(context, { "the reload goes on without a world" }) { ReloadManagerImpl.countRunningReloadTasks() == 0 }
             val isCut = context.on { notice().isNotEmpty() }
-            println("ITEMLIST try $tries cut $isCut, flag ${context.on { PluginManager.areAnyReloading() }}")
             world.server.runOnServer<RuntimeException> { server ->
                 server.connection.connections
                     .firstNotNullOf { it.packetListener as? ServerConfigurationPacketListenerImpl }
@@ -61,7 +60,7 @@ class ItemListTest : FabricClientGameTest {
         context.settle()
         open(context)
         context.shot("list-after-server-change")
-        waitFor(context, { "the list says for good: ${notice()}, flag ${PluginManager.areAnyReloading()}" }) { isWhole() }
+        waitFor(context, { "the list still loads: ${notice()}" }) { isWhole() }
         context.settle()
         context.shot("list-after-reload")
         context.setScreen { null }
@@ -69,41 +68,56 @@ class ItemListTest : FabricClientGameTest {
 
     private fun isBetween() = Minecraft.getInstance().let { it.level == null || it.player == null }
 
+    /** One notch is one page, in how many events it may come, everywhere on the list. */
     private fun wheel(context: ClientGameTestContext) {
         context.command("recipes off")
         waitFor(context, { "no vanilla items" }) { isWhole() && EntryRegistry.getInstance().size() > 1000 }
         open(context)
-        waitFor(context, { "one page only" }) { list().totalPages > 9 }
-        for ((name, at) in listOf("items" to 0.5, "number" to 0.03, "bottom" to 0.93)) {
-            for (steps in listOf(List(1) { -1.0 }, List(4) { -0.25 }, List(20) { -0.05 }, List(1) { -3.0 }, List(6) { -1.0 })) {
+        val wrong = ArrayList<String>()
+        for ((place, down) in PLACES) {
+            for ((name, steps, pages) in WHEEL) {
                 val (x, y) = context.on {
                     list().page = 0
                     val card = ScreenOverlayImpl.getInstance().bounds
-                    card.centerX * 3.0 to (card.y + card.height * at) * 3.0
+                    card.centerX * SCALE to (card.y + card.height * down) * SCALE
                 }
                 context.input.setCursorPos(x, y)
-                context.waitTicks(3)
-                steps.forEach { context.input.scroll(it) }
-                context.waitTicks(2)
-                println("ITEMLIST wheel $name ${steps.size} x ${steps[0]}: page ${context.on { list().page }} of ${context.on { list().totalPages }}")
+                context.settle()
+                steps.forEach(context.input::scroll)
+                context.settle()
+                val page = context.on { list().page }
+                if (page != pages) wrong += "$name over the $place: $page pages, not $pages"
             }
         }
+        context.shot("list-wheel")
+        check(wrong.isEmpty()) { wrong.joinToString("\n") }
         context.setScreen { null }
         context.command("recipes on")
         waitFor(context, { "no items" }) { SkyItems.catalog != null && isWhole() }
-        open(context)
-        var most = 0
-        TallTooltip.seen = { most = maxOf(most, it.most) }
-        for (i in 0 until context.on { items().size }) {
-            val at = context.on { items()[i].bounds }
-            most = 0
-            context.input.setCursorPos(at.centerX * 3.0, at.centerY * 3.0)
-            context.waitTicks(3)
-            if (most > 0) println("ITEMLIST tall ${context.on { items()[i].currentEntry.asFormattedText().string }}: $most")
-        }
-        TallTooltip.seen = null
-        context.setScreen { null }
+        tall(context)
     }
+
+    private fun tall(context: ClientGameTestContext) {
+        for ((size, window) in SIZES) {
+            val (width, height, scale) = window
+            context.window(width, height, scale)
+            open(context)
+            TallTooltip.seen = { most = maxOf(most, it.most) }
+            for (i in 0 until context.on { items().size }) {
+                val at = context.on { items()[i].bounds }
+                context.input.setCursorPos(at.centerX * scale + 0.0, at.centerY * scale + 0.0)
+                context.settle()
+                most = 0
+                context.settle()
+                if (most > 0) println("ITEMLIST tall $size ${context.on { items()[i].currentEntry.asFormattedText().string }}: $most")
+            }
+            TallTooltip.seen = null
+            context.setScreen { null }
+        }
+        context.window(1920, 1056, 3)
+    }
+
+    @Volatile private var most = 0
 
     private fun items() = list().children().filterIsInstance<EntryListStackEntry>().filter { !it.currentEntry.isEmpty }
 
@@ -146,3 +160,15 @@ class ItemListTest : FabricClientGameTest {
 }
 
 private const val TRIES = 5
+private const val SCALE = 3.0
+
+/** How far down the card of the list. */
+private val PLACES = mapOf("items" to 0.5, "page number" to 0.03, "last row" to 0.93)
+
+private val WHEEL = listOf(
+    Triple("a notch", listOf(-1.0), 1),
+    Triple("a touchpad", List(8) { -0.125 }, 1),
+    Triple("a fast wheel", listOf(-3.0), 3),
+    Triple("six notches", List(6) { -1.0 }, 6),
+    Triple("down and up", listOf(-1.0, -1.0, 1.0), 1),
+)

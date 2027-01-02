@@ -1,12 +1,13 @@
 package dev.omega24.geode.loader;
 
-import me.shedaniel.rei.api.common.plugins.PluginManager;
+import me.shedaniel.rei.impl.common.plugins.ReloadManagerImpl;
 
 /** Named only when REI is there. */
-final class ReiBusy {
+public final class ReiBusy {
     private ReiBusy() {}
 
-    static boolean isReloading() {
-        return PluginManager.areAnyReloading();
+    /** By the work that runs: what its plugins say of themselves stays when a fault ends a reload. */
+    public static boolean isReloading() {
+        return ReloadManagerImpl.countRunningReloadTasks() > 0;
     }
 }

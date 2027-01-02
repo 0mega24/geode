@@ -21,7 +21,7 @@ internal object ArrangedFor {
     private fun opened(frame: HudFrame) =
         (if (frame.isInMenu) 1 else 0) + (if (frame.isCovered) 2 else 0) + (if (ChatBox.isOpen) 4 else 0) +
             (if (ChatBox.isTall) 8 else 0) + (if (ChatBox.isOurs) 16 else 0) + (if (Hud.hasHotbar) 32 else 0) +
-            (if (Hud.hasLevel) 64 else 0) + (if (GameHud.hasHearts) 128 else 0)
+            (if (Hud.hasLevel) 64 else 0) + GameHud.heartsHigh() * 128
 
     /** Whether [frame] is for the same as the last one; asked in each, so nothing new is made while it is. */
     fun look(frame: HudFrame) {

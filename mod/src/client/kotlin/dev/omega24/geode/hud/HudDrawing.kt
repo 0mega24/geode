@@ -56,10 +56,9 @@ object HudDrawing {
         val seconds = secondsSinceLast()
         GameHud.pulse?.step(seconds, game.window.guiScale)
         ChatRoom.clear()
-        ChatInput.clear()
         Hud.clear()
         val screen = game.gui.screen()
-        if (!Boards.place.inSkyBlock || Hud.parts.isEmpty() || isForeign(screen)) return
+        if (!Boards.place.inSkyBlock || Hud.parts.isEmpty() || isForeign(screen)) return ChatInput.clear()
         val over = Hud.parts[Zone.OVER].orEmpty()
         val isCovered = VanillaHud.isCoveredBy(screen) || over.any { it.part.visible && it.part.isAlone }
         val canvas = Canvas(graphics, game.font, game.window.guiScale, seconds)
@@ -69,10 +68,10 @@ object HudDrawing {
         Behind.read(game)
         if (!frame.isInMenu && !isCovered) OwnPlaces.draw(frame)
         drawInGamePlaces(frame)
-        Strip.isHidden = over.any { it.part.hidesStrip && it.part.visible }
+        Strip.isHidden = ChatInput.isOnStrip || over.any { it.part.hidesStrip && it.part.visible }
         drawZones(frame)
-        ChatInput.look(frame.height)
-        ChatRoom.betweenPlaced(frame.height)
+        ChatInput.look(frame)
+        ChatRoom.betweenPlaced(frame)
     }
 
     /** What stands where the game has it. The columns go around what is ours of it, and know the rest. */
@@ -83,7 +82,7 @@ object HudDrawing {
             Perf.run(entry.scope, Cost.FRAME) {
                 part.isPlaced = false
                 entry.look(part.layout.isHere, frame.canvas.guiScale)
-                if (!entry.isShown && !entry.isSample) return@run
+                if ((!entry.isShown && !entry.isSample) || GameHud.hasNoRoom(part)) return@run
                 val at = GameHud.home(entry, frame.canvas.graphics)
                 if (part !is GamePart) Hud.taken[part] = at
                 if (part !is GamePart || GameHud.pulse != null) return@run frame.draw(entry, at)
@@ -96,12 +95,12 @@ object HudDrawing {
     private fun drawZones(frame: HudFrame) {
         val hasList = frame.isInMenu && RecipeViewer.hasList()
         for (zone in DRAW_ORDER) {
-            if (zone == Zone.LEFT) ChatRoom.standOn(ChatRoom.overMiddle, frame.height)
+            if (zone == Zone.LEFT) ChatRoom.standOn(ChatRoom.overMiddle, frame)
             if ((hasList && zone in UNDER_LIST) || isUnderChat(zone)) continue
             frame.zones[zone]?.let { draw(frame, zone, it) }
             if (zone != Zone.MIDDLE) continue
             if (frame.isMoved) ChatRoom.besideMiddle(frame, frame.zones[zone].orEmpty())
-            ChatRoom.lowBottom = maxOf(ChatRoom.lowBottom, ChatRoom.lowFloor)
+            if (!ChatBox.isOurs) ChatRoom.lowBottom = maxOf(ChatRoom.lowBottom, ChatRoom.lowFloor)
         }
     }
 

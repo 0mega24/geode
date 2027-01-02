@@ -111,7 +111,7 @@ object ChatButtons {
     /** How much of the room above the line the game takes for the hint or for the list of commands. */
     private fun hint(screen: Screen): Int {
         val hints = (screen as ChatScreenAccessor).`geode$hints`() as HintsAccessor
-        val list = hints.`geode$list`() as SuggestionsAccessor?
+        val list = hints.`geode$list`() as? SuggestionsAccessor
         val rows = hints.`geode$usage`().size * CommandSuggestions.LINE_HEIGHT
         val high = list?.run { `geode$place`().height } ?: rows
         return if (high > 0) high + AROUND_HINT else 0

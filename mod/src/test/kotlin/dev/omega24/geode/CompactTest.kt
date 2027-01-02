@@ -48,19 +48,6 @@ class CompactTest {
             listOf("§eStash§8: §fmaterials §7x1,361 §8- §bpick up", HIDE, HIDE),
         ),
         Case(
-            "an ability and the end of an instance",
-            listOf(
-                "§6Ragnarok §ais ready to use! Press §6§lDROP§a to activate it!",
-                "§cWarning! The instance will close in 10s.",
-                "§eYou left the party.",
-            ),
-            listOf(
-                "§6Ragnarok §ais ready to use! Press §6DROP§a to activate it!",
-                "§cWarning! The instance will close in 10s.",
-                "§eYou left the party.",
-            ),
-        ),
-        Case(
             "the buff of the day",
             listOf("§bNew day! §eYour §2Lottery §ebuff changed!", "§eNew buff§r: §fGain §6+50 Mangrove Fortune§f."),
             listOf(HIDE, "§2Lottery§8: §fGain +50 Mangrove Fortune"),
@@ -105,6 +92,18 @@ class CompactTest {
             ),
         ),
     ) { lines -> read(*lines.toTypedArray()) }
+
+    @TestFactory
+    fun `lines of a dungeon and the party get small`() = table(
+        Case(
+            "an ability",
+            "§6Ragnarok §ais ready to use! Press §6§lDROP§a to activate it!",
+            "§6Ragnarok §ais ready to use! Press §6DROP§a to activate it!",
+        ),
+        Case("the end", "§cWarning! The instance will close in 10s.", "§cWarning! The instance will close in 10s."),
+        Case("the party", "§eYou left the party.", "§eYou left the party."),
+        Case("of a person", "§b[MVP§c+§b] Stranger§f: You left the party.", null),
+    ) { line -> read(line).single() }
 
     /** From the patterns and examples of SkyHanni (LGPL-2.1) and Skyblocker (LGPL-3.0). */
     @TestFactory

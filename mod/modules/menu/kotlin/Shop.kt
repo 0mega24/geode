@@ -53,7 +53,8 @@ class Shop private constructor(screen: GeodeMenu, private val offers: List<Offer
         val columns = if (offers.size > LONG) 2 else 1
         val lists = offers.chunked((offers.size + columns - 1) / columns).map { all -> rows(all.map { line(it) }) }
         val purse = ends(row("§7Purse"), row("§6${ScreenTextReader.purse.orEmpty()}"))
-        val counts = listOf(row("")) + ids.map { ends(row("§7You have"), row("§b${grouped(Owned.count(it))}")) }
+        val counts =
+            (listOf("§8-") + ids.map { "§b${grouped(Owned.count(it))}" }).map { ends(row("§7You have"), row(it)) }
         val count = oneOf(counts) { ids.indexOf(screen.hovered?.item?.let(SkyItems::id)) + 1 }
         val own = groups(yours(), if (Sidebars.isOwned(SidebarLineKind.PURSE)) count else rows(purse, count))
         return groups(headline(screen.heading), columns(grid(lists, columns, Space.APART), middle(own)))

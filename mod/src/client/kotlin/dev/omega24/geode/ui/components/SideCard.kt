@@ -11,6 +11,8 @@ class SideCard(
     val widths: IntRange = 0..140,
     val still: StillParts = StillParts(),
     val isFull: Boolean = false,
+    /** Without it the content stands beside the page as it is. */
+    val hasGround: Boolean = true,
     val content: StyledComponents.() -> Box,
 ) {
     /** All of it in a column, for a window that has no room for the card. */

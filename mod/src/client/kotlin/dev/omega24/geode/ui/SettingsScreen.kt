@@ -13,14 +13,17 @@ import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudPart
+import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Zone
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
 import dev.omega24.geode.ui.components.PageFit
+import dev.omega24.geode.ui.components.PageFoot
 import dev.omega24.geode.ui.components.Press
-import dev.omega24.geode.ui.components.Rail
+import dev.omega24.geode.ui.components.SideCard
+import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.Window
@@ -31,6 +34,7 @@ import dev.omega24.geode.ui.components.fold
 import dev.omega24.geode.ui.components.head
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.link
+import dev.omega24.geode.ui.components.named
 import dev.omega24.geode.ui.components.plate
 import dev.omega24.geode.ui.components.wanted
 import dev.omega24.geode.ui.options.OptionList
@@ -121,10 +125,12 @@ class SettingsScreen(private val parent: Screen? = null) :
 
     private fun page(): MenuPage {
         val topic = topic?.takeIf { !isSearch && changed == null }
-        val rail = if (hasPicture) Rail() else Rail(pages = SettingPlaces.topics.map(::button), hasNames = true)
+        val buttons = SettingPlaces.topics.map(::button)
+        val hasNames = !hasPicture && hasRoomForNames()
         return MenuPage(
-            rail,
+            if (hasPicture || hasNames) PageFoot() else PageFoot(buttons),
             WIDE..WIDE,
+            Sides(left = SideCard(hasGround = false) { named(buttons) }.takeIf { hasNames }),
             still = StillParts(top = { head() }),
             fit = PageFit(isFull = !hasPicture, isSteady = true),
         ) {
@@ -135,6 +141,13 @@ class SettingsScreen(private val parent: Screen? = null) :
                 else -> topic(topic)
             }
         }
+    }
+
+    /** Without room for the list beside the page the topics are pictures in its foot. */
+    private fun hasRoomForNames(): Boolean {
+        val room = Hud.limit(width, height)
+        val list = SettingPlaces.topics.maxOf { font.width(it.title) } + NAME_EDGES
+        return room.height() >= SettingPlaces.topics.size * NAME_HIGH + 2 * Space.APART && room.width() >= list + LEAST
     }
 
     private fun button(to: SettingTopic) = PageButton(to.picture, to.title, to === topic, { go(to) })
@@ -382,6 +395,11 @@ class SettingsScreen(private val parent: Screen? = null) :
     companion object {
         /** In pixels of the game, with the list of topics. */
         private const val WIDE = 600
+
+        /** What the page needs beside its list, how high a name in that is, and what it has beside its letters. */
+        private const val LEAST = 352
+        private const val NAME_HIGH = 20
+        private const val NAME_EDGES = 26
 
         private const val TILES = 4
 

@@ -23,7 +23,7 @@ class ShopTest : FabricClientGameTest {
                 context.settle()
                 context.takeScreenshot("shop ${width / 3}x${height / 3}")
                 Fits.screen(context, "a shop in a window of ${width / 3}x${height / 3}")
-                check("You have" in Fits.all(context)) { "not how many you have: ${Fits.all(context)}" }
+                check(COUNT in Fits.frame(context)) { "not how many you have: ${Fits.all(context)}" }
                 context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
                 context.settle()
                 val taken = context.on {
@@ -37,8 +37,8 @@ class ShopTest : FabricClientGameTest {
                 context.command("strip $strip")
                 fake.menu(SHOP, FullMenus.of(SHOP))
                 context.hover(FIRST)
-                val words = Fits.all(context)
-                check("You have" in words && ("Purse" in words) == isOnPage) { "the purse with strip $strip: $words" }
+                val words = Fits.frame(context)
+                check(COUNT in words && ("Purse" in words) == isOnPage) { "the purse with strip $strip: $words" }
                 fake.closeMenu()
             }
             context.command("strip on")
@@ -49,5 +49,8 @@ class ShopTest : FabricClientGameTest {
     private companion object {
         const val SHOP = "Lumber Merchant"
         const val FIRST = 10
+
+        /** Of the thing that the mouse is on; without one there is only a dash. */
+        val COUNT = Regex("You have\n\\d")
     }
 }

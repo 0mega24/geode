@@ -25,4 +25,11 @@ class BesideTest {
         Case("nor below: above", ScreenRectangle(10, 170, 460, 20) to page, Vector2i(10, 146)),
         Case("it stays in the window", thing(200, 190) to page, Vector2i(224, 178)),
     ) { (at, page) -> Beside(at, page).place(480, 200, 60, 20) }
+
+    @TestFactory
+    fun `what a button in the foot says stands above it, in the middle`() = table(
+        Case("above it", thing(200, 130), Vector2i(180, 106)),
+        Case("at the edge of the window", thing(4, 130), Vector2i(2, 106)),
+        Case("without room above", thing(200, 20), Vector2i(224, 20)),
+    ) { Beside(it, page, isAbove = true).place(480, 200, 60, 20) }
 }

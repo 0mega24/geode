@@ -47,8 +47,10 @@ data class Area(val left: Float, val top: Float, val right: Float, val bottom: F
 /** A [PLACE] is a picture with its name below it, where it lies on a chart. */
 enum class Kind { TEXT, PICTURE, BOX, PLACE }
 
-/** A thing of a page: all of it in [at], and what the edge of a list leaves of it in [seen]. */
-class Thing(val kind: Kind, val at: Area, val seen: Area, val words: String = "", val letter: Float = 0f) {
+/** A thing of a page: all of it in [at], and what the edge of the [list] that it scrolls in leaves of it in [seen]. */
+class Thing(val kind: Kind, val at: Area, val list: Area?, val words: String = "", val letter: Float = 0f) {
+    val seen = at.cut(list)
+
     override fun toString() = if (kind == Kind.TEXT) "'$words'" else kind.name.lowercase()
 }
 
@@ -122,13 +124,13 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
         val (x, y) = X.getInt(state).toFloat() to Y.getInt(state).toFloat()
         val wide = (FONT[state] as Font).width(text) - 1
         val at = state.pose.area(x, y, x + wide, y + LOW)
-        return Thing(Kind.TEXT, at, at.cut(state.scissor?.area()), words.trim(), at.height / LOW)
+        return Thing(Kind.TEXT, at, state.scissor?.area(), words.trim(), at.height / LOW)
     }
 
     private fun picture(state: GuiItemRenderState): Thing {
         val (x, y) = state.x().toFloat() to state.y().toFloat()
         val at = state.pose().area(x, y, x + SIDE, y + SIDE)
-        return Thing(Kind.PICTURE, at, at.cut(state.scissorArea()?.area()))
+        return Thing(Kind.PICTURE, at, state.scissorArea()?.area())
     }
 
     /** Null for what is no thing of the page: its ground over the whole window, where a list fades out, and a dotted line. */
@@ -150,7 +152,7 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
         if (isFlat) {
             quads.filter { ARGB.alpha(it.color) > 0 }.mapTo(patches) { Patch(it.at.cut(clip), it.color, isLarge) }
         }
-        return Thing(Kind.BOX, at, at.cut(clip))
+        return Thing(Kind.BOX, at, clip)
     }
 
     /** The dots between the things on a chart. An icon is made of dots too, but is no larger than a slot. */
@@ -242,8 +244,10 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
     private fun gaps(): List<Fault> {
         val boxes = whole().filter { !isEdge(it) && !isDash(it) }
         val cards = boxes.filter { it.kind == Kind.BOX && it.at.height > SLOT * unit }
+        // A list that scrolls ends anywhere above what stands below it.
         val inside = boxes.groupBy { one ->
-            cards.filter { it.at != one.at && it.at.holds(one.at, TINY) }.minByOrNull { it.at.width * it.at.height }
+            one.list to
+                cards.filter { it.at != one.at && it.at.holds(one.at, TINY) }.minByOrNull { it.at.width * it.at.height }
         }
         val slots = boxes.filter { it.kind == Kind.BOX && it.at.height <= SLOT * unit }
         val runs = mutableListOf<Run>()
@@ -269,7 +273,7 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
         if (!isChart) return emptyList<Fault>() to all
         val places = pairs.map { (one, name) ->
             val at = one.at.with(name.at).copy(bottom = name.end(isDown = true))
-            Thing(Kind.PLACE, at, at, name.words)
+            Thing(Kind.PLACE, at, null, name.words)
         }
         val wrong = pairs.mapNotNull { (one, name) -> wrong(listOf(one), listOf(name), isDown = true) }
         return wrong to all - pairs.flatMap { it.toList() }.toSet() + places
@@ -285,7 +289,7 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
         return thick.map { one ->
             val ends = if (one.kind != Kind.BOX) emptyList() else left.filter { it.caps(one.at) }
             left -= ends
-            ends.fold(one) { all, end -> Thing(all.kind, all.at.with(end.at), all.seen.with(end.seen)) }
+            ends.fold(one) { all, end -> Thing(all.kind, all.at.with(end.at), all.list) }
         } + left
     }
 
@@ -409,7 +413,7 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
     private fun gap(one: List<Thing>, next: List<Thing>, isDown: Boolean) =
         next.minOf { it.start(isDown) } - one.maxOf { it.end(isDown) }
 
-    /** A card is not above what stands at its side, such as the buttons of the rail: those have their own gaps. */
+    /** A card is not above what stands at its side, such as the list of the settings: those have their own gaps. */
     private fun below(one: List<Thing>, next: List<Thing>): Fault? {
         fun List<Thing>.without(other: List<Thing>) = filterNot { card ->
             card.kind == Kind.BOX && card.at.height > SLOT * unit &&
@@ -486,7 +490,7 @@ class Measured(game: Minecraft, private val places: List<Int> = placesOf(game)) 
         }
 
     /** A page stands in the middle of its room, so what is free between it and the strip is left over. */
-    private fun isOnPage(one: Thing) = room.holds(one.at, 1f)
+    private fun isOnPage(one: Thing) = room.holds(one.seen, 1f)
 
     private fun unitOf(one: Thing) = if (isOnPage(one)) unit else scale
 

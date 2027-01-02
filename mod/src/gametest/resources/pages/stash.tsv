@@ -15,5 +15,5 @@ text	1,001,128 items	how many in all	on	0	Stash.kt:54
 text	x326	how many of a kind; the same things are one	on	0	Stash.kt:68
 see	a grid with short numbers	with many kinds	-	0	Stash.kt:73
 text	Your inventory is full	red, when nothing fits	-	0	Stash.kt:61
-rail	the pages of the stash	at the left	-	0	Stash.kt:100
+foot	the pages of the stash	in the foot	-	0	Stash.kt:100
 setting	stash	off: the chest of the server	-	0	Main.kt:87

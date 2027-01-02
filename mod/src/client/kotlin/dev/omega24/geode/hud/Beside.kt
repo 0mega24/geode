@@ -14,10 +14,11 @@ import org.joml.Vector2i
 
 /**
  * Where a tooltip stands: right of the thing [at] the mouse, else left of it, below or above. A side on which it is
- * beside the [page] too comes first, and it lies on the title of the page only when no other side has room. All in
- * pixels of the game.
+ * beside the [page] too comes first, and it lies on the title of the page only when no other side has room. With
+ * [isAbove] it stands in the middle above the thing, where there is room. All in pixels of the game.
  */
-class Beside(val at: ScreenRectangle, private val page: ScreenRectangle = at) : ClientTooltipPositioner {
+class Beside(val at: ScreenRectangle, private val page: ScreenRectangle = at, private val isAbove: Boolean = false) :
+    ClientTooltipPositioner {
     fun show(graphics: GuiGraphicsExtractor, words: String) = say(graphics, listOf(Component.literal(words)))
 
     fun say(graphics: GuiGraphicsExtractor, lines: List<Component>) = show(graphics, Menus.said(lines))
@@ -45,11 +46,15 @@ class Beside(val at: ScreenRectangle, private val page: ScreenRectangle = at) : 
             from.coerceIn(Space.NEAR, maxOf(Space.NEAR, room - Space.NEAR - size))
 
         fun spot(x: Int, y: Int) = ScreenRectangle(x, y, width, height)
+        val top = at.top() - Space.APART - height
+        if (isAbove && top >= Space.NEAR) {
+            return Vector2i(inside(at.left() + (at.width() - width) / 2, width, wide), top)
+        }
         val level = inside(at.top() + (at.height() - height) / 2, height, high)
         val along = inside(at.left(), width, wide)
         val sides = listOf(at.right() + Space.APART, at.left() - Space.APART - width).map { spot(it, level) }
         val below = (at.bottom() + Space.APART).let { if (at.overlaps(title)) maxOf(it, title.bottom()) else it }
-        val rows = listOf(below, at.top() - Space.APART - height).map { spot(along, it) }
+        val rows = listOf(below, top).map { spot(along, it) }
         val good = (sides + rows).filter {
             inside(it.left(), width, wide) == it.left() && inside(it.top(), height, high) == it.top()
         }
@@ -76,7 +81,7 @@ class Beside(val at: ScreenRectangle, private val page: ScreenRectangle = at) : 
             val menu = screen as MenuSizeAccessor
             val at = (screen as? StandsFor)?.pointedAt
                 ?: ScreenRectangle(menu.`geode$left`() + slot.x, menu.`geode$top`() + slot.y, SIDE, SIDE)
-            return Beside(at, page)
+            return Beside(at, page, isAbove = (screen as? StandsFor)?.isAtFoot == true)
         }
 
         /** Where the card of this [screen] is; null when it has none. */

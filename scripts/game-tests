@@ -61,7 +61,7 @@ SHARED_GAMES = 7
 LONG = {
     "SettingsScreenTest": 228, "EditorPartsTest": 217, "EditorTest": 180, "StyleTest": 170,
     "PlayerPreviewTest": 161, "HudTest": 149, "ChatSizeTest": 149, "OriginalTest": 149, "LookTest": 142,
-    "OriginalSmallTest": 138, "GainsTest": 118, "PetLevelMenuTest": 117, "TooltipsTest": 113,
+    "OriginalSmallTest": 138, "PageFootTest": 129, "GainsTest": 118, "PetLevelMenuTest": 117, "TooltipsTest": 113,
     "RecipesTest": 99, "ChatTest": 98, "DropDownTest": 88, "PartyTest": 79, "CraftTest": 77,
     "KeyClashTest": 73, "GoalStepsTest": 69, "ShareScreenTest": 69, "EditorRoomTest": 69, "ChatChangeTest": 66,
     "OpenChatTest": 64, "GoalsTest": 61, "GameHudTest": 60,

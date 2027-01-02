@@ -254,7 +254,7 @@ class ItemListTest : FabricClientGameTest {
 private const val TRIES = 5
 private const val SCALE = 3.0
 private const val LINES = 60
-private const val LONG_ITEMS = 200
+private const val LONG_ITEMS = 400
 private const val PETS = 54
 private const val PET = 4
 

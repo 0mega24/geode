@@ -254,7 +254,7 @@ class SkyMenuTest : FabricClientGameTest {
         val SIZES = listOf(Triple(1920, 1056, 3), Triple(2576, 1440, 6))
 
         /** Too narrow for four columns. */
-        val NARROW = Triple(1300, 1056, 3)
+        val NARROW = Triple(1200, 1056, 3)
         val PICTURES = SIZES +
             listOf(Triple(1920, 1056, 4), Triple(2576, 1440, 3), Triple(960, 720, 3), Triple(1920, 1440, 6))
         val ROWS = recorded("skyblock-menu.tsv").filter { !it.startsWith("#") }.map { line ->

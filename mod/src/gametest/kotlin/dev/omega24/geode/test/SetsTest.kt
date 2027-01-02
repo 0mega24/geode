@@ -56,12 +56,12 @@ class SetsTest : FabricClientGameTest {
     private fun scroll() {
         context.window(960, 720, 3)
         open("(1/2) Armor Sets", NEAR, ARMOR)
-        val before = Fits.find(context, "13").second
+        val (_, before) = Fits.find(context, LINES.last())
         context.input.scroll(-50.0)
         context.settle()
         val (x, y) = Fits.find(context, LINES.last())
         context.takeScreenshot("sets at the end of a small window")
-        check(Fits.find(context, "13").second < before) { "the page does not move" }
+        check(y < before) { "the page does not move" }
         context.input.setCursorPos(x + DOT, y)
         context.settle()
         click()
@@ -158,7 +158,7 @@ class SetsTest : FabricClientGameTest {
         val NEAR =
             listOf("Divan", "Wise Yog", "Glossy Mineral", "Tarantula", "Superior", "Diver's", "Mastiff", "Frozen Blaze")
         val FAR = listOf("Young Dragon", "Fig", "Shark Scale", "Sorrow")
-        val LINES = List(COLUMNS) { "Cape ${'A' + it}" }
+        val LINES = List(COLUMNS) { "Cape ${'J' + it}" }
         val ARMOR = listOf(
             Items.IRON_HELMET to "Helmet",
             Items.DIAMOND_CHESTPLATE to "Chestplate",

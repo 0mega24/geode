@@ -75,7 +75,7 @@ class Entry(
 
 /**
  * A menu in which you read and click: a list, and if you want the whole text of the thing under the mouse beside it.
- * What waits for you comes first; the last row of the chest and what tells about the menu itself are at the left.
+ * What waits for you comes first; the last row of the chest and what tells about the menu itself are in the foot.
  * Nothing of the chest is left out.
  */
 class Lines private constructor(

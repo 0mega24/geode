@@ -109,7 +109,7 @@ class TooltipsTest : FabricClientGameTest {
                 look(context, "inventory-$scale", 36)
                 // A list of ours with one row in the middle, a page of the storage, and a chest as the game draws it.
                 fake.menu("Your Skills", mapOf(20 to drill))
-                look(context, "menu-$scale", null)
+                look(context, "menu-$scale", 20)
                 fake.menu("Ender Chest (2/9)", mapOf(9 to drill))
                 look(context, "storage-$scale", 9)
                 context.runOnClient<RuntimeException> { modules(false) }
@@ -281,19 +281,12 @@ class TooltipsTest : FabricClientGameTest {
         context.waitTicks(2)
     }
 
-    private fun look(context: ClientGameTestContext, name: String, slot: Int?) {
+    private fun look(context: ClientGameTestContext, name: String, slot: Int) {
         fun expect(isRight: Boolean, says: () -> String) {
             if (!isRight) wrong += "$name: ${says()}"
         }
         context.waitTicks(5)
-        if (slot != null) {
-            context.hover(slot)
-        } else {
-            val (x, y) = context.computeOnClient<Pair<Double, Double>, RuntimeException> {
-                it.window.width / 2.0 to it.window.height / 2.0 + 6 * it.window.guiScale
-            }
-            context.input.setCursorPos(x, y)
-        }
+        context.hover(slot)
         context.waitTicks(3)
         context.runOnClient<RuntimeException> {
             tip = null

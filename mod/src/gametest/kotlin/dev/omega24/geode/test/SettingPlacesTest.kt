@@ -99,7 +99,7 @@ class SettingPlacesTest : FabricClientGameTest {
         /** What a player types, and what they look for. First the six tasks of the sketch. */
         val WORDS = listOf(
             "fuel" to "grid.fuel",
-            "F5" to "light.front",
+            "F5" to "zoom.front",
             "coopadd" to "protect.coop",
             "emissary" to "paths.emissary",
             "health bar thicker" to "bars.height",

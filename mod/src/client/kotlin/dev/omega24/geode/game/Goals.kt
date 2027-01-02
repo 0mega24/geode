@@ -55,7 +55,8 @@ object Goals {
 
     fun canReach(goal: Goal) = !goal.kind.isLevel || goal.amount <= most(goal.item)
 
-    private fun most(name: String) = Slayers.of(name)?.most ?: Progress.most(name) ?: Long.MAX_VALUE
+    /** The highest level of [name]; no end for one that has none that is known. */
+    fun most(name: String) = Slayers.of(name)?.most ?: Progress.most(name) ?: Long.MAX_VALUE
 
     /** A goal for the same item takes the place of the old one. */
     fun add(goal: Goal) {
@@ -73,15 +74,21 @@ object Goals {
         if (kind.isLevel) return minOf(have(goal)?.plus(1) ?: HIGH, most(name))
         val have = have(goal) ?: 0
         if (kind == GoalKind.ITEM && have == 0L) return 1
-        val step = if (kind ==
-            GoalKind.ITEM
-        ) {
-            id(goal)?.let(SkyItems::stack)?.maxStackSize?.toLong() ?: 1
-        } else {
-            kind.usual
-        }
-        return (have / step + 1) * step
+        return above(have, step(goal, kind))
     }
+
+    /** What [goal] wants with one level or one round number more, and at most what it can have. */
+    fun more(goal: Goal) =
+        above(goal.amount, step(goal)).takeIf { canReach(goal.copy(amount = it)) } ?: goal.amount
+
+    /** The same with less, and at least 1. */
+    fun less(goal: Goal) = step(goal).let { (goal.amount - 1) / it * it }.coerceAtLeast(1)
+
+    private fun above(amount: Long, step: Long) = (amount / step + 1) * step
+
+    /** From one round number to the next; of an item that is a stack. */
+    private fun step(goal: Goal, kind: GoalKind = goal.kind) =
+        if (kind == GoalKind.ITEM) id(goal)?.let(SkyItems::stack)?.maxStackSize?.toLong() ?: 1 else kind.usual
 
     fun find(name: String) = all.firstOrNull { it.item.equals(name, ignoreCase = true) }
 

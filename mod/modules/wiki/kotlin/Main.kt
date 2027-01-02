@@ -15,6 +15,8 @@ import java.net.URI
 
 /** Pages of the SkyBlock Wiki inside the game. */
 class Main : Module() {
+    override val commands = listOf("wiki-page")
+
     override fun Scope.start() {
         val key by setting("key", "key.keyboard.w", Kind.Key.MENU)
         val reader by setting("reader", "game", Kind.Choice(listOf("game", "browser")))

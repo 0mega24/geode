@@ -63,6 +63,18 @@ class GoalsTest {
         " " gives null,
     ) { Goals.read(it)?.run { this to kind } }
 
+    /** What - and + make of it. */
+    @TestFactory
+    fun `a goal goes by levels or by round numbers, and not past its last level`() = table(
+        Goal("Coins", 5_000_000) gives (4_000_000L to 6_000_000L),
+        Goal("Coins", 5_500_000) gives (5_000_000L to 6_000_000L),
+        Goal("Commissions", 10) gives (1L to 20L),
+        Goal("Mining", 59) gives (58L to 60L),
+        Goal("Wolf Slayer", 9) gives (8L to 9L),
+        Goal("Wolf Slayer", 1) gives (1L to 2L),
+        Goal("Sven Packmaster", 10) gives (1L to 20L),
+    ) { Goals.less(it) to Goals.more(it) }
+
     @TestFactory
     fun `a goal has the name of its item, and a note keeps its words`() = table(
         Goal("synthetic heart", 1000) gives "Synthetic Heart",

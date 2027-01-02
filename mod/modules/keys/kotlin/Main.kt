@@ -21,6 +21,7 @@ import kotlin.io.path.readText
 /** One key or one short word is one command, never more: Hypixel does not allow macros. */
 class Main : Module() {
     override val help = "/geode hotkey, /geode short"
+    override val commands = listOf("hotkey", "short")
     override val screen = { parent: Screen? -> KeysScreen(binds, parent) }
 
     private val binds by lazy { Binds(configDir.resolve("keys.json")) }

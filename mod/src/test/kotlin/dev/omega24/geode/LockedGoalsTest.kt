@@ -470,6 +470,14 @@ class LockedGoalsTest {
     }
 
     @Test
+    fun `old questions make room for a new one`() {
+        repeat(100) { ben.safe.asked("old$it", "a stranger") }
+        ben.safe.asked(GOAL, ANNA)
+        ben.safe.party = setOf(ANNA)
+        assertEquals(listOf("take" to GOAL), ben.says(5).map { it.kind to it.goal })
+    }
+
+    @Test
     fun `the maker sees who is asked and has the keys`() {
         anna.signsIn()
         ben.signsIn()

@@ -32,6 +32,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PowersAndAnvilTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PlayerPreviewTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SettingsScreenTest" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.SettingsSizesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.ShareScreenTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TwoGamesTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SettingsListTest" },

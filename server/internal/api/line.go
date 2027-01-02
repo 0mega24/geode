@@ -66,9 +66,9 @@ type line struct {
 
 // known is what need not be told again.
 type known struct {
-	all     [sha256.Size]byte            // what the game sees of it, without its own report
+	all     [sha256.Size]byte            // what the game sees of it, without its own report and the PCs
 	reports map[string][sha256.Size]byte // by account
-	pcs     [sha256.Size]byte
+	pcs     [sha256.Size]byte            // without the signatures
 }
 
 func (p *Players) line(w http.ResponseWriter, r *http.Request, id string) {
@@ -366,20 +366,22 @@ func (l *line) goalNow(ctx context.Context, topic string) (*bus.Event, error) {
 	if isIn {
 		v.Members[l.id] = shared.Member{State: mine.State}
 	}
+	cards := v.PCs
+	if now.pcs, err = sumOfPCs(cards); err != nil {
+		return nil, err
+	}
+	v.PCs = nil
 	if now.all, err = sum(v); err != nil {
 		return nil, err
 	}
-	if isKnown && now.all == before.all {
+	if isKnown && now.all == before.all && now.pcs == before.pcs {
 		return nil, errSame
 	}
 	if _, is := before.reports[l.id]; isIn && !is {
 		v.Members[l.id] = mine
 	}
-	if now.pcs, err = sum(v.PCs); err != nil {
-		return nil, err
-	}
-	if now.pcs == before.pcs {
-		v.PCs = nil
+	if now.pcs != before.pcs {
+		v.PCs = cards
 	}
 	for account, m := range v.Members {
 		if now.reports[account], err = sum(m.Report); err != nil {
@@ -397,6 +399,22 @@ func (l *line) goalNow(ctx context.Context, topic string) (*bus.Event, error) {
 	}
 	e := event(topic, kind, "", v)
 	return &e, nil
+}
+
+// sumOfPCs leaves the signatures out. A card that is signed anew says the same, and the next line has it.
+func sumOfPCs(cards map[string][]json.RawMessage) ([sha256.Size]byte, error) {
+	said := map[string][][2]string{}
+	for account, all := range cards {
+		said[account] = [][2]string{}
+		for _, text := range all {
+			var c shared.Card
+			if err := json.Unmarshal(text, &c); err != nil {
+				return [sha256.Size]byte{}, err
+			}
+			said[account] = append(said[account], [2]string{c.PC, c.Signs})
+		}
+	}
+	return sum(said)
 }
 
 func sum(data any) ([sha256.Size]byte, error) {

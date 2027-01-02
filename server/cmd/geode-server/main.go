@@ -119,20 +119,20 @@ func forPlayers(ctx, moving context.Context, pool *pgxpool.Pool, address string,
 	// Only the test of the mod's own client sets GEODE_MOJANG.
 	mojang := cmp.Or(os.Getenv("GEODE_MOJANG"), login.Mojang)
 	plays := login.Plays(accounts, strings.Fields(os.Getenv("GEODE_BANNED")))
-	in := login.New(db, key, address, mojang, plays)
+	in := login.New(pool, key, address, mojang, plays)
 	proxies := strings.Fields(os.Getenv("GEODE_PROXIES"))
 	for _, proxy := range proxies {
 		if _, err := netip.ParsePrefix(proxy); err != nil {
 			return nil, fmt.Errorf("GEODE_PROXIES: %w", err)
 		}
 	}
-	behind := os.Getenv("GEODE_BEHIND")
-	if !api.IsName(behind) {
+	in.Behind = os.Getenv("GEODE_BEHIND")
+	if !api.IsName(in.Behind) {
 		return nil, errors.New("GEODE_BEHIND must be the name of a company: 40 letters, digits, spaces, dots and lines at most")
 	}
 	lines := bus.New()
 	return &api.Players{
-		Pool: pool, Proxies: proxies, Behind: behind, Login: in, Bus: lines, Party: party.New(lines.Wake),
+		Pool: pool, Proxies: proxies, Login: in, Bus: lines, Party: party.New(lines.Wake),
 		Shared: &shared.Service{Pool: pool, Plays: plays}, Closing: ctx, Moving: moving,
 	}, nil
 }

@@ -36,10 +36,13 @@ internal fun rowsOf(
     message: GuiMessage,
     split: (GuiMessage) -> List<FormattedCharSequence>,
 ): List<FormattedCharSequence> {
-    if (ChatBox.source(message) == ChatBox.Source.PLAYERS) return split(message).map(::AsWritten)
-    val text = RomanLevels.inNumbers(message.content)
-    return split(GuiMessage(message.addedTime, text, message.signature, message.source, message.tag))
+    if (ChatBox.source(message) == ChatBox.Source.PLAYERS) {
+        return wholeRows(message, split).map(::AsWritten)
+    }
+    return wholeRows(message.with(RomanLevels.inNumbers(message.content)), split)
 }
+
+internal fun GuiMessage.with(text: Component) = GuiMessage(addedTime, text, signature, source, tag)
 
 /** One [row] of the [whole], from its letter [start] on; [wide] is the width between two letters of the whole. */
 private class FittedRow(
@@ -85,7 +88,7 @@ private class FittedRow(
     /** The text, broken at spaces so that each piece fits. */
     private fun pieces(free: Int): List<Piece> {
         val text = words until start + row.length
-        val ends = text.filter { whole[it] == ' ' } + (text.last + 1)
+        val ends = text.filter { whole[it] == ' ' && !COUNT.matchesAt(whole, it + 1) } + (text.last + 1)
         val pieces = ArrayList<Piece>()
         var start = text.first
         var before = 0

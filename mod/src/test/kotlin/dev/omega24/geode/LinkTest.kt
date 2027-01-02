@@ -277,7 +277,7 @@ class LinkTest {
         allKnow(all, "at the end")
         assertEquals(0, all.sumOf { stranger.facts.value(it) }, "the stranger knows nothing")
         assertEquals(ServerConnection.ConnectionState.TOGETHER, stranger.state)
-        assertEquals(listOf(), logs.filter { "Skipped" in it || "understand" in it })
+        assertEquals(listOf(), logs.filter { "Skipped" in it || "Unreadable" in it })
     }
 
     @Test
@@ -349,7 +349,7 @@ class LinkTest {
         knows(2, 246, 140, "back again")
         assertEquals(listOf(), goals[2].all, "the stranger sees nothing")
         goals[2].join(id)
-        eventually("the stranger is refused") { logs.any { it.startsWith("P3: The server does not take") } }
+        eventually("the stranger is refused") { logs.any { it.startsWith("P3: Server rejected the goal") } }
         assertEquals(listOf(), goals[2].all)
         goals[0].end(id)
         state(2, null)

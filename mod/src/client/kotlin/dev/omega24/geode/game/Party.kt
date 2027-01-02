@@ -24,6 +24,10 @@ class Members(private val me: String) {
     var canLead = true
         private set
 
+    /** The others by their accounts; only Hypixel says them. */
+    var accounts = emptySet<UUID>()
+        private set
+
     /** Accounts of the party that are in another lobby, where the game knows no name. */
     var away = emptySet<UUID>()
         private set
@@ -31,6 +35,7 @@ class Members(private val me: String) {
     /** What Hypixel says: all [others], and the names of who is [here]. Of the rest stays what the chat said. */
     fun correct(others: Set<UUID>, leads: Boolean, here: Map<UUID, String>) {
         canLead = leads
+        accounts = others
         away = others - here.keys
         val known = others.mapNotNull(here::get)
         val said = list.filter { it !in here.values }.take(away.size)
@@ -52,6 +57,7 @@ class Members(private val me: String) {
         }
         if (OVER.any { it.containsMatchIn(text) }) {
             canLead = true
+            accounts = emptySet()
             away = emptySet()
             list.clear()
             return true
@@ -92,6 +98,7 @@ class Members(private val me: String) {
 object Party {
     private lateinit var members: Members
     val names: Set<String> get() = members.names
+    val accounts get() = members.accounts
     val canLead get() = members.canLead
 
     /** There is news that Hypixel was not asked about yet. */

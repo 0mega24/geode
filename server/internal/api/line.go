@@ -214,12 +214,17 @@ func (l *line) use(ctx context.Context, card json.RawMessage) error {
 		return err
 	}
 	l.pc.Store(c.PC)
+	l.p.changed(concerns)
+	return nil
+}
+
+// changed tells the players of each goal.
+func (p *Players) changed(concerns map[string][]string) {
 	for id, accounts := range concerns {
 		for _, account := range accounts {
-			l.p.Bus.Changed(account, aGoal+id)
+			p.Bus.Changed(account, aGoal+id)
 		}
 	}
-	return nil
 }
 
 func (l *line) goal(ctx context.Context, id string, e bus.Event) error {

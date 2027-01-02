@@ -85,7 +85,7 @@ protect | protect.itemKey=Lock item key | protect.slotKey=Lock slot key | protec
 wiki | wiki.key=Wiki key | wiki.reader=Open wiki in
 # Item tooltips | tag | Stats, enchants and layout
 ## Layout and size
-tooltips | tooltips.design=Tooltip design | tooltips.rarity=Rarity style | tooltips.size=Stat and title size | tooltips.textSize=Description text size | tooltips.enchantSize=Enchant text size | tooltips.narrowest=Minimum width | tooltips.widest=Maximum width | tooltips.height=Maximum height | tooltips.scroll=Scrollable tooltips | tooltips.line=Header line | tooltips.buttons=Buttons in Geode style + tooltips.shines=Glint from rarity
+tooltips | tooltips.design=Tooltip design | tooltips.rarity=Rarity style | tooltips.size=Stat and title size | tooltips.textSize=Description text size | tooltips.enchantSize=Enchant text size | tooltips.narrowest=Minimum width | tooltips.widest=Maximum width | tooltips.height=Maximum height | tooltips.scroll=Scrollable tooltips (Alt over lists) | tooltips.line=Header line | tooltips.buttons=Buttons in Geode style + tooltips.shines=Glint from rarity
 ## Compact and full tooltips
 tooltips.calm=Compact tooltips without Alt | tooltips.wholeKey=Full tooltip key | tooltips.adviceKey=Details key | tooltips.hint=Show key hints | tooltips.wornSet=Show armor set with Shift | tooltips.order=Tooltip order without Alt | tooltips.altOrder=Tooltip order with Alt
 > Gemstones, boosters and parts | Enchants | Stats
@@ -215,11 +215,14 @@ luck
 paths | paths.style=Path style | paths.ahead=Path length | paths.width=Path width | paths.height=Line height | paths.moves=Animated line | paths.through=Show through walls
 ## Custom waypoints
 waypoints | waypoints.arrive=Arrival distance | waypoints.through=Show through walls | waypoints.form=Copy waypoints for
-> Commissions | Party waypoints
+> Commissions | Party waypoints | Share with party
 ## Fairy and Enigma Souls
 souls | souls.near=Soul highlight range | souls.leads=Path to next soul
 ## Party waypoints
 party | party.from=Accept waypoints from | party.blocked=Never accept waypoints from | party.time=Waypoint duration | party.way=Path to party waypoints | party.key=Send coordinates key | party.ping=Ping block key | party.to=Send coordinates to
+## Share with party
+together | together.address=Server address | together.secrets=Share secrets with | together.pings=Share pings with | together.goals=Share goals with | together.ping=Silent ping key
+> Party waypoints | Goals
 # Keybinds | keys | Shortcuts, aliases, wheel
 ## All keybinds
 @keys

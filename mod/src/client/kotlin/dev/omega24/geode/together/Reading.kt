@@ -7,14 +7,14 @@ import com.google.gson.JsonElement
 
 private const val MOST_MEMBERS = 8
 
-internal val ACCOUNT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+val ACCOUNT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 internal fun JsonElement.whole() =
     takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asString?.toLongOrNull()
 
-internal fun JsonElement.list(name: String, most: Int) = field(name).list(most)
+fun JsonElement.list(name: String, most: Int) = field(name).list(most)
 
-internal fun JsonElement.list(most: Int): JsonArray {
+fun JsonElement.list(most: Int): JsonArray {
     require(isJsonArray && asJsonArray.size() <= most) { "a bad list" }
     return asJsonArray
 }
@@ -38,12 +38,12 @@ internal fun <E : Enum<E>> JsonElement.oneOf(all: List<E>, name: String): E {
     return requireNotNull(all.find { it.name.lowercase() == word }) { "bad $name" }
 }
 
-internal fun JsonElement.field(name: String): JsonElement {
+fun JsonElement.field(name: String): JsonElement {
     require(isJsonObject) { "no object" }
     return requireNotNull(asJsonObject[name]) { "$name is missing" }
 }
 
-internal fun JsonElement.text(name: String, form: Regex? = null): String {
+fun JsonElement.text(name: String, form: Regex? = null): String {
     val value = field(name)
     require(value.isJsonPrimitive && value.asJsonPrimitive.isString) { "$name is no text" }
     return value.asString.also { require(form == null || form.matches(it)) { "bad $name" } }

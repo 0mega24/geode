@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/0mega24/geode/server/internal/bus"
 	"github.com/0mega24/geode/server/internal/login"
@@ -50,6 +51,11 @@ func start(t *testing.T, players int) string {
 // Its Mojang says yes to everybody: player 3 is called P3.
 func startBoth(t *testing.T, players int) (url, short string) {
 	t.Helper()
+	return startOn(t, pgtest.As(t, pgtest.New(t), pg.Players), players)
+}
+
+func startOn(t *testing.T, pool *pgxpool.Pool, players int) (url, short string) {
+	t.Helper()
 	mojang := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var n int
 		_, _ = fmt.Sscanf(r.FormValue("username"), "P%d", &n)
@@ -60,12 +66,11 @@ func startBoth(t *testing.T, players int) (url, short string) {
 	for n := range players {
 		list = append(list, playerID(n))
 	}
-	pool := pgtest.As(t, pgtest.New(t), pg.Players)
 	closing, end := context.WithCancel(context.Background())
-	in := login.New(q.New(pool), []byte("key"), "geode.example", mojang.URL, list)
+	in := login.New(q.New(pool), []byte("key"), "geode.example", mojang.URL, login.Plays(list, nil))
 	lines := bus.New()
 	h := (&Players{
-		Pool: pool, Login: in, Bus: lines, Party: party.New(lines.Wake), Shared: &shared.Service{Pool: pool, Plays: in.Plays}, Closing: closing, Moving: closing,
+		Pool: pool, Login: in, Bus: lines, Party: party.New(lines.Wake), Shared: &shared.Service{Pool: pool, Plays: login.Plays(list, nil)}, Closing: closing, Moving: closing,
 	}).Handler()
 	at := func(limit time.Duration) string {
 		s := httptest.NewUnstartedServer(h)

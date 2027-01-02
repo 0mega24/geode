@@ -79,6 +79,15 @@ func (p *Players) together(r chi.Router) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	r.Get("/v1/bus", p.player(p.line))
+	r.Get("/v1/me", p.player(func(w http.ResponseWriter, r *http.Request, id string) {
+		own, err := p.Shared.Own(r.Context(), id)
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		write(w, own)
+	}))
+	r.Delete("/v1/me", p.player(p.forget))
 }
 
 func (p *Players) signIn(w http.ResponseWriter, r *http.Request) {
@@ -98,6 +107,20 @@ func (p *Players) signIn(w http.ResponseWriter, r *http.Request) {
 	default:
 		write(w, token)
 	}
+}
+
+// forget leaves nothing of the player. The token goes last, so a try that failed can be made again.
+func (p *Players) forget(w http.ResponseWriter, r *http.Request, id string) {
+	concerns, err := p.Shared.Forget(r.Context(), id)
+	p.changed(concerns)
+	if err == nil {
+		err = p.Login.SignOut(r.Context(), id)
+	}
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func bearer(r *http.Request) string {

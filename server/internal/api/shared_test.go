@@ -4,11 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/0mega24/geode/server/internal/bus"
+	"github.com/0mega24/geode/server/internal/pg"
+	"github.com/0mega24/geode/server/internal/pgtest"
 	"github.com/0mega24/geode/server/internal/shared"
 )
 
@@ -243,4 +248,62 @@ func (g *game) pcs(want string) {
 		}
 		return strings.Join(all, " ") == want
 	})
+}
+
+// Ben sees all that is kept of him, and when he wants it gone no table knows him, while Anna goes on.
+func TestOwnData(t *testing.T) {
+	pool := pgtest.As(t, pgtest.New(t), pg.Players)
+	url, _ := startOn(t, pool, 2)
+	anna, ben := join(t, url, 0, nil).plays(), join(t, url, 1, nil).plays()
+	anna.uses("done", "a")
+	ben.uses("done", "b")
+	anna.goal("done", 1, "set", wanting("512", 1))
+	anna.goal("done", 1, "keys", keys(1, "0 a one", "1 b two"))
+	ben.goal("done", 1, "join", nil)
+	ben.goal("done", 1, "report", "his 7")
+	ben.goal("done", 2, "set", wanting("64", 0))
+	anna.sees("joined 512, 0 joined , 1 joined his 7")
+
+	status, text := ben.ask("GET", "/v1/me", "")
+	if status != http.StatusOK {
+		t.Fatal(status, text)
+	}
+	for _, want := range []string{ben.id, goalID(1), goalID(2), "his 7", `"two"`, `"b"`, "signedInUntil"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%s is missing in %s", want, text)
+		}
+	}
+	if strings.Contains(text, anna.id) {
+		t.Errorf("it tells of Anna: %s", text)
+	}
+
+	if status, text := ben.ask("DELETE", "/v1/me", ""); status != http.StatusNoContent {
+		t.Fatal(status, text)
+	}
+	if status, _ := ben.ask("GET", "/v1/me", ""); status != http.StatusUnauthorized {
+		t.Errorf("his token is still good: %d", status)
+	}
+	anna.sees("joined 512, 0 joined ")
+	eventually(t, "Anna sees that there are to be new keys", func() bool {
+		anna.lock.Lock()
+		defer anna.lock.Unlock()
+		ringed := anna.goals["goal/"+goalID(1)].Ringed
+		return len(ringed) == 2 && len(ringed["00000000-0000-0000-0000-000000000000"]) == 1
+	})
+	rows, err := pool.Query(t.Context(), `SELECT c.oid::regclass::text FROM pg_class c
+		WHERE c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace AND has_table_privilege(c.oid, 'SELECT')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || len(tables) < 6 {
+		t.Fatal(tables, err)
+	}
+	for _, table := range tables {
+		var n int
+		err := pool.QueryRow(t.Context(), "SELECT count(*) FROM "+table+" t WHERE t::text LIKE '%' || $1 || '%'", ben.id).Scan(&n)
+		if err != nil || n != 0 {
+			t.Errorf("%s still has him %d times: %v", table, n, err)
+		}
+	}
 }

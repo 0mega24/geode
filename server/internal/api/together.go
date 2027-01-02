@@ -9,11 +9,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/0mega24/geode/server/internal/bus"
 	"github.com/0mega24/geode/server/internal/login"
 	"github.com/0mega24/geode/server/internal/party"
+	"github.com/0mega24/geode/server/internal/q"
 	"github.com/0mega24/geode/server/internal/shared"
 )
 
@@ -109,17 +111,21 @@ func (p *Players) signIn(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// forget leaves nothing of the player. The token goes last, so a try that failed can be made again.
+// forget leaves nothing of the player. Their line ends first and none comes before it is done, as a message that is on its
+// way could make a goal again.
 func (p *Players) forget(w http.ResponseWriter, r *http.Request, id string) {
-	concerns, err := p.Shared.Forget(r.Context(), id)
-	p.changed(concerns)
-	if err == nil {
-		err = p.Login.SignOut(r.Context(), id)
-	}
+	release, err := p.Bus.Hold(r.Context(), id)
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
+	defer release()
+	concerns, err := p.Shared.Forget(r.Context(), id, func(tx pgx.Tx) error { return q.New(tx).EndToken(r.Context(), id) })
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	p.changed(concerns)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -130,15 +136,22 @@ func bearer(r *http.Request) string {
 
 func (p *Players) player(next func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, err := p.Login.Account(r.Context(), bearer(r))
-		if errors.Is(err, login.ErrNo) {
-			http.Error(w, err.Error(), http.StatusUnauthorized)
-			return
+		if id := p.who(w, r); id != "" {
+			next(w, r, id)
 		}
-		if err != nil {
-			fail(w, r, err)
-			return
-		}
-		next(w, r, id)
 	}
+}
+
+// who is the account of the caller. It is empty when there is none, and then the caller has heard why.
+func (p *Players) who(w http.ResponseWriter, r *http.Request) string {
+	id, err := p.Login.Account(r.Context(), bearer(r))
+	if errors.Is(err, login.ErrNo) {
+		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return ""
+	}
+	if err != nil {
+		fail(w, r, err)
+		return ""
+	}
+	return id
 }

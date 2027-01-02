@@ -124,6 +124,7 @@ type SharedGoalMember struct {
 	Account pgtype.UUID `json:"account"`
 	State   string      `json:"state"`
 	Report  *string     `json:"report"`
+	AskedAt time.Time   `json:"asked_at"`
 }
 
 type SharedGoalRing struct {

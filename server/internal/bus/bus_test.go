@@ -88,3 +88,36 @@ func TestALineThatIsNotRead(t *testing.T) {
 		t.Error("told twice:", changed, moments)
 	}
 }
+
+// While all of a player is deleted nothing of theirs goes on, and nothing new begins.
+func TestHoldWaitsForTheLastWord(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b, me := New(), playerID(1)
+		_, old, _ := b.Open(t.Context(), me)
+		ctx, line, _ := b.Open(t.Context(), me)
+		held := make(chan func())
+		go func() {
+			release, err := b.Hold(t.Context(), me)
+			if err != nil {
+				t.Error(err)
+			}
+			held <- release
+		}()
+		<-ctx.Done()
+		if _, _, err := b.Open(t.Context(), me); !errors.Is(err, ErrHeld) {
+			t.Error("a new line:", err)
+		}
+		b.Close(me, line)
+		synctest.Wait()
+		select {
+		case <-held:
+			t.Fatal("the line before is still at work")
+		default:
+		}
+		b.Close(me, old)
+		(<-held)()
+		if _, _, err := b.Open(t.Context(), me); err != nil {
+			t.Error("after it:", err)
+		}
+	})
+}

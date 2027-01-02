@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -61,6 +62,7 @@ type line struct {
 
 // known is what need not be told again.
 type known struct {
+	all     [sha256.Size]byte            // what the game sees of it, without its own report
 	reports map[string][sha256.Size]byte // by account
 	pcs     [sha256.Size]byte
 }
@@ -73,6 +75,12 @@ func (p *Players) line(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 	defer p.Bus.Close(id, on)
+	var hearing sync.WaitGroup
+	defer hearing.Wait()
+	// The player may have deleted all after the first look.
+	if p.who(w, r) == "" {
+		return
+	}
 	l := &line{
 		p: p, on: on, id: id, token: bearer(r), party: party.Hearing{ID: id},
 		goals: map[string]known{},
@@ -94,7 +102,7 @@ func (p *Players) line(w http.ResponseWriter, r *http.Request, id string) {
 	defer context.AfterFunc(p.Moving, func() {                             //nolint:contextcheck // as above
 		time.AfterFunc(rand.N(LeaveWithin), func() { stop(errMoved) }) //nolint:gosec // no secret, only a spread
 	})()
-	go func() { stop(l.hear(ctx)) }()
+	hearing.Go(func() { stop(l.hear(ctx)) })
 	err = l.tell(ctx)
 	slog.Debug("a line ended", "err", err)
 }
@@ -164,7 +172,7 @@ func (l *line) take(ctx context.Context, e bus.Event) error {
 	case topic == topicParty && e.Kind == "ping":
 		return with(e, l.ping)
 	case topic == topicMe && e.Kind == "pc":
-		return l.use(ctx, e.Data)
+		return with(e, func(c shared.Card) error { return l.use(ctx, c) })
 	case topic+"/" == aGoal:
 		return l.goal(ctx, strings.TrimPrefix(e.Topic, aGoal), e)
 	}
@@ -200,21 +208,20 @@ func (l *line) ping(at party.Ping) error {
 }
 
 // use takes the public key of the PC. The goals of its player are told anew, as now there may be keys for it.
-func (l *line) use(ctx context.Context, card json.RawMessage) error {
+func (l *line) use(ctx context.Context, c shared.Card) error {
 	ctx, stop := context.WithTimeout(ctx, slowest)
 	defer stop()
-	var c struct {
-		PC string `json:"pc"`
-	}
-	if err := json.Unmarshal(card, &c); err != nil {
-		return bad(err)
-	}
-	concerns, err := l.p.Shared.Use(ctx, l.id, c.PC, card)
+	concerns, err := l.p.Shared.Use(ctx, l.id, c)
 	if err != nil {
 		return err
 	}
 	l.pc.Store(c.PC)
 	l.p.changed(concerns)
+	told := 0
+	for _, accounts := range concerns {
+		told += len(accounts)
+	}
+	l.p.Bus.Spend(l.id, told) // the next message waits for it
 	return nil
 }
 
@@ -236,6 +243,8 @@ func (l *line) goal(ctx context.Context, id string, e bus.Event) error {
 	switch e.Kind {
 	case "set":
 		err = with(e, func(g shared.Goal) (err error) { concerns, err = goals.Put(ctx, id, l.id, g); return err })
+	case "take":
+		concerns, err = goals.Take(ctx, id, l.id)
 	case "join":
 		concerns, err = goals.Join(ctx, id, l.id)
 	case "leave":
@@ -319,7 +328,10 @@ func (l *line) news(ctx context.Context) error {
 			time.AfterFunc(keepalive, func() { l.p.Bus.Changed(l.id, topic) })
 			continue
 		}
-		if err := l.send(ctx, e); err != nil {
+		if e == nil {
+			continue
+		}
+		if err := l.send(ctx, *e); err != nil {
 			return err
 		}
 	}
@@ -327,41 +339,61 @@ func (l *line) news(ctx context.Context) error {
 }
 
 // goalNow is a goal as this player may see it, with the reports that the game does not have yet. Its own it gets only the
-// first time: the game may have started anew, or be on another PC.
-func (l *line) goalNow(ctx context.Context, topic string) (bus.Event, error) {
+// first time: the game may have started anew, or be on another PC. It is nil when nothing is new to the game.
+func (l *line) goalNow(ctx context.Context, topic string) (*bus.Event, error) {
 	ctx, stop := context.WithTimeout(ctx, slowest)
 	defer stop()
 	v, err := l.p.Shared.See(ctx, strings.TrimPrefix(topic, aGoal), l.id, l.pc.Load().(string)) //nolint:forcetypeassert // it holds strings only
 	if errors.Is(err, shared.ErrNo) {
 		delete(l.goals, topic)
-		return event(topic, "end", "", nil), nil
+		e := event(topic, "end", "", nil)
+		return &e, nil
 	}
 	if err != nil {
-		return bus.Event{}, err
+		return nil, err
 	}
-	before, now := l.goals[topic], known{reports: map[string][sha256.Size]byte{}}
-	pcs, err := json.Marshal(v.PCs)
-	if err != nil {
-		return bus.Event{}, err
+	before, isKnown := l.goals[topic]
+	now := known{reports: map[string][sha256.Size]byte{}}
+	mine, isIn := v.Members[l.id]
+	if isIn {
+		v.Members[l.id] = shared.Member{State: mine.State}
 	}
-	now.pcs = sha256.Sum256(pcs)
+	if now.all, err = sum(v); err != nil {
+		return nil, err
+	}
+	if isKnown && now.all == before.all {
+		return nil, nil
+	}
+	if _, is := before.reports[l.id]; isIn && !is {
+		v.Members[l.id] = mine
+	}
+	if now.pcs, err = sum(v.PCs); err != nil {
+		return nil, err
+	}
 	if now.pcs == before.pcs {
 		v.PCs = nil
 	}
 	for account, m := range v.Members {
-		report := ""
-		if m.Report != nil {
-			report = *m.Report
+		if now.reports[account], err = sum(m.Report); err != nil {
+			return nil, err
 		}
-		now.reports[account] = sha256.Sum256([]byte(report))
-		old, is := before.reports[account]
-		if is && (account == l.id || old == now.reports[account]) {
+		if old, is := before.reports[account]; is && old == now.reports[account] {
 			m.Report = nil
 			v.Members[account] = m
 		}
 	}
 	l.goals[topic] = now
-	return event(topic, "goal", "", v), nil
+	kind := "goal"
+	if v.State == "asked" {
+		kind = "asked"
+	}
+	e := event(topic, kind, "", v)
+	return &e, nil
+}
+
+func sum(data any) ([sha256.Size]byte, error) {
+	text, err := json.Marshal(data)
+	return sha256.Sum256(text), err
 }
 
 func (l *line) send(ctx context.Context, e bus.Event) error {

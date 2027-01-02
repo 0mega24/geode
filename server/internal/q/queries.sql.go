@@ -197,7 +197,7 @@ func (q *Queries) AddSharedGoalMember(ctx context.Context, arg AddSharedGoalMemb
 const addSharedGoalRing = `-- name: AddSharedGoalRing :exec
 INSERT INTO shared_goal_rings (goal, account, pc, ring)
 SELECT m.goal, m.account, p.pc, $1 FROM shared_goal_members m JOIN player_pcs p ON p.account = m.account
-WHERE m.goal = $2::text::uuid AND m.account = $3::text::uuid AND m.state <> 'left' AND p.pc = $4
+WHERE m.goal = $2::text::uuid AND m.account = $3::text::uuid AND m.state IN ('invited', 'joined') AND p.pc = $4
 ON CONFLICT DO NOTHING
 `
 
@@ -330,6 +330,23 @@ DELETE FROM login_words WHERE until < now()
 
 func (q *Queries) DropOldWords(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, dropOldWords)
+	return err
+}
+
+const dropOldestAsked = `-- name: DropOldestAsked :exec
+DELETE FROM shared_goal_members m WHERE m.account = $1::text::uuid AND m.state = 'asked' AND m.goal NOT IN (
+  SELECT n.goal FROM shared_goal_members n WHERE n.account = $1::text::uuid AND n.state = 'asked'
+  ORDER BY n.asked_at DESC, n.goal LIMIT $2::int
+)
+`
+
+type DropOldestAskedParams struct {
+	Account string `json:"account"`
+	Most    int32  `json:"most"`
+}
+
+func (q *Queries) DropOldestAsked(ctx context.Context, arg DropOldestAskedParams) error {
+	_, err := q.db.Exec(ctx, dropOldestAsked, arg.Account, arg.Most)
 	return err
 }
 
@@ -471,6 +488,31 @@ type KeepPlayerPCsParams struct {
 func (q *Queries) KeepPlayerPCs(ctx context.Context, arg KeepPlayerPCsParams) error {
 	_, err := q.db.Exec(ctx, keepPlayerPCs, arg.Account, arg.Most)
 	return err
+}
+
+const knownSharedGoals = `-- name: KnownSharedGoals :many
+SELECT goal::text FROM shared_goal_members WHERE account = $1::text::uuid AND state <> 'asked' ORDER BY goal
+`
+
+// Without those that somebody asks for and the game has not taken: who asks hears nothing of the one they ask.
+func (q *Queries) KnownSharedGoals(ctx context.Context, account string) ([]string, error) {
+	rows, err := q.db.Query(ctx, knownSharedGoals, account)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var goal string
+		if err := rows.Scan(&goal); err != nil {
+			return nil, err
+		}
+		items = append(items, goal)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const lastProgress = `-- name: LastProgress :many
@@ -1075,7 +1117,7 @@ func (q *Queries) SharedGoalMembers(ctx context.Context, goal string) ([]SharedG
 const sharedGoalPCs = `-- name: SharedGoalPCs :many
 SELECT p.account::text AS account, p.card FROM player_pcs p
 JOIN shared_goal_members m ON m.account = p.account
-WHERE m.goal = $1::text::uuid ORDER BY p.account, p.pc
+WHERE m.goal = $1::text::uuid AND m.state <> 'asked' ORDER BY p.account, p.pc
 `
 
 type SharedGoalPCsRow struct {

@@ -26,6 +26,8 @@ const (
 var (
 	// ErrFull means that nobody more can have a line now.
 	ErrFull = errors.New("the server is full, try again later")
+	// ErrHeld means that all of this player is being deleted.
+	ErrHeld = errors.New("the data of this player is being deleted")
 	// ErrReplaced ends a line when the same player opens a new one.
 	ErrReplaced = errors.New("this player has a newer line")
 )
@@ -51,6 +53,8 @@ type Line struct {
 
 type player struct {
 	line   *Line
+	open   int           // also lines that end now
+	ended  chan struct{} // closed when the last one has ended; somebody waits for it
 	budget float64
 	since  time.Time
 }
@@ -81,6 +85,8 @@ func (b *Bus) Open(ctx context.Context, id string) (context.Context, *Line, erro
 	b.sweep(now)
 	p := b.player(id, now)
 	switch {
+	case p.ended != nil:
+		return nil, nil, ErrHeld
 	case p.line != nil:
 		p.line.stop(ErrReplaced)
 	case b.lines == mostLines:
@@ -88,6 +94,7 @@ func (b *Bus) Open(ctx context.Context, id string) (context.Context, *Line, erro
 	default:
 		b.lines++
 	}
+	p.open++
 	ctx, stop := context.WithCancelCause(ctx)
 	p.line = &Line{Wake: make(chan struct{}, 1), stop: stop, changed: map[string]bool{}}
 	return ctx, p.line, nil
@@ -97,9 +104,44 @@ func (b *Bus) Close(id string, l *Line) {
 	b.lock.Lock()
 	defer b.lock.Unlock()
 	l.stop(nil)
-	if p := b.players[id]; p != nil && p.line == l {
+	p := b.players[id] // it is there as long as a line is open
+	if p.line == l {
 		p.line = nil
 		b.lines--
+	}
+	if p.open--; p.open == 0 && p.ended != nil {
+		close(p.ended)
+	}
+}
+
+// Hold ends the line of a player and waits until nothing of it is being done any more. There is no new one before release.
+func (b *Bus) Hold(ctx context.Context, id string) (release func(), err error) {
+	b.lock.Lock()
+	p := b.player(id, time.Now())
+	if p.ended != nil {
+		b.lock.Unlock()
+		return nil, ErrHeld
+	}
+	ended := make(chan struct{})
+	p.ended = ended
+	if p.line != nil {
+		p.line.stop(ErrHeld)
+	}
+	if p.open == 0 {
+		close(ended)
+	}
+	b.lock.Unlock()
+	release = func() {
+		b.lock.Lock()
+		defer b.lock.Unlock()
+		p.ended = nil
+	}
+	select {
+	case <-ended:
+		return release, nil
+	case <-ctx.Done():
+		release()
+		return nil, ctx.Err()
 	}
 }
 
@@ -110,7 +152,7 @@ func (b *Bus) sweep(now time.Time) {
 	}
 	b.swept = now
 	maps.DeleteFunc(b.players, func(_ string, p *player) bool {
-		return p.line == nil && now.Sub(p.since) >= sweepsEvery
+		return p.open == 0 && p.ended == nil && now.Sub(p.since) >= sweepsEvery
 	})
 }
 

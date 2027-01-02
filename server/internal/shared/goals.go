@@ -10,12 +10,14 @@ import (
 	"regexp"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/0mega24/geode/server/internal/q"
 )
 
 const (
+	// asked is who is invited and whose game has not said yet that it knows the maker. Until then it hears of the maker
+	// only, and nobody hears of its PCs.
+	asked   = "asked"
 	invited = "invited"
 	joined  = "joined"
 	left    = "left"
@@ -25,11 +27,12 @@ const (
 	mostMembers = 8
 	mostGuests  = mostMembers - 1
 	mostGoals   = 20       // that one player is in
+	mostAsked   = 50       // of one player; the oldest goes
 	mostWanted  = 8 << 10  // bytes; 32 items have about 2 KB
 	mostReport  = 96 << 10 // bytes; 500 chests with one item each have about 70 KB
 	mostPCs     = 4        // of one player, the last ones used
 	mostPC      = 100      // bytes
-	mostCard    = 4 << 10  // bytes; about 2 KB with the signature of Mojang
+	mostCard    = 3 << 10  // bytes; about 2 KB with the signature of Mojang
 	mostRing    = 4 << 10  // bytes; 16 keys have about 3 KB
 )
 
@@ -56,10 +59,12 @@ func Refused(err error) bool {
 	return false
 }
 
-// Goal is what its maker sends. Wanted is for the games alone.
+// Goal is what its maker sends. Wanted is for the games alone, and has who is in the goal too: who is put out gets no
+// keys from them, whatever a server says.
 type Goal struct {
 	Wanted string   `json:"wanted"`
 	Invite []string `json:"invite"`
+	Out    []string `json:"out"`
 }
 
 // Keys are the keys of a goal, locked for one PC each. Those of the next round take the place of all before; those of the
@@ -95,9 +100,25 @@ type Member struct {
 	Report *string `json:"report,omitempty"`
 }
 
+// Card is the public key of a PC with the signatures that say whose it is. Only the games check them.
+type Card struct {
+	PC        string `json:"pc"`
+	Signs     string `json:"signs"`
+	Until     int64  `json:"until"`
+	Key       string `json:"key"`
+	Mojangs   string `json:"mojangs"`
+	Signature string `json:"signature"`
+}
+
+// Database is a pool, or a transaction of one.
+type Database interface {
+	q.DBTX
+	Begin(ctx context.Context) (pgx.Tx, error)
+}
+
 // Service gives back all whom a change concerns, so that they can be told.
 type Service struct {
-	Pool *pgxpool.Pool
+	Pool Database
 	// Plays says who may sign in. Of others not even the account is kept.
 	Plays func(account string) bool
 }
@@ -109,20 +130,22 @@ func (s *Service) Mine(ctx context.Context, me string) ([]string, error) {
 
 // Use keeps the public key of the PC that me plays on, and says who has to hear of which goal for it. That are all, also
 // when the key is known: in an update me may have done something at the old server, which told only its own players.
-func (s *Service) Use(ctx context.Context, me, pc string, card json.RawMessage) (map[string][]string, error) {
-	if pc == "" || len(pc) > mostPC || len(card) > mostCard {
+func (s *Service) Use(ctx context.Context, me string, c Card) (map[string][]string, error) {
+	// Written anew, as a text may have a name twice, and then the games would read another PC in it than this server.
+	card, err := json.Marshal(c)
+	if err != nil || c.PC == "" || len(c.PC) > mostPC || len(card) > mostCard {
 		return nil, errCard
 	}
 	concerns := map[string][]string{}
-	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		db := q.New(tx)
-		if err := db.SetPlayerPC(ctx, q.SetPlayerPCParams{Account: me, Pc: pc, Card: card}); err != nil {
+		if err := db.SetPlayerPC(ctx, q.SetPlayerPCParams{Account: me, Pc: c.PC, Card: card}); err != nil {
 			return err
 		}
 		if err := db.KeepPlayerPCs(ctx, q.KeepPlayerPCsParams{Account: me, Most: mostPCs}); err != nil {
 			return err
 		}
-		ids, err := db.SharedGoals(ctx, me)
+		ids, err := db.KnownSharedGoals(ctx, me)
 		if err != nil {
 			return err
 		}
@@ -143,26 +166,27 @@ func (s *Service) Own(ctx context.Context, me string) (json.RawMessage, error) {
 	return q.New(s.Pool).OwnData(ctx, me)
 }
 
-// Forget ends the goals of me, takes me out of all others with what I had for them, and drops the keys of my PCs.
-func (s *Service) Forget(ctx context.Context, me string) (map[string][]string, error) {
-	ids, err := s.Mine(ctx, me)
-	if err != nil {
-		return nil, err
-	}
+// Forget ends the goals of me, takes me out of all others with what I had for them, drops the keys of my PCs, and does
+// what else has to go with them. All of it goes, or nothing.
+func (s *Service) Forget(ctx context.Context, me string, too func(tx pgx.Tx) error) (map[string][]string, error) {
 	concerns := map[string][]string{}
-	for _, id := range ids {
-		all, err := s.End(ctx, id, me)
-		if errors.Is(err, ErrNo) {
-			all, err = s.Leave(ctx, id, me, true)
-		}
-		if err != nil && !errors.Is(err, ErrNo) {
-			return concerns, err
-		}
-		concerns[id] = all
-	}
 	return concerns, pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		db := q.New(tx)
-		return errors.Join(db.ForgetSharedGoalRings(ctx, me), db.DropPlayerPCs(ctx, me))
+		in, db := &Service{Pool: tx, Plays: s.Plays}, q.New(tx)
+		ids, err := in.Mine(ctx, me)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			all, err := in.End(ctx, id, me)
+			if errors.Is(err, ErrNo) {
+				all, err = in.Leave(ctx, id, me, true)
+			}
+			if err != nil && !errors.Is(err, ErrNo) {
+				return err
+			}
+			concerns[id] = all
+		}
+		return errors.Join(db.ForgetSharedGoalRings(ctx, me), db.DropPlayerPCs(ctx, me), too(tx))
 	})
 }
 
@@ -184,11 +208,14 @@ func (s *Service) See(ctx context.Context, id, me, pc string) (View, error) {
 		Maker: g.Maker, Started: g.StartedAt.UnixMilli(), State: stateOf(members, me), Wanted: g.Wanted, Members: map[string]Member{},
 		Round: g.Round, Ringed: map[string][]string{}, PCs: map[string][]json.RawMessage{},
 	}
-	if v.State == "" {
+	switch v.State {
+	case "":
 		return View{}, ErrNo
+	case asked:
+		return View{Maker: g.Maker, State: asked}, nil
 	}
 	for _, m := range members {
-		if v.State == joined && m.State != invited {
+		if v.State == joined && (m.State == joined || m.State == left) {
 			v.Members[m.Account] = Member{m.State, m.Report}
 		}
 		v.PCs[m.Account] = []json.RawMessage{}
@@ -257,7 +284,7 @@ func (s *Service) Put(ctx context.Context, id, me string, g Goal) ([]string, err
 	if len(g.Wanted) == 0 || len(g.Wanted) > mostWanted {
 		return nil, errBad
 	}
-	if len(g.Invite) > mostGuests {
+	if len(g.Invite) > mostGuests || len(g.Out) > mostGuests {
 		return nil, ErrMany
 	}
 	var all []string
@@ -273,12 +300,23 @@ func (s *Service) Put(ctx context.Context, id, me string, g Goal) ([]string, err
 		if err := db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: me, State: joined}); err != nil {
 			return err
 		}
+		for _, account := range g.Out {
+			if account == me || !uuid.MatchString(account) {
+				return errMake
+			}
+			if err := db.ForgetSharedGoalMember(ctx, q.ForgetSharedGoalMemberParams{Goal: id, Account: account}); err != nil {
+				return err
+			}
+		}
 		for _, account := range g.Invite {
 			if !s.Plays(account) {
 				continue
 			}
-			err := db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: account, State: invited})
+			err := db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: account, State: asked})
 			if err != nil {
+				return err
+			}
+			if err := db.DropOldestAsked(ctx, q.DropOldestAskedParams{Account: account, Most: mostAsked}); err != nil {
 				return err
 			}
 		}
@@ -289,10 +327,20 @@ func (s *Service) Put(ctx context.Context, id, me string, g Goal) ([]string, err
 		if len(members) > mostMembers {
 			return ErrMany
 		}
-		all = accounts(members)
+		all = append(accounts(members), g.Out...)
 		return few(ctx, db, me)
 	})
 	return all, err
+}
+
+// Take is the word of a game that it knows the maker of a goal that it is asked for.
+func (s *Service) Take(ctx context.Context, id, me string) ([]string, error) {
+	return s.change(ctx, id, me, func(db *q.Queries, _, state string) error {
+		if state != asked {
+			return nil
+		}
+		return db.SetSharedGoalState(ctx, q.SetSharedGoalStateParams{Goal: id, Account: me, State: invited})
+	})
 }
 
 func (s *Service) Join(ctx context.Context, id, me string) ([]string, error) {
@@ -311,7 +359,7 @@ func (s *Service) Leave(ctx context.Context, id, me string, forget bool) ([]stri
 		if maker == me {
 			return errMake
 		}
-		if forget || state == invited {
+		if forget || state == asked || state == invited {
 			return db.ForgetSharedGoalMember(ctx, q.ForgetSharedGoalMemberParams{Goal: id, Account: me})
 		}
 		return db.SetSharedGoalState(ctx, q.SetSharedGoalStateParams{Goal: id, Account: me, State: left})

@@ -54,8 +54,9 @@ CREATE TABLE shared_goals (
 CREATE TABLE shared_goal_members (
   goal    uuid NOT NULL REFERENCES shared_goals (id) ON DELETE CASCADE,
   account uuid NOT NULL,
-  state   text NOT NULL CHECK (state IN ('invited', 'joined', 'left')),
+  state   text NOT NULL CHECK (state IN ('asked', 'invited', 'joined', 'left')),
   report  text,
+  asked_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (goal, account)
 );
 CREATE INDEX shared_goal_members_account ON shared_goal_members (account);

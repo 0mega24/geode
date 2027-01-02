@@ -97,6 +97,7 @@ type game struct {
 	from   map[string]bool
 	pings  []party.Ping
 	goals  map[string]shared.View // with the reports that came before
+	heard  atomic.Int32           // how often it was told of a goal
 	said   chan bus.Event         // done, refused, later and ended
 	breaks atomic.Int32           // how often the line was lost
 }
@@ -238,7 +239,8 @@ func (g *game) hear(e bus.Event) {
 		g.pings = append(g.pings, p)
 	case e.Kind == "end":
 		delete(g.goals, e.Topic)
-	case e.Kind == "goal":
+	case e.Kind == "goal" || e.Kind == "asked":
+		g.heard.Add(1)
 		var v shared.View
 		_ = json.Unmarshal(e.Data, &v)
 		for account, m := range v.Members {

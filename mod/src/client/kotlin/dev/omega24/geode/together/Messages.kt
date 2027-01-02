@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import java.security.MessageDigest
+import kotlin.math.abs
 
 /** Something that only becomes more true: the highest value wins, and a yes is 1. */
 data class Fact(val scope: String, val kind: String, val key: String, val value: Int) {
@@ -43,7 +44,10 @@ private object FactTable {
 
 /** Reads what the server sends as if a stranger wrote it. A wrong message is an [IllegalArgumentException]. */
 object Messages {
-    private const val VERSION = 1
+    private const val VERSION = 1L
+    private const val MOST_CHESTS = 500
+    private const val EDGE_OF_WORLD = 30_000_000
+    private const val MOST_HEIGHT = 4096
     private const val MOST_FACTS = 2000
     private const val MOST_ITEMS = 32
     private const val MOST_MEMBERS = 8
@@ -53,6 +57,7 @@ object Messages {
     private val SERVER = Regex("[A-Za-z0-9_-]{1,32}")
     private val ACCOUNT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
     private val ITEM = Regex("[A-Z0-9_:;.-]{1,64}")
+    private val CHEST = Regex("[0-9a-f]{32}")
     private val RANDOM = Regex("[A-Za-z0-9_-]{32,200}")
 
     fun parse(text: String): JsonElement = try {
@@ -61,15 +66,54 @@ object Messages {
         throw IllegalArgumentException("no JSON", e)
     }
 
+    /** A message for the server. One with an [id] is answered: done, refused or later. */
+    fun event(topic: String, kind: String, data: JsonElement, id: String? = null) = JsonObject().apply {
+        addProperty("v", VERSION)
+        if (id != null) addProperty("id", id)
+        addProperty("topic", topic)
+        addProperty("kind", kind)
+        add("data", data)
+    }
+
+    /** Where it belongs. What this version does not know comes back too, and is left out by who asks. */
+    fun topicAndKind(event: JsonElement): Pair<String, String> {
+        require(event.field("v").whole() == VERSION) { "another version" }
+        return event.text("topic").substringBefore('/') to event.text("kind")
+    }
+
     /** Facts that this version does not know are left out: a newer mod may have sent them. */
-    fun told(json: JsonElement): Told {
-        val facts = json.field("facts")
-        require(facts.isJsonArray && facts.asJsonArray.size() <= MOST_FACTS) { "bad facts" }
+    fun told(event: JsonElement): Told {
+        topicAndKind(event)
+        val data = event.field("data")
         return Told(
-            json.text("server", SERVER),
-            json.text("from", ACCOUNT),
-            facts.asJsonArray.map(::fact).filter { it.isKnown },
+            data.text("server", SERVER),
+            event.text("from", ACCOUNT),
+            data.list("facts", MOST_FACTS).map(::fact).filter { it.isKnown },
         )
+    }
+
+    /** The server of Hypixel and the place. */
+    fun ping(event: JsonElement): Pair<String, Ping> {
+        topicAndKind(event)
+        val data = event.field("data")
+
+        fun block(name: String, most: Int) = requireNotNull(data.field(name).whole()?.takeIf { abs(it) <= most }) {
+            "a place outside of the world"
+        }.toInt()
+        val ping = Ping(
+            event.text("from", ACCOUNT),
+            block("x", EDGE_OF_WORLD),
+            block("y", MOST_HEIGHT),
+            block("z", EDGE_OF_WORLD),
+            0,
+        )
+        return data.text("server", SERVER) to ping
+    }
+
+    /** The id of a message of mine, and why the server does not take it. */
+    fun answer(event: JsonElement): Pair<String, String> {
+        val data = event.field("data")
+        return data.text("id") to (data.asJsonObject["why"]?.takeIf { it.isJsonPrimitive }?.asString ?: "")
     }
 
     fun word(json: JsonElement) = json.text("word", RANDOM)
@@ -86,30 +130,71 @@ object Messages {
         addProperty("word", word)
     }
 
-    fun say(say: Say) = JsonObject().apply {
-        addProperty("schema", VERSION)
-        addProperty("server", say.run.server)
-        add("party", say.run.party.fold(JsonArray()) { list, id -> list.apply { add(id) } })
-        add("facts", say.facts.fold(JsonArray()) { list, fact -> list.apply { add(json(fact)) } })
+    fun here(run: PartyRun) = JsonObject().apply {
+        addProperty("server", run.server)
+        add("party", texts(run.party))
     }
 
-    /** What a goal of several players looks like now. */
-    fun shared(json: JsonElement) = SharedGoal(
-        json.text("id", ACCOUNT),
-        json.text("maker", ACCOUNT),
-        json.oneOf(GoalCounting.entries, "counts"),
-        requireNotNull(json.field("started").whole()) { "bad started" },
-        json.oneOf(GoalMembership.entries, "state"),
-        amounts(json.field("items")),
-        amounts(json.field("have")),
-        amounts(json.field("mine")),
-        json.list("members", MOST_MEMBERS).map {
-            require(it.isJsonPrimitive && ACCOUNT.matches(it.asString)) { "a member is no account" }
-            it.asString
-        },
-    )
+    fun seen(facts: List<Fact>) = JsonObject().apply {
+        add("facts", facts.fold(JsonArray()) { list, fact -> list.apply { add(json(fact)) } })
+    }
 
-    fun sharedGoals(json: JsonElement) = json.list("goals", MOST_GOALS).map(::shared)
+    fun place(ping: Ping) = JsonObject().apply {
+        addProperty("x", ping.x)
+        addProperty("y", ping.y)
+        addProperty("z", ping.z)
+    }
+
+    /** A goal of several players. A member without a report has none that is new. */
+    fun goal(event: JsonElement): SharedGoal {
+        topicAndKind(event)
+        return goal(goalId(event), event.field("data"))
+    }
+
+    fun goalId(event: JsonElement) = event.text("topic").removePrefix("goal/").also {
+        require(ACCOUNT.matches(it)) { "bad topic" }
+    }
+
+    fun goal(id: String, data: JsonElement): SharedGoal {
+        val wanted = data.field("wanted")
+        val members = data.field("members")
+        require(members.isJsonObject && members.asJsonObject.size() <= MOST_MEMBERS) { "bad members" }
+        return SharedGoal(
+            id,
+            data.text("maker", ACCOUNT),
+            wanted.oneOf(GoalCounting.entries, "counts"),
+            requireNotNull(data.field("started").whole()) { "bad started" },
+            data.oneOf(GoalMembership.entries, "state"),
+            amounts(wanted.field("items")),
+            members.asJsonObject.asMap().mapValues { (account, member) ->
+                require(ACCOUNT.matches(account)) { "a member is no account" }
+                GoalMember(
+                    member.oneOf(GoalMembership.entries, "state"),
+                    member.asJsonObject["report"]?.let(::report),
+                )
+            },
+        )
+    }
+
+    /** All goals that I am in or invited to, by their ids. */
+    fun goalIds(event: JsonElement) = event.field("data").list("ids", MOST_GOALS).map {
+        require(it.isJsonPrimitive && ACCOUNT.matches(it.asString)) { "bad id of a goal" }
+        it.asString
+    }
+
+    fun report(json: JsonElement): OwnedItems {
+        val chests = json.field("chests")
+        require(chests.isJsonObject && chests.asJsonObject.size() <= MOST_CHESTS) { "bad chests" }
+        return OwnedItems(
+            requireNotNull(json.field("at").whole()?.takeIf { it >= 0 }) { "bad at" },
+            amounts(json.field("totals")),
+            chests.asJsonObject.asMap().mapValues { (id, chest) ->
+                val read = chest.field("read").whole()
+                require(CHEST.matches(id) && read != null && read > 0) { "bad chest" }
+                SeenChest(read, amounts(chest.field("items")))
+            },
+        )
+    }
 
     fun amounts(json: JsonElement): Map<String, Long> {
         require(json.isJsonObject && json.asJsonObject.size() <= MOST_ITEMS) { "bad items" }
@@ -120,31 +205,39 @@ object Messages {
         }
     }
 
+    /** As the server would tell it, so that [goal] reads what was saved. */
     fun json(goal: SharedGoal) = JsonObject().apply {
-        addProperty("id", goal.id)
         addProperty("maker", goal.maker)
-        addProperty("counts", goal.counts.name.lowercase())
         addProperty("started", goal.started)
         addProperty("state", goal.state.name.lowercase())
-        add("items", json(goal.items))
-        add("have", json(goal.have))
-        add("mine", json(goal.mine))
-        add("members", goal.members.fold(JsonArray()) { list, id -> list.apply { add(id) } })
+        add("wanted", wanted(goal.counts, goal.items))
+        val members = goal.members.entries.fold(JsonObject()) { all, (account, member) ->
+            all.apply {
+                val one = JsonObject().apply { addProperty("state", member.state.name.lowercase()) }
+                member.report?.let { one.add("report", report(it)) }
+                add(account, one)
+            }
+        }
+        add("members", members)
     }
 
     fun json(amounts: Map<String, Long>) = amounts.entries.fold(JsonObject()) { all, (item, amount) ->
         all.apply { addProperty(item, amount) }
     }
 
-    fun goal(counts: GoalCounting, items: Map<String, Long>, invite: Set<String>) = JsonObject().apply {
-        addProperty("schema", VERSION)
-        addProperty("counts", counts.name.lowercase())
-        add("items", json(items))
-        add("invite", invite.fold(JsonArray()) { list, id -> list.apply { add(id) } })
+    fun setGoal(counts: GoalCounting, items: Map<String, Long>, invite: Set<String>) = JsonObject().apply {
+        add("wanted", wanted(counts, items))
+        add("invite", texts(invite))
     }
 
+    private fun wanted(counts: GoalCounting, items: Map<String, Long>) = JsonObject().apply {
+        addProperty("counts", counts.name.lowercase())
+        add("items", json(items))
+    }
+
+    private fun texts(all: Set<String>) = all.fold(JsonArray()) { list, text -> list.apply { add(text) } }
+
     fun report(own: OwnedItems) = JsonObject().apply {
-        addProperty("schema", VERSION)
         addProperty("at", own.at)
         add("totals", json(own.carried))
         add(

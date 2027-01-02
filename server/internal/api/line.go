@@ -220,6 +220,10 @@ func (l *line) tell(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// A goal that is not in the list has ended while the game was away.
+	if err := l.send(ctx, event(topicMe, "goals", "", map[string][]string{"ids": ids})); err != nil {
+		return err
+	}
 	for _, id := range ids {
 		l.p.Bus.Changed(l.id, aGoal+id)
 	}

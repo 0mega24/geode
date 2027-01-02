@@ -1,6 +1,5 @@
 package dev.omega24.geode.together
 
-import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import java.security.MessageDigest
@@ -11,9 +10,12 @@ enum class GoalCounting { GAINED, OWNED }
 
 enum class GoalMembership { INVITED, JOINED, LEFT }
 
+/** Somebody who is in a goal, and all they have for it. The [report] is null before the first one. */
+data class GoalMember(val state: GoalMembership, val report: OwnedItems?)
+
 /**
- * A goal of several players as the server tells it, by SkyBlock ids. [have] is the sum and [mine] my part of it; both
- * are empty for who did not join. It has no name, as players send each other no free text.
+ * A goal of several players, by SkyBlock ids. Who did not join sees no [members]. It has no name, as players send each
+ * other no free text.
  */
 data class SharedGoal(
     val id: String,
@@ -22,9 +24,7 @@ data class SharedGoal(
     val started: Long,
     val state: GoalMembership,
     val items: Map<String, Long>,
-    val have: Map<String, Long>,
-    val mine: Map<String, Long>,
-    val members: List<String>,
+    val members: Map<String, GoalMember>,
 )
 
 /** A chest of an island as it was when I [read] it last, in milliseconds since 1970. */
@@ -35,8 +35,6 @@ data class SeenChest(val read: Long, val items: Map<String, Long>)
  * [chests] go by [chestId]; an empty one belongs in it too, else somebody's older look at it would count.
  */
 data class OwnedItems(val at: Long, val carried: Map<String, Long>, val chests: Map<String, SeenChest>) {
-    fun count(item: String) = (carried[item] ?: 0) + chests.values.sumOf { it.items[item] ?: 0 }
-
     companion object {
         /** The same for all members of a co-op, and it tells the server neither the [island] nor the [place]. */
         fun chestId(island: String, place: String): String = MessageDigest
@@ -47,59 +45,80 @@ data class OwnedItems(val at: Long, val carried: Map<String, Long>, val chests: 
     }
 }
 
-/** One item of a goal: `312 / 512, you 140`, as it was known at the time [at] plus my part since then. */
+/** One item of a goal: `312 / 512, you 140`. The server was there last at the time [at]; my part counts on since then. */
 data class GoalProgress(val amount: Long, val have: Long, val mine: Long, val at: Long)
 
-/** What the player wants of the server. It waits here until the server has it. */
-class GoalRequest(val method: String, val path: String, val body: JsonObject? = null)
+/** Something about the goal [goal] for the server. Its answer names the [id]. */
+data class GoalMessage(val id: String, val goal: String, val kind: String, val data: JsonObject = JsonObject())
 
 /**
- * The goals that I share with others. It counts my part, also while the server is away, and tells it as a total: so it
- * does not matter how often or how late it arrives. The game writes here while a thread of the [ServerConnection] reads.
+ * The goals that I share with others. Each game adds up for itself, as the server does not read what the members have. My
+ * part is told as a total, so it does not matter how often or how late it arrives, and it counts on while the server is
+ * away. The game writes here while the threads of the [ServerConnection] read.
  *
- * [isItem] knows the items of SkyBlock, so no other text of a player gets in. [now] is the date in milliseconds, and
- * [saved] what [save] gave the last time.
+ * [me] is my account. [isItem] knows the items of SkyBlock, so no other text of a player gets in. [now] is the date in
+ * milliseconds, and [saved] what [save] gave the last time.
  */
-class SharedGoals(private val isItem: (String) -> Boolean, private val now: () -> Long, saved: JsonElement? = null) {
+class SharedGoals(
+    private val me: String,
+    private val isItem: (String) -> Boolean,
+    private val now: () -> Long,
+    saved: JsonElement? = null,
+) {
     /**
-     * [base] is my part as I had counted it when the server told the sum of [goal], and [at] is when that was. Without
-     * a base the server may know my part already, so nothing is added to its sum.
+     * [known] is my part as the server had it last, as far as this PC knows: when it has more, I played on another one.
+     * [said] is what it was told over this line, and it is told nothing before it [isHeard], as its last word would be lost.
+     * Only what [mayBeNew] is worked out again.
      */
     private class Counted(var goal: SharedGoal) {
         val gained = HashMap<String, Long>()
-        var base = emptyMap<String, Long>()
-        var at: Long? = null
+        var known = emptyMap<String, Long>()
+        var said: OwnedItems? = null
+        var notBefore: Long? = null
+        var isHeard = false
+        var mayBeNew = true
+    }
+
+    private class Unanswered(val message: GoalMessage) {
+        var isSaid = false
+        var notBefore: Long? = null
     }
 
     private val counted = LinkedHashMap<String, Counted>()
-    private val requests = ArrayDeque<GoalRequest>()
+    private val waiting = LinkedHashMap<String, Unanswered>()
     private var owned: OwnedItems? = null
+    private var heardAt = 0L
 
     val all: List<SharedGoal> @Synchronized get() = counted.values.map { it.goal }
 
     init {
-        saved?.asJsonArray?.map { it.asJsonObject }?.forEach {
-            val goal = Messages.shared(it["goal"])
-            counted[goal.id] = Counted(goal).apply {
-                gained += Messages.amounts(it["gained"])
-                base = Messages.amounts(it["base"])
-                at = it["at"].takeIf { date -> !date.isJsonNull }?.asLong
+        saved?.asJsonObject?.let { file ->
+            heardAt = file["heard"].asLong
+            file["goals"].asJsonObject.asMap().forEach { (id, one) ->
+                counted[id] = Counted(Messages.goal(id, one.asJsonObject["goal"])).apply {
+                    gained += Messages.amounts(one.asJsonObject["gained"])
+                    known = Messages.amounts(one.asJsonObject["known"])
+                }
             }
         }
     }
 
     @Synchronized
-    fun save(): JsonElement = counted.values.fold(JsonArray()) { list, one ->
-        list.apply {
-            add(
-                JsonObject().apply {
-                    add("goal", Messages.json(one.goal))
-                    add("gained", Messages.json(one.gained))
-                    add("base", Messages.json(one.base))
-                    addProperty("at", one.at)
-                },
-            )
+    fun save(): JsonElement = JsonObject().apply {
+        addProperty("heard", heardAt)
+        val goals = counted.values.fold(JsonObject()) { all, one ->
+            all.apply {
+                add(
+                    one.goal.id,
+                    JsonObject().apply {
+                        add("goal", Messages.json(one.goal))
+                        add("gained", Messages.json(one.gained))
+                        add("known", Messages.json(one.known))
+                    },
+                )
+            }
         }
+        add("goals", goals)
     }
 
     @Synchronized
@@ -112,121 +131,191 @@ class SharedGoals(private val isItem: (String) -> Boolean, private val now: () -
         counted[id]?.let { put(id, it.goal.counts, items, invite) }
     }
 
-    private fun put(id: String, counts: GoalCounting, items: Map<String, Long>, invite: Set<String>) {
-        requests += GoalRequest("PUT", "/$id", Messages.goal(counts, items, invite))
+    private fun put(id: String, counts: GoalCounting, items: Map<String, Long>, invite: Set<String>) =
+        ask(id, "set", Messages.setGoal(counts, items, invite))
+
+    private fun ask(goal: String, kind: String, data: JsonObject = JsonObject()) {
+        val message = GoalMessage("${UUID.randomUUID()}", goal, kind, data)
+        waiting[message.id] = Unanswered(message)
     }
 
     /** Only for the maker: the goal is gone for all. */
     @Synchronized
-    fun end(id: String) {
-        requests += GoalRequest("DELETE", "/$id")
-    }
+    fun end(id: String) = ask(id, "end")
 
     @Synchronized
-    fun join(id: String) {
-        requests += GoalRequest("PUT", "/$id/me")
-    }
+    fun join(id: String) = ask(id, "join")
 
     /** What I gained stays in the sum, unless the server shall [forget] me. */
     @Synchronized
-    fun leave(id: String, forget: Boolean = false) {
-        requests += GoalRequest("DELETE", "/$id/me" + if (forget) "?forget=true" else "")
-    }
+    fun leave(id: String, forget: Boolean = false) =
+        ask(id, "leave", JsonObject().apply { addProperty("forget", forget) })
 
     /** Only what came from the game itself: a trade is no gain. */
     @Synchronized
     fun gained(item: String, amount: Long) = counted.values
         .filter { it.goal.state == GoalMembership.JOINED && item in it.goal.items }
-        .forEach { it.gained.merge(item, amount, Long::plus) }
+        .forEach {
+            it.gained.merge(item, amount, Long::plus)
+            it.mayBeNew = true
+        }
 
     @Synchronized
     fun owns(items: OwnedItems) {
         owned = items
+        counted.values.forEach { it.mayBeNew = true }
     }
 
-    /** Null for an item that the goal does not have, and until the server has told a sum. */
+    /** Null for an item that the goal does not have, and for who did not join. */
     @Synchronized
     fun progress(id: String, item: String): GoalProgress? {
-        val one = counted[id] ?: return null
+        val one = counted[id]?.takeIf { it.goal.state == GoalMembership.JOINED } ?: return null
         val amount = one.goal.items[item] ?: return null
-        val at = one.at ?: return null
-        val since = one.base[item]?.let { one.part(item) - it } ?: 0
-        return GoalProgress(amount, (one.goal.have[item] ?: 0) + since, (one.goal.mine[item] ?: 0) + since, at)
+        val mine = one.mine()
+        val reports = one.goal.members
+            .filter { (account, it) -> account != me && (it.state == GoalMembership.JOINED || one.isGained) }
+            .mapNotNull { it.value.report } + listOfNotNull(mine)
+        val chests = newest(reports)
+
+        fun sum(carried: List<OwnedItems>, seen: Collection<SeenChest>) =
+            carried.sumOf { it.carried[item] ?: 0 } + seen.sumOf { it.items[item] ?: 0 }
+        return GoalProgress(
+            amount,
+            sum(reports, chests.values),
+            sum(listOfNotNull(mine), chests.filterKeys { it in mine?.chests.orEmpty() }.values),
+            heardAt,
+        )
     }
+
+    /** Two members of a co-op both have a chest of their island, so it counts once, as it was read last. */
+    private fun newest(reports: List<OwnedItems>) = reports
+        .flatMap { it.chests.entries }
+        .groupingBy { it.key }
+        .aggregate { _, best: SeenChest?, chest, _ ->
+            if (best == null || chest.value.read > best.read) chest.value else best
+        }
+
+    private val Counted.isGained get() = goal.counts == GoalCounting.GAINED
 
     /** What I own is not known before the first look at it; until then it is what it was. */
-    private fun Counted.part(item: String) = when (goal.counts) {
-        GoalCounting.GAINED -> gained[item]
-        GoalCounting.OWNED -> owned?.count(item) ?: base[item]
-    } ?: 0
-
-    @get:Synchronized
-    val request: GoalRequest? get() = requests.firstOrNull()
-
-    @Synchronized
-    fun sent(request: GoalRequest) {
-        requests -= request
-    }
-
-    /** All goals that I am in or invited to. My part starts anew where I did not join, as the server has kept it. */
-    @Synchronized
-    fun hear(goals: List<SharedGoal>) {
-        val old = counted.toMap()
-        counted.clear()
-        for (goal in goals.mapNotNull(::known)) {
-            val one = old[goal.id]?.takeIf { goal.state == GoalMembership.JOINED } ?: Counted(goal)
-            counted[goal.id] = one
-            if (goal.state == GoalMembership.JOINED && one.report() == null) {
-                one.goal = goal
-                one.base = emptyMap()
-                one.at = now()
-            } else {
-                one.goal = goal.copy(have = one.goal.have, mine = one.goal.mine)
-            }
-        }
-    }
-
-    @get:Synchronized
-    val reports: Map<String, OwnedItems>
-        get() = counted.values
-            .filter { it.goal.state == GoalMembership.JOINED }
-            .mapNotNull { one -> one.report()?.let { one.goal.id to it } }
-            .toMap()
-
-    private fun Counted.report(): OwnedItems? {
+    private fun Counted.mine(): OwnedItems? {
         fun Map<String, Long>.asked() = filterKeys { it in goal.items }
-        if (goal.counts == GoalCounting.GAINED) return OwnedItems(0, gained.asked(), emptyMap())
-        return owned?.let { all ->
-            val newest = all.chests.entries
-                .sortedByDescending { it.value.read }
-                .take(MOST_CHESTS)
-            OwnedItems(
-                all.at,
-                all.carried.asked(),
-                newest.associate { (id, chest) -> id to chest.copy(items = chest.items.asked()) },
-            )
-        }
+        if (isGained) return OwnedItems(0, gained.asked(), emptyMap())
+        val all = owned ?: return goal.members[me]?.report
+        val chests = all.chests.entries
+            .sortedByDescending { it.value.read }
+            .take(MOST_CHESTS)
+            .associate { (id, chest) -> id to chest.copy(items = chest.items.asked()) }
+        return OwnedItems(all.at, all.carried.asked(), chests)
     }
 
-    /** The server knows more of me than I do after I came back or played on another PC; then I go on from there. */
+    /** A new line: nothing is sure to have arrived over the old one. */
     @Synchronized
-    fun answered(report: OwnedItems, answer: SharedGoal) {
-        val goal = known(answer) ?: return
-        val one = counted[goal.id] ?: return
-        one.goal = goal
-        one.at = now()
-        one.base = goal.items.keys.associateWith(report::count)
-        if (goal.counts == GoalCounting.GAINED) {
-            for ((item, mine) in goal.mine) {
-                val more = mine - report.count(item)
-                if (more > 0) one.gained.merge(item, more, Long::plus)
-            }
-            one.base = goal.mine
+    fun sayAllAgain() {
+        waiting.values.forEach { it.isSaid = false }
+        counted.values.forEach {
+            it.said = null
+            it.isHeard = false
+            it.mayBeNew = true
         }
     }
 
-    /** Without the items that this version does not know, and null when none is left. */
-    private fun known(goal: SharedGoal) = goal.copy(items = goal.items.filterKeys(isItem)).takeIf { it.items.any() }
+    /**
+     * What is to be said next, if it is due at [nanos], which counts from any start. After a report the next one of the
+     * same goal waits for [between], as each item that falls would send one.
+     */
+    @Synchronized
+    fun next(nanos: Long, between: Long): GoalMessage? {
+        fun isDue(notBefore: Long?) = notBefore == null || nanos - notBefore >= 0
+        waiting.values.find { !it.isSaid && isDue(it.notBefore) }?.let {
+            it.isSaid = true
+            return it.message
+        }
+        val one =
+            counted.values.find { it.isHeard && it.mayBeNew && isDue(it.notBefore) && it.hasNews() } ?: return null
+        val report = one.mine() ?: return null
+        one.said = report
+        one.notBefore = nanos + between
+        if (one.isGained) one.known = report.carried
+        return GoalMessage(one.goal.id, one.goal.id, "report", Messages.report(report))
+    }
+
+    private fun Counted.hasNews(): Boolean {
+        mayBeNew = false
+        val mine = mine()
+        return goal.state == GoalMembership.JOINED && mine != null && mine != said
+    }
+
+    /** The server did it, or never will. */
+    @Synchronized
+    fun answered(id: String) {
+        waiting -= id
+    }
+
+    /** The server could not do it now; the same again at [nanos]. */
+    @Synchronized
+    fun later(id: String, nanos: Long) {
+        waiting[id]?.let {
+            it.isSaid = false
+            it.notBefore = nanos
+        }
+        counted[id]?.let {
+            it.said = null
+            it.mayBeNew = true
+            it.notBefore = nanos
+        }
+    }
+
+    /** The server is there. */
+    @Synchronized
+    fun stillThere() {
+        heardAt = now()
+    }
+
+    /** The goals that there are; the others have ended while I was away. */
+    @Synchronized
+    fun keepOnly(ids: Collection<String>) {
+        counted.keys.retainAll(ids.toSet())
+    }
+
+    @Synchronized
+    fun ended(id: String) {
+        counted -= id
+    }
+
+    /** A member without a report keeps the one from before. Where I did not join, my part starts anew. */
+    @Synchronized
+    fun hear(told: SharedGoal) {
+        val goal = told.copy(items = told.items.filterKeys(isItem))
+        if (goal.items.isEmpty()) return
+        val before = counted[goal.id]?.takeIf { goal.state == GoalMembership.JOINED }
+        val one = before ?: Counted(goal)
+        val reports = before?.goal?.members.orEmpty()
+        one.goal = goal.copy(
+            members = goal.members.mapValues { (account, member) ->
+                member.copy(report = member.report?.notAfter(now()) ?: reports[account]?.report)
+            },
+        )
+        one.isHeard = true
+        one.mayBeNew = true
+        if (one.isGained) goal.members[me]?.report?.let { goOn(one, it.carried) }
+        counted[goal.id] = one
+    }
+
+    /** What I gained on another PC comes on top of what I gained here. */
+    private fun goOn(one: Counted, server: Map<String, Long>) {
+        for ((item, amount) in server) {
+            val more = amount - (one.known[item] ?: 0)
+            if (more > 0) {
+                one.gained.merge(item, more, Long::plus)
+                one.known += item to amount
+            }
+        }
+    }
+
+    /** A clock that is ahead must not win for ever. */
+    private fun OwnedItems.notAfter(date: Long) =
+        copy(at = minOf(at, date), chests = chests.mapValues { it.value.copy(read = minOf(it.value.read, date)) })
 
     private companion object {
         const val MOST_CHESTS = 500

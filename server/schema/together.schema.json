@@ -203,6 +203,40 @@
         }
       ]
     },
+    "goals": {
+      "title": "me, goals: the first message of each line, with all goals that the player is in or invited to. The others have ended.",
+      "allOf": [
+        {"$ref": "#/$defs/event"},
+        {
+          "type": "object",
+          "required": ["data"],
+          "properties": {
+            "data": {
+              "type": "object",
+              "required": ["ids"],
+              "properties": {"ids": {"type": "array", "items": {"$ref": "#/$defs/account"}}}
+            }
+          }
+        }
+      ]
+    },
+    "answer": {
+      "title": "me, done or refused or later: to a message with an id. me, ended: the token is no longer good.",
+      "allOf": [
+        {"$ref": "#/$defs/event"},
+        {
+          "type": "object",
+          "required": ["data"],
+          "properties": {
+            "data": {
+              "type": "object",
+              "required": ["id"],
+              "properties": {"id": {"type": "string"}, "why": {"type": "string"}}
+            }
+          }
+        }
+      ]
+    },
     "state": {"type": "string", "pattern": "^(invited|joined|left)$"},
     "flat": {"type": "integer", "minimum": -30000000, "maximum": 30000000},
     "chest": {

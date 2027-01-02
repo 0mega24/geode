@@ -1,18 +1,23 @@
 package dev.omega24.geode.together
 
 import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import java.io.IOException
-import java.io.InputStream
-import java.io.Reader
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpRequest.BodyPublishers
-import java.net.http.HttpResponse
 import java.net.http.HttpResponse.BodyHandlers
+import java.net.http.WebSocket
+import java.net.http.WebSocketHandshakeException
+import java.nio.ByteBuffer
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionStage
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -23,20 +28,22 @@ import kotlin.concurrent.withLock
 class Player(val name: String, val id: String, val join: (String) -> Unit)
 
 /**
- * How long to wait: between two messages, at most after failures, for a sign of life, between two questions to Mojang,
- * and between two looks at the shared goals. Mojang takes about 6 joins in 30 seconds from one player, and joining Hypixel needs them too. A test waits less.
+ * How long to wait: between two lines, at most after failures, for a sign of life, between two questions to Mojang,
+ * between two reports of one goal, and between two looks at what there is to say: one tick, so what is seen together goes
+ * together. Mojang takes about 6 joins in 30 seconds from one player, and joining Hypixel needs them too. A test waits less.
  */
 class Waits(
     val between: Duration = Duration.ofSeconds(1),
     val longest: Duration = Duration.ofMinutes(1),
     val silence: Duration = Duration.ofSeconds(50),
     val signIn: Duration = Duration.ofMinutes(1),
-    val goals: Duration = Duration.ofMinutes(1),
+    val goals: Duration = Duration.ofSeconds(5),
+    val tick: Duration = Duration.ofMillis(50),
 )
 
 /**
- * Tells the server what I saw and hears what the party saw, over a line that may break at any time. It works on threads
- * of its own: the game calls [enter] and [see] and reads [facts], and none of these waits for the network.
+ * One WebSocket to the server, which may break at any time and comes back by itself. It works on threads of its own: the
+ * game calls [enter] and [see] and reads [facts] and the goals, and none of these waits for the network.
  *
  * [token] is the one from last time, and [keep] stores a new one. It belongs to this [address] only.
  * [now] counts nanoseconds from any start. The [goals] go over the same line, whenever it is there.
@@ -63,21 +70,20 @@ class ServerConnection(
 
     private val http = HttpClient.newBuilder().connectTimeout(ANSWER).build()
     private val lock = ReentrantLock()
+
+    /** Held while something is said, so nothing counts as said over a new line that went over the old one. */
+    private val speaking = ReentrantLock()
     private val changed = lock.newCondition()
     private val closed = CountDownLatch(1)
     private var greeted: PartyRun? = null
-    private var line: InputStream? = null
+    private var line: Line? = null
     private var askedMojang: Long? = null
-    private var askedGoals: Long? = null
-
-    @Volatile
-    private var isAlive = false
 
     init {
         val isHere = address.scheme == "http" && address.host in HERE
         require(address.scheme == "https" || isHere) { "Only https, but for a server on this PC" }
         require(address.host != null && address.userInfo == null) { "This is no address of a server" }
-        for (work in listOf(::listen, ::speak, ::watch, ::share)) Thread.ofVirtual().name("geode-together").start(work)
+        for (work in listOf(::listen, ::speak)) Thread.ofVirtual().name("geode-together").start(work)
     }
 
     /**
@@ -87,7 +93,7 @@ class ServerConnection(
     fun enter(run: PartyRun?) = lock.withLock {
         facts.enter(run?.takeIf { it.party.size <= MOST_MEMBERS })
         if (state == ConnectionState.REFUSED) state = ConnectionState.APART
-        if (facts.run == null) line?.close()
+        if (facts.run == null) line?.end()
         changed.signalAll()
     }
 
@@ -97,106 +103,205 @@ class ServerConnection(
 
     override fun close() {
         closed.countDown()
-        lock.withLock { changed.signalAll() }
+        lock.withLock {
+            line?.end()
+            changed.signalAll()
+        }
         http.shutdownNow()
     }
 
     private fun listen() = eachTime(
+        waits.between,
         { facts.run != null && state != ConnectionState.REFUSED && (token != null || maySignIn()) },
     ) {
         val pass = token ?: signIn()
-        val answer = http.send(request("/v1/party", pass).build(), BodyHandlers.ofInputStream())
-        answer.body().use { body ->
-            accept(answer, pass)
-            try {
-                open(body)
-                body.reader().buffered().let { generateSequence { it.shortLine() }.forEach(::hear) }
-            } catch (e: IOException) {
-                log("The line to the server broke: ${e.message}")
-            } finally {
-                lock.withLock { state = ConnectionState.APART }
+        speaking.withLock {
+            greeted = null
+            facts.sayAllAgain()
+            goals?.sayAllAgain()
+        }
+        val open = connect(pass)
+        try {
+            lock.withLock {
+                line = open
+                if (facts.run == null) open.end()
+                state = ConnectionState.TOGETHER
+                changed.signalAll()
             }
+            open.awaitEnd()
+        } finally {
+            lock.withLock {
+                state = ConnectionState.APART
+                line = null
+            }
+            open.end()
         }
     }
 
-    /** All is said again, as the server may have started anew and know nothing. */
-    private fun open(body: InputStream) = lock.withLock {
-        isAlive = true
-        line = body
-        greeted = null
-        facts.sayAllAgain()
-        state = ConnectionState.TOGETHER
-        changed.signalAll()
+    private fun connect(pass: String): Line {
+        val line = Line(pass)
+        val scheme = if (address.scheme == "https") "wss" else "ws"
+        val asked = http
+            .newWebSocketBuilder()
+            .header("Authorization", "Bearer $pass")
+            .connectTimeout(ANSWER)
+            .buildAsync(URI("$scheme://${address.authority}/v1/bus"), line)
+        try {
+            asked.orFail()
+        } catch (e: IOException) {
+            val status = (e.cause?.cause as? WebSocketHandshakeException)?.response?.statusCode()
+            if (status == UNKNOWN) forget(pass)
+            throw if (status == null) e else IOException("the server answers $status", e)
+        }
+        return line
     }
 
-    private fun hear(text: String) {
-        isAlive = true
-        if (!text.startsWith(DATA)) return
+    /** A token that is no longer good: the next line begins with a new sign-in. */
+    private fun forget(pass: String) = lock.withLock { if (token == pass) token = null }
+
+    /** The line that is there now. Java calls it with one message after the other. */
+    private inner class Line(private val pass: String) : WebSocket.Listener {
+        @Volatile
+        private var socket: WebSocket? = null
+
+        @Volatile
+        private var isAlive = true
+        private val over = CountDownLatch(1)
+        private val text = StringBuilder()
+
+        fun send(message: JsonObject) {
+            socket?.sendText("$message", true)?.orFail()
+        }
+
+        fun end() {
+            over.countDown()
+            socket?.abort()
+        }
+
+        /** A dead line looks like a silent one, but the server says something every 20 seconds. */
+        fun awaitEnd() {
+            while (!over.await(waits.silence.toNanos(), TimeUnit.NANOSECONDS)) {
+                if (!isAlive) throw IOException("the line is silent")
+                isAlive = false
+            }
+        }
+
+        override fun onOpen(socket: WebSocket) {
+            this.socket = socket
+            next(socket)
+        }
+
+        override fun onText(socket: WebSocket, data: CharSequence, last: Boolean): CompletionStage<*>? {
+            text.append(data)
+            if (text.length > LONGEST) {
+                log("The server sends a message without an end")
+                end()
+                return null
+            }
+            if (last) {
+                hear(text.toString(), pass)
+                text.clear()
+            }
+            return next(socket)
+        }
+
+        override fun onPing(socket: WebSocket, message: ByteBuffer) = next(socket)
+
+        private fun next(socket: WebSocket): CompletionStage<*>? {
+            isAlive = true
+            goals?.stillThere()
+            socket.request(1)
+            return null
+        }
+
+        override fun onClose(socket: WebSocket, status: Int, reason: String): CompletionStage<*>? {
+            over.countDown()
+            return null
+        }
+
+        override fun onError(socket: WebSocket, error: Throwable) {
+            log("The line to the server broke: ${error.message}")
+            over.countDown()
+        }
+    }
+
+    private fun hear(text: String, pass: String) {
         try {
-            facts.take(Messages.told(Messages.parse(text.removePrefix(DATA))))
+            val event = Messages.parse(text)
+            val (topic, kind) = Messages.topicAndKind(event)
+            when (topic) {
+                "party" -> hearParty(kind, event)
+                "goal" -> hearGoal(kind, event)
+                "me" -> hearAnswer(kind, event, pass)
+            }
         } catch (e: IllegalArgumentException) {
             log("A message of the server is left out: ${e.message}")
         }
     }
 
-    private fun speak() = eachTime(
-        { state == ConnectionState.TOGETHER && facts.next(1)?.let { it.run != greeted || it.facts.any() } == true },
-    ) {
-        val say = facts.next(MOST_AT_ONCE)
-        val pass = token
-        if (say != null && pass != null) {
-            accept(
-                http.send(request("/v1/party", pass).POST(json(Messages.say(say))).build(), BodyHandlers.discarding()),
-                pass,
-            )
+    private fun hearParty(kind: String, event: JsonElement) {
+        when (kind) {
+            "fact" -> facts.take(Messages.told(event))
+            "ping" -> Messages.ping(event).let { (server, ping) -> facts.take(server, ping) }
+        }
+    }
+
+    private fun hearGoal(kind: String, event: JsonElement) {
+        when (kind) {
+            "goal" -> goals?.hear(Messages.goal(event))
+            "end" -> goals?.ended(Messages.goalId(event))
+        }
+    }
+
+    private fun hearAnswer(kind: String, event: JsonElement, pass: String) {
+        when (kind) {
+            "ended" -> {
+                forget(pass)
+            }
+
+            "goals" -> {
+                goals?.keepOnly(Messages.goalIds(event))
+            }
+
+            "done" -> {
+                goals?.answered(Messages.answer(event).first)
+            }
+
+            "refused" -> {
+                val (id, why) = Messages.answer(event)
+                goals?.answered(id)
+                log("The server does not take this: $why")
+            }
+
+            "later" -> {
+                goals?.later(Messages.answer(event).first, now() + waits.longest.toNanos())
+            }
+        }
+    }
+
+    private fun speak() = eachTime(waits.tick, { state == ConnectionState.TOGETHER }) {
+        speaking.withLock {
+            val open = lock.withLock { line } ?: return@withLock
+            try {
+                sayNews(open)
+            } catch (e: IOException) {
+                log("The line to the server broke: ${e.message}")
+                open.end()
+            }
+        }
+    }
+
+    /** In the order in which the server needs it: first where I am. */
+    private fun sayNews(open: Line) {
+        facts.next(MOST_AT_ONCE)?.let { say ->
+            if (say.run != greeted) open.send(Messages.event("here", "party", Messages.here(say.run)))
+            greeted = say.run
+            if (say.facts.any()) open.send(Messages.event("party", "fact", Messages.seen(say.facts)))
             facts.said(say)
-            lock.withLock { greeted = say.run }
         }
-    }
-
-    /** Others see my part a minute later, which is soon enough; what the player asks for goes at once. */
-    private fun share() = eachTime(
-        {
-            goals != null && state == ConnectionState.TOGETHER &&
-                (goals.request != null || isOver(waits.goals, askedGoals))
-        },
-    ) {
-        val pass = token
-        if (goals != null && pass != null) {
-            generateSequence { goals.request }.forEach {
-                aboutGoals(pass, it)
-                goals.sent(it)
-            }
-            aboutGoals(pass, GoalRequest("GET", ""))?.let { goals.hear(Messages.sharedGoals(it)) }
-            for ((id, report) in goals.reports) {
-                aboutGoals(pass, GoalRequest("POST", "/$id/me", Messages.report(report)))
-                    ?.let { goals.answered(report, Messages.shared(it)) }
-            }
-            askedGoals = now()
-        }
-    }
-
-    /** Null when there is nothing to say, or when the server will never take it, as with a goal that has ended. */
-    private fun aboutGoals(pass: String, ask: GoalRequest): JsonElement? {
-        val answer = http.send(
-            request("/v1/shared${ask.path}", pass)
-                .method(ask.method, ask.body?.let(::json) ?: BodyPublishers.noBody())
-                .build(),
-            BodyHandlers.limiting(BodyHandlers.ofString(), LONGEST_LINE.toLong()),
-        )
-        if (answer.statusCode() in NEVER) {
-            log("The server does not take this for a goal: ${answer.statusCode()} ${answer.body().trim()}")
-            return null
-        }
-        accept(answer, pass)
-        return answer.body().takeIf { it.isNotEmpty() }?.let(Messages::parse)
-    }
-
-    /** A dead line looks like a silent one, but the server says something every 20 seconds. */
-    private fun watch() {
-        while (!isClosedAfter(waits.silence)) {
-            lock.withLock { if (state == ConnectionState.TOGETHER && !isAlive) line?.close() }
-            isAlive = false
+        facts.nextPing()?.let { open.send(Messages.event("party", "ping", Messages.place(it))) }
+        goals?.next(now(), waits.goals.toNanos())?.let {
+            open.send(Messages.event("goal/${it.goal}", it.kind, it.data, it.id))
         }
     }
 
@@ -217,37 +322,31 @@ class ServerConnection(
     }
 
     private fun ask(path: String, body: HttpRequest.BodyPublisher): JsonElement {
-        val answer =
-            http.send(request(path).POST(body).build(), BodyHandlers.limiting(BodyHandlers.ofString(), LONGEST_ANSWER))
+        val request = HttpRequest
+            .newBuilder(address.resolve(path))
+            .timeout(ANSWER)
+            .POST(body)
+            .build()
+        val answer = http.send(request, BodyHandlers.limiting(BodyHandlers.ofString(), LONGEST_ANSWER))
         if (answer.statusCode() == UNKNOWN) throw Refused()
-        accept(answer, null)
+        if (answer.statusCode() !in GOOD) throw IOException("the server answers ${answer.statusCode()}")
         return Messages.parse(answer.body())
     }
 
-    private fun request(path: String, pass: String? = null) = HttpRequest
-        .newBuilder(address.resolve(path))
-        .timeout(ANSWER)
-        .apply {
-            if (pass != null) header("Authorization", "Bearer $pass")
-        }
-
     private fun json(body: JsonElement) = BodyPublishers.ofString(body.toString())
 
-    /** A token that is no longer good ends the line, and the next one begins with a new sign-in. */
-    private fun accept(answer: HttpResponse<*>, pass: String?) {
-        if (answer.statusCode() == UNKNOWN) {
-            lock.withLock {
-                if (token == pass) token = null
-                line?.close()
-            }
-        }
-        if (answer.statusCode() !in GOOD) throw IOException("the server answers ${answer.statusCode()}")
+    private fun <T> CompletableFuture<T>.orFail(): T = try {
+        get(ANSWER.toNanos(), TimeUnit.NANOSECONDS)
+    } catch (e: ExecutionException) {
+        throw IOException(e.cause?.message, e)
+    } catch (e: TimeoutException) {
+        throw IOException("no answer in time", e)
     }
 
-    /** Does [work] whenever [isDue], which may come with time alone, not more often than [Waits.between], and waits longer after each failure. */
-    private fun eachTime(isDue: () -> Boolean, work: () -> Unit) {
+    /** Does [work] whenever [isDue], which may come with time alone, with a [pause] after it, and waits longer after each failure. */
+    private fun eachTime(pause: Duration, isDue: () -> Boolean, work: () -> Unit) {
         var wait: Duration
-        var next = waits.between
+        var next = pause
         do {
             lock.withLock {
                 while (!isDue() && !isClosedAfter(Duration.ZERO)) {
@@ -258,7 +357,7 @@ class ServerConnection(
             wait = next
             next = minOf(wait.multipliedBy(2), waits.longest)
             if (succeeds(work)) {
-                wait = waits.between
+                wait = pause
                 next = wait
             }
         } while (!isClosedAfter(wait))
@@ -281,29 +380,14 @@ class ServerConnection(
 
     private fun isClosedAfter(wait: Duration) = closed.await(wait.toNanos(), TimeUnit.NANOSECONDS)
 
-    private fun Reader.shortLine(): String? {
-        val text = StringBuilder()
-        while (true) {
-            val next = read()
-            if (next < 0) return null
-            if (next == '\n'.code) return text.toString()
-            if (text.length == LONGEST_LINE) throw IOException("a line without an end")
-            text.append(next.toChar())
-        }
-    }
-
     private companion object {
         val HERE = setOf("localhost", "127.0.0.1", "[::1]")
         val ANSWER: Duration = Duration.ofSeconds(10)
         val GOOD = 200..299
         const val UNKNOWN = 401
-
-        /** No such goal, one too many, a wrong message. */
-        val NEVER = setOf(404, 409, 422)
-        const val DATA = "data: "
         const val MOST_AT_ONCE = 20
         const val MOST_MEMBERS = 32
         const val LONGEST_ANSWER = 64L * 1024
-        const val LONGEST_LINE = 1024 * 1024
+        const val LONGEST = 1024 * 1024
     }
 }

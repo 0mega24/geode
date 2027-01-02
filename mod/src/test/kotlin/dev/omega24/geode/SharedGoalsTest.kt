@@ -1,6 +1,7 @@
 package dev.omega24.geode
 
 import dev.omega24.geode.together.GoalCounting
+import dev.omega24.geode.together.GoalMember
 import dev.omega24.geode.together.GoalMembership
 import dev.omega24.geode.together.OwnedItems
 import dev.omega24.geode.together.SeenChest
@@ -8,128 +9,210 @@ import dev.omega24.geode.together.SharedGoal
 import dev.omega24.geode.together.SharedGoals
 import org.junit.jupiter.api.TestFactory
 
-/** What the goal line shows between two answers of the server: the sum and my part of it. */
+/** What the goal line shows: the sum and my part of it, and what the server is told of my part. */
 class SharedGoalsTest {
-    private val gaining = goal(GoalCounting.GAINED, 0, 0)
-    private val owning = goal(GoalCounting.OWNED, 0, 0)
+    private val joined = GoalMembership.JOINED
 
-    private fun goal(counts: GoalCounting, have: Long, mine: Long, state: GoalMembership = GoalMembership.JOINED) =
-        SharedGoal(
-            "00000000-0000-4000-8000-0000000000f1",
-            "00000000-0000-4000-8000-00000000000a",
-            counts,
-            1,
-            state,
-            mapOf(LEATHER to 512),
-            mapOf(LEATHER to have),
-            mapOf(LEATHER to mine),
-            listOf(),
-        )
+    private fun goal(
+        counts: GoalCounting,
+        vararg members: Pair<String, GoalMember>,
+        state: GoalMembership = joined,
+    ) = SharedGoal(ID, ANNA, counts, 1, state, mapOf(LEATHER to 512), mapOf(*members))
 
-    private fun own(at: Long, carried: Long, chest: Long) =
-        OwnedItems(at, mapOf(LEATHER to carried), mapOf(CHEST to SeenChest(at, mapOf(LEATHER to chest))))
+    private fun gained(amount: Long) = OwnedItems(0, mapOf(LEATHER to amount), mapOf())
 
-    /** The server hears my report and answers with this sum and this part of mine. */
-    private fun SharedGoals.answer(have: Long, mine: Long, onTheWay: SharedGoals.() -> Unit = {}) {
-        val report = reports.values.single()
-        onTheWay()
-        answered(report, goal(all.single().counts, have, mine))
-    }
+    private fun own(at: Long, carried: Long, vararg chests: Triple<String, Long, Long>) = OwnedItems(
+        at,
+        mapOf(LEATHER to carried),
+        chests.associate { (id, read, amount) -> id to SeenChest(read, mapOf(LEATHER to amount)) },
+    )
+
+    /** What the server tells at the start of a line: my report too, when it has one. */
+    private fun gaining(mine: Long?, ben: Long, benIs: GoalMembership = joined) = goal(
+        GoalCounting.GAINED,
+        ANNA to GoalMember(joined, mine?.let(::gained)),
+        BEN to GoalMember(benIs, gained(ben)),
+    )
+
+    private fun owning(mine: OwnedItems?, ben: OwnedItems, benIs: GoalMembership = joined) =
+        goal(GoalCounting.OWNED, ANNA to GoalMember(joined, mine), BEN to GoalMember(benIs, ben))
 
     private fun after(name: String, vararg steps: SharedGoals.() -> Unit, result: List<Long>?) =
         Case(name, steps.toList(), result)
 
+    private fun goals(steps: List<SharedGoals.() -> Unit>, saved: SharedGoals? = null) =
+        SharedGoals(ANNA, { it == LEATHER }, { DATE }, saved?.save()).apply { steps.forEach { it() } }
+
+    private fun SharedGoals.shown() = progress(ID, LEATHER)?.let { listOf(it.have, it.mine) }
+
+    /** Also after a new start of the game. */
+    private fun shownTwice(steps: List<SharedGoals.() -> Unit>): List<Long>? {
+        val goals = goals(steps)
+        val shown = goals.shown()
+        check(goals(listOf(), goals).shown() == shown) { "another after a new start" }
+        return shown
+    }
+
+    /** What is said now, and nothing when nothing is due. */
+    private fun SharedGoals.said() = next(0, 0)
+        ?.data
+        ?.get("totals")
+        ?.asJsonObject
+        ?.get(LEATHER)
+        ?.asLong
+
     @TestFactory
-    fun `the sum and my part`() = table(
-        after("no answer yet", { hear(listOf(gaining)) }, { gained(LEATHER, 5) }, result = null),
-        after("the first answer", { hear(listOf(gaining)) }, { answer(100, 0) }, result = listOf(100, 0)),
+    fun `the sum and my part of what is gained`() = table(
+        after("nobody has anything", { hear(gaining(null, 0)) }, result = listOf(0, 0)),
+        after("mine and theirs", { hear(gaining(null, 100)) }, { gained(LEATHER, 5) }, result = listOf(105, 5)),
+        after("another item", { hear(gaining(null, 100)) }, { gained("FEATHER", 5) }, result = listOf(100, 0)),
         after(
-            "mine counts on without the server",
-            { hear(listOf(gaining)) },
-            { answer(100, 0) },
+            "on a new line the server has what I said",
+            { hear(gaining(null, 100)) },
             { gained(LEATHER, 5) },
-            result = listOf(105, 5),
-        ),
-        after(
-            "gained while the report was on its way",
-            { hear(listOf(gaining)) },
-            { gained(LEATHER, 5) },
-            { answer(105, 5) { gained(LEATHER, 2) } },
+            { said() },
+            { gained(LEATHER, 2) },
+            { sayAllAgain() },
+            { hear(gaining(5, 100)) },
             result = listOf(107, 7),
         ),
         after(
-            "the server knows more of me",
-            { hear(listOf(gaining)) },
+            "what I said got lost",
+            { hear(gaining(null, 100)) },
             { gained(LEATHER, 5) },
-            { answer(240, 140) { gained(LEATHER, 2) } },
-            { gained(LEATHER, 1) },
-            result = listOf(243, 143),
+            { said() },
+            { sayAllAgain() },
+            { hear(gaining(null, 100)) },
+            result = listOf(105, 5),
         ),
         after(
-            "another item",
-            { hear(listOf(gaining)) },
-            { answer(100, 0) },
-            { gained("FEATHER", 5) },
+            "I played on another PC",
+            { hear(gaining(null, 100)) },
+            { gained(LEATHER, 5) },
+            { said() },
+            { gained(LEATHER, 2) },
+            { sayAllAgain() },
+            { hear(gaining(140, 100)) },
+            result = listOf(242, 142),
+        ),
+    ) { steps -> shownTwice(steps) }
+
+    @TestFactory
+    fun `the sum when somebody leaves`() = table(
+        after(
+            "a member without news keeps what they had",
+            { hear(gaining(null, 100)) },
+            { hear(goal(GoalCounting.GAINED, ANNA to GoalMember(joined, null), BEN to GoalMember(joined, null))) },
             result = listOf(100, 0),
         ),
         after(
-            "left",
-            { hear(listOf(gaining)) },
-            { answer(100, 0) },
-            { hear(listOf(goal(GoalCounting.GAINED, 0, 0, GoalMembership.LEFT))) },
+            "who left has still gained it",
+            { hear(gaining(null, 100, GoalMembership.LEFT)) },
+            result = listOf(100, 0),
+        ),
+        after(
+            "I left",
+            { hear(gaining(null, 100)) },
+            { hear(goal(GoalCounting.GAINED, state = GoalMembership.LEFT)) },
             { gained(LEATHER, 5) },
             result = null,
         ),
         after(
-            "a chest that somebody else has emptied since I looked",
-            { owns(own(1, 10, 64)) },
-            { hear(listOf(owning)) },
-            { answer(74, 10) },
-            result = listOf(74, 10),
+            "I left and came back",
+            { hear(gaining(null, 100)) },
+            { gained(LEATHER, 5) },
+            { said() },
+            { hear(goal(GoalCounting.GAINED, state = GoalMembership.LEFT)) },
+            { hear(gaining(5, 100)) },
+            result = listOf(105, 5),
         ),
-        after(
-            "I own more than at the last answer",
-            { owns(own(1, 10, 64)) },
-            { hear(listOf(owning)) },
-            { answer(174, 74) },
-            { owns(own(2, 30, 64)) },
-            result = listOf(194, 94),
-        ),
-        after(
-            "what I own is not known yet",
-            { hear(listOf(goal(GoalCounting.OWNED, 174, 74))) },
-            result = listOf(174, 74),
-        ),
-        after(
-            "and the first look at it is no news for the server",
-            { hear(listOf(goal(GoalCounting.OWNED, 174, 74))) },
-            { owns(own(1, 10, 64)) },
-            result = listOf(174, 74),
-        ),
-    ) { steps ->
-        val goals = SharedGoals({ it == LEATHER }, { 0 }).apply { steps.forEach { it() } }
-        val again = SharedGoals({ it == LEATHER }, { 0 }, goals.save())
-        val shown = goals.shown()
-        // What I own is looked at anew after a start, so only what was gained is the same at once.
-        if (goals.all.single().counts ==
-            GoalCounting.GAINED
-        ) {
-            check(again.shown() == shown) { "another after a new start" }
-        }
-        shown
-    }
+        after("it ended while I was away", { hear(gaining(null, 100)) }, { keepOnly(listOf()) }, result = null),
+    ) { steps -> shownTwice(steps) }
 
-    private fun SharedGoals.shown() = progress(gaining.id, LEATHER)?.let { listOf(it.have, it.mine) }
+    @TestFactory
+    fun `the sum and my part of what is owned`() = table(
+        after("not looked at yet", { hear(owning(own(1, 10), own(1, 100))) }, result = listOf(110, 10)),
+        after(
+            "each carries some",
+            { hear(owning(own(1, 10), own(1, 100))) },
+            { owns(own(2, 30)) },
+            result = listOf(130, 30),
+        ),
+        after(
+            "one chest, seen by both",
+            { owns(own(10, 100, Triple(CHEST, 10, 64))) },
+            { hear(owning(null, own(11, 1, Triple(CHEST, 11, 64)))) },
+            result = listOf(165, 164),
+        ),
+        after(
+            "a chest on another island",
+            { owns(own(10, 100, Triple(CHEST, 10, 64))) },
+            { hear(owning(null, own(12, 0, Triple("d".repeat(32), 12, 30)))) },
+            result = listOf(194, 164),
+        ),
+        after(
+            "the other one has emptied it since I looked",
+            { owns(own(10, 100, Triple(CHEST, 10, 64))) },
+            { hear(owning(null, own(20, 65, Triple(CHEST, 20, 0)))) },
+            result = listOf(165, 100),
+        ),
+        after(
+            "their clock is years ahead, and then I look",
+            { hear(owning(null, own(DATE * 9, 1, Triple(CHEST, DATE * 9, 64)))) },
+            { owns(own(DATE + 1, 10, Triple(CHEST, DATE + 1, 5))) },
+            result = listOf(16, 15),
+        ),
+        after(
+            "who left took it along",
+            { owns(own(10, 100)) },
+            { hear(owning(null, own(10, 50), GoalMembership.LEFT)) },
+            result = listOf(100, 100),
+        ),
+    ) { steps -> goals(steps).shown() }
+
+    private fun told(name: String, vararg steps: SharedGoals.() -> Unit, result: Long?) =
+        Case(name, steps.toList(), result)
+
+    @TestFactory
+    fun `what the server is told of my part`() = table(
+        told("before it says what it has", { gained(LEATHER, 5) }, result = null),
+        told("my first part", { hear(gaining(null, 100)) }, { gained(LEATHER, 5) }, result = 5),
+        told("the same twice", { hear(gaining(null, 100)) }, { said() }, result = null),
+        told("more", { hear(gaining(null, 100)) }, { said() }, { gained(LEATHER, 5) }, result = 5),
+        told(
+            "a new line, before it says what it has",
+            { hear(gaining(null, 100)) },
+            { gained(LEATHER, 5) },
+            { sayAllAgain() },
+            result = null,
+        ),
+        told(
+            "it could not keep it",
+            { hear(gaining(null, 100)) },
+            { gained(LEATHER, 5) },
+            { said() },
+            { later(ID, 0) },
+            result = 5,
+        ),
+        told("what I do not own yet", { hear(owning(null, own(1, 1))) }, result = null),
+        told("what I own", { hear(owning(null, own(1, 1))) }, { owns(own(2, 30)) }, result = 30),
+    ) { steps -> goals(steps).said() }
+
+    @TestFactory
+    fun `a wish waits until the server has it`() = table(
+        told("said", { end(ID) }, result = 1),
+        told("said once", { end(ID) }, { next(0, 0) }, result = 0),
+        told("on a new line", { end(ID) }, { next(0, 0) }, { sayAllAgain() }, result = 1),
+        told("later", { end(ID) }, { later(requireNotNull(next(0, 0)).id, 0) }, result = 1),
+        told("much later", { end(ID) }, { later(requireNotNull(next(0, 0)).id, 1) }, result = 0),
+        told("done", { end(ID) }, { answered(requireNotNull(next(0, 0)).id) }, { sayAllAgain() }, result = 0),
+    ) { steps -> if (goals(steps).next(0, 0) == null) 0L else 1L }
 
     @TestFactory
     fun `texts that are no item stay out`() = table(
         Case("one of two", mapOf(LEATHER to 5L, "BUY_AT_MY_SHOP" to 1L), listOf(setOf(LEATHER))),
         Case("the only one", mapOf("BUY_AT_MY_SHOP" to 1L), listOf()),
-    ) { items ->
-        SharedGoals({ it == LEATHER }, { 0 }).apply { hear(listOf(gaining.copy(items = items))) }.all.map {
-            it.items.keys
-        }
-    }
+    ) { items -> goals(listOf { hear(gaining(null, 0).copy(items = items)) }).all.map { it.items.keys } }
 
     @TestFactory
     fun `a chest has the same name for a co-op only`() = table(
@@ -140,6 +223,10 @@ class SharedGoalsTest {
 
     private companion object {
         const val LEATHER = "LEATHER"
+        const val ID = "00000000-0000-4000-8000-0000000000f1"
+        const val ANNA = "00000000-0000-4000-8000-00000000000a"
+        const val BEN = "00000000-0000-4000-8000-00000000000b"
+        const val DATE = 1_798_700_000_000
         val CHEST = "c".repeat(32)
     }
 }

@@ -20,11 +20,14 @@ import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import java.io.File
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URI
+import java.security.MessageDigest
 import java.time.Duration
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -145,40 +148,68 @@ class LinkTest {
     @Test
     fun `nonsense is left out and the line goes on`() {
         val fact = """{"scope":"dungeon","kind":"found","key":"Deathmite","value":4}"""
-        val good = """{"server":"m1","from":"${account(2)}","facts":[$fact]}"""
-        val address = serve { exchange ->
-            if (exchange.requestMethod == "GET") {
-                exchange.sendResponseHeaders(200, 0)
-                listOf("{", "[]", "null", "{\"server\":1}", good).forEach {
-                    exchange.responseBody.write("data: $it\n\n".toByteArray())
-                }
-                exchange.responseBody.flush()
-            } else {
-                exchange.sendResponseHeaders(204, -1)
-            }
-        }
+        val data = """{"server":"m1","facts":[$fact]}"""
+        val good = """{"v":1,"topic":"party","kind":"fact","from":"${account(2)}","data":$data}"""
+        val wrong = listOf("{", "[]", "null", """{"v":1,"topic":"party","kind":"fact"}""")
+        val later = listOf("""{"v":1,"topic":"weather","kind":"rain"}""", """{"v":1,"topic":"party","kind":"dance"}""")
+        val address = lines { wrong + later + good }
         val link = link(address, 1, Player("P1", account(1)) {}, "w".repeat(43))
         link.enter(PartyRun("m1", setOf(account(2))))
         eventually("the good one is taken") { link.facts.value(found(1)) == 4 }
-        assertEquals(4, logs.count { "left out" in it })
+        assertEquals(wrong.size, logs.count { "left out" in it })
     }
 
     @Test
     fun `a line that says nothing more is opened anew`() {
-        val asked = CopyOnWriteArrayList<String>()
-        val address = serve { exchange ->
-            asked += exchange.requestMethod
-            exchange
-                .sendResponseHeaders(
-                    if (exchange.requestMethod == "GET") 200 else 204,
-                    if (exchange.requestMethod == "GET") 0 else -1,
-                )
-            exchange.responseBody.write(": hello\n\n".toByteArray())
-            exchange.responseBody.flush()
+        val opened = AtomicInteger()
+        val address = lines {
+            opened.incrementAndGet()
+            listOf()
         }
         val quick = Waits(waits.between, waits.longest, Duration.ofMillis(200))
         link(address, 1, Player("P1", account(1)) {}, "w".repeat(43), quick).enter(PartyRun("m1", setOf()))
-        eventually("a third line") { asked.count { it == "GET" } == 3 }
+        eventually("a third line") { opened.get() == 3 }
+    }
+
+    /** A WebSocket that says something at the start, and then nothing. */
+    private fun lines(says: () -> List<String>): URI {
+        val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress()).also(open::add)
+        Thread.ofVirtual().start {
+            while (!server.isClosed) {
+                val line = runCatching { server.accept() }.getOrNull() ?: break
+                open += line
+                val head = line.getInputStream().bufferedReader().let { generateSequence(it::readLine) }
+                val key = head
+                    .takeWhile { it.isNotEmpty() }
+                    .toList()
+                    .first { it.startsWith("Sec-WebSocket-Key", ignoreCase = true) }
+                    .substringAfter(": ")
+                val hash =
+                    MessageDigest
+                        .getInstance("SHA-1")
+                        .digest("${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11".toByteArray())
+                val accept = Base64.getEncoder().encodeToString(hash)
+                val out = line.getOutputStream()
+                out.write(
+                    (
+                        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+                            "Sec-WebSocket-Accept: $accept\r\n\r\n"
+                    ).toByteArray(),
+                )
+                says().map { it.toByteArray() }.forEach {
+                    val size = if (it.size <
+                        126
+                    ) {
+                        byteArrayOf(it.size.toByte())
+                    } else {
+                        byteArrayOf(126, (it.size shr 8).toByte(), it.size.toByte())
+                    }
+                    out.write(byteArrayOf(0x81.toByte()) + size + it)
+                }
+                out.flush()
+            }
+        }
+        return URI("http://127.0.0.1:${server.localPort}")
     }
 
     private fun askedAgainAfter(seconds: Long, joins: AtomicInteger, player: Player, token: String? = null): Boolean {
@@ -275,6 +306,14 @@ class LinkTest {
 
         see(all.drop(8))
         allKnow(all, "at the end")
+
+        games[1].facts.point(-120, 69, 34)
+        eventually("the others see the ping") {
+            listOf(0, 2).all { n ->
+                games[n].facts.pings.map { listOf(it.x, it.y, it.z) } == listOf(listOf(-120, 69, 34))
+            }
+        }
+        assertEquals(listOf(), stranger.facts.pings, "the stranger sees no ping")
         assertEquals(0, all.sumOf { stranger.facts.value(it) }, "the stranger knows nothing")
         assertEquals(ServerConnection.ConnectionState.TOGETHER, stranger.state)
         assertEquals(listOf(), logs.filter { "left out" in it || "understand" in it })
@@ -301,7 +340,7 @@ class LinkTest {
     fun `a shared goal goes on after each break`() {
         val mojang = Mojang().also(open::add)
         val server = Server(mojang.address, (1..3).map(::account)).also(open::add)
-        val goals = (1..3).map { SharedGoals({ true }, { 0 }) }.toMutableList()
+        val goals = (1..3).map { SharedGoals(account(it), { true }, { 0 }) }.toMutableList()
 
         fun play(n: Int) = link(server.address, n, mojang.player(n), goals = goals[n - 1])
             .also { it.enter(PartyRun("m$n", setOf())) }
@@ -336,7 +375,7 @@ class LinkTest {
         knows(2, 245, 140, "after the server came back")
 
         games[0].close()
-        goals[0] = SharedGoals({ true }, { 0 }, goals[0].save())
+        goals[0] = SharedGoals(account(1), { true }, { 0 }, goals[0].save())
         knows(1, 245, 105, "after a new start of the game, before the server is asked")
         play(1)
         goals[0].gained("LEATHER", 1)

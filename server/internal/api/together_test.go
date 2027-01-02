@@ -217,7 +217,7 @@ func (g *game) hear(e bus.Event) {
 	g.lock.Lock()
 	defer g.lock.Unlock()
 	switch {
-	case e.Topic == "me":
+	case e.Topic == "me" && e.Kind != "goals":
 		g.said <- e
 	case e.Kind == "fact":
 		var told party.Told
@@ -541,6 +541,7 @@ func TestTheTokenIsTakenBack(t *testing.T) {
 	}
 	ctx, stop := context.WithTimeout(t.Context(), 10*time.Second)
 	defer stop()
+	_, _, _ = conn.Read(ctx) // its goals
 	_, text, err := conn.Read(ctx)
 	if err != nil || !strings.Contains(string(text), `"ended"`) {
 		t.Errorf("heard %q, %v", text, err)

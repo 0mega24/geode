@@ -836,6 +836,44 @@
           }
         }
       }
+    },
+    "goals": {
+      "good": {
+        "plain": {
+          "v": 1,
+          "topic": "me",
+          "kind": "goals",
+          "at": 1798700000000,
+          "data": {"ids": ["00000000-0000-4000-8000-0000000000f1"]}
+        },
+        "none": {"v": 1, "topic": "me", "kind": "goals", "at": 1798700000000, "data": {"ids": []}}
+      },
+      "bad": {
+        "a text": {
+          "v": 1,
+          "topic": "me",
+          "kind": "goals",
+          "at": 1798700000000,
+          "data": {"ids": ["BUY AT MY SHOP"]}
+        },
+        "no list": {"v": 1, "topic": "me", "kind": "goals", "at": 1798700000000, "data": {}}
+      }
+    },
+    "answer": {
+      "good": {
+        "done": {"v": 1, "topic": "me", "kind": "done", "at": 1798700000000, "data": {"id": "1"}},
+        "refused": {
+          "v": 1,
+          "topic": "me",
+          "kind": "refused",
+          "at": 1798700000000,
+          "data": {"id": "1", "why": "no such goal"}
+        }
+      },
+      "bad": {
+        "to what": {"v": 1, "topic": "me", "kind": "done", "at": 1798700000000, "data": {}},
+        "nothing": {"v": 1, "topic": "me", "kind": "done"}
+      }
     }
   },
   "facts": {

@@ -64,6 +64,7 @@ class Kept(folder: Path, server: URI) {
     @Synchronized
     fun forget() {
         isGone = true
+        all = JsonObject()
         val _ = path.deleteIfExists()
     }
 

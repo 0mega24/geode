@@ -80,7 +80,8 @@ class Main : Module() {
         GameEvents.tick.listen {
             if (game.player == null) return@listen
             val choices = Choices(secrets == PARTY, shownPings == PARTY, goals == PARTY)
-            if (isNew && !isDeleting && (SkyItems.catalog != null || !choices.hasGoals)) renew(address, choices)
+            if (isNew && !isDeleting) renew(address)
+            if (sharing == null && !isDeleting) share(choices)
             tick()
         }
         GameEvents.key.listen { if (it == ping) point().takeIf(String::isNotEmpty)?.let(Chats::tell) }
@@ -111,24 +112,23 @@ class Main : Module() {
         server?.takeIf { kept?.isAllowed == false }?.let { ConsentScreen(this, it, parent) }
             ?: ShareScreen(this, parent)
 
-    private fun renew(address: String, choices: Choices) {
+    private fun renew(address: String) {
         isNew = false
         sharing?.close()
         sharing = null
-        server = serverOf(address)
-        val server = server
-        val isWrong = server == null && address.isNotEmpty()
-        if (isWrong) Chats.tell("§cNot a server address: §f$address§c. §7It begins with https://")
-        kept = server?.let { Kept(dataDir.resolve("together"), it) }
-        val kept = kept
-        if (server != null && kept != null) {
-            if (!kept.isAllowed) {
-                ask()
-            } else if (!choices.isNothing) {
-                sharing = Sharing(server, kept, Mojang(game), choices).apply { enter(place.run) }
-            }
-        }
+        val new = serverOf(address)
+        server = new
+        if (new == null && address.isNotEmpty()) Chats.tell("§cNot a server address: §f$address")
+        kept = new?.let { Kept(dataDir.resolve("together"), it) }
+        if (kept?.isAllowed == false) ask()
         mayAsk = true
+    }
+
+    /** Goals need the items first, as no other word of a player gets in. */
+    private fun share(choices: Choices) {
+        val (server, kept) = (server ?: return) to (kept?.takeIf { it.isAllowed } ?: return)
+        if (choices.isNothing || (choices.hasGoals && SkyItems.catalog == null)) return
+        sharing = Sharing(server, kept, Mojang(game), choices).apply { enter(place.run) }
     }
 
     private fun ask() {
@@ -192,7 +192,6 @@ class Main : Module() {
         isDeleting = true
         wish({ isDone ->
             isDeleting = false
-            isNew = true
             if (isDone) {
                 kept.forget()
                 Chats.tell("§aAll is deleted on the server and on this PC. §7Sharing is off")

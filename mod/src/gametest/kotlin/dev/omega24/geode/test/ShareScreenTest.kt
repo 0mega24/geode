@@ -45,6 +45,7 @@ class ShareScreenTest : FabricClientGameTest {
 
     private fun asks(server: String) {
         context.command("together on")
+        context.command("together goals nobody")
         context.command("together address http://$server")
         context.on { GameEvents.hypixel.send(ClientboundLocationPacket("mini1A", GameType.SKYBLOCK, null, null, null)) }
         sees(QUESTION, server)
@@ -80,7 +81,10 @@ class ShareScreenTest : FabricClientGameTest {
         check(kept.exists()) { "it says that it is deleted while the server was not asked" }
         click("Stop sharing")
         waitFor(context, { "it goes on" }) { !Modules.isRunning("together") }
+        context.command("together on")
         context.command("together address reset")
+        context.command("together goals reset")
+        context.command("together off")
     }
 
     private fun sees(vararg words: String) {

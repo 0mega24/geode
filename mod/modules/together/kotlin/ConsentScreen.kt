@@ -17,7 +17,7 @@ import net.minecraft.client.gui.screens.Screen
 import java.net.URI
 
 /** What goes to the server, before any of it does. Both answers look the same, and to close it is a no. */
-class ConsentScreen(private val main: Main, private val server: URI, private val parent: Screen?) :
+class ConsentScreen(private val main: Main, server: URI, private val parent: Screen?) :
     CanvasScreen("Share with your party"),
     CoversHud {
     private val page = MenuPage(

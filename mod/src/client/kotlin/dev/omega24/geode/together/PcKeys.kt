@@ -82,6 +82,11 @@ class PcCard private constructor(val account: String, val pc: String, val signs:
     }
 }
 
+private val TINK = RegistryConfiguration.get()
+
+/** Tink wants to be told that a key is written down as it is: on the own PC, or locked by us for another one. */
+private val OPEN = InsecureSecretKeyAccess.get()
+
 /** What was in a seal, and the key that signed it. */
 class Unsealed(val signs: String, val body: String)
 
@@ -89,13 +94,13 @@ class Unsealed(val signs: String, val body: String)
 class GoalKeys private constructor(private val all: KeysetHandle) {
     constructor() : this(fresh(KeysetHandle.newBuilder()))
 
-    private val aead get() = all.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+    private val aead get() = all.getPrimitive(TINK, Aead::class.java)
 
     fun next(): GoalKeys = known {
         GoalKeys(fresh(KeysetHandle.newBuilder(all).apply { while (size() >= MOST) deleteAt(0) }))
     }
 
-    fun text(): String = known { TinkProtoKeysetFormat.serializeKeyset(all, InsecureSecretKeyAccess.get()) }.text()
+    fun text(): String = known { TinkProtoKeysetFormat.serializeKeyset(all, OPEN, TINK) }.text()
 
     fun lock(open: ByteArray, what: String): ByteArray = aead.encrypt(open, what.toByteArray())
 
@@ -121,7 +126,7 @@ class GoalKeys private constructor(private val all: KeysetHandle) {
 
         /** Somebody else wrote it, so it may hold keys of any kind. */
         fun read(text: String): GoalKeys = known {
-            val all = TinkProtoKeysetFormat.parseKeyset(text.bytes(), InsecureSecretKeyAccess.get())
+            val all = TinkProtoKeysetFormat.parseKeyset(text.bytes(), OPEN, TINK)
             val isGood = all.size() <= MOST && (0..<all.size()).all { all.getAt(it).key.parameters == KIND }
             require(isGood) { "bad keys of a goal" }
             GoalKeys(all)
@@ -134,7 +139,7 @@ class GoalKeys private constructor(private val all: KeysetHandle) {
  * locked, and it opens only as what it was sealed for. All of it is done by Tink, and for one PC alone as RFC 9180 says.
  */
 class PcKeys private constructor(private val locks: KeysetHandle, private val signs: KeysetHandle) {
-    constructor() : this(KeysetHandle.generateNew(LOCKS), KeysetHandle.generateNew(SIGNS))
+    constructor() : this(KeysetHandle.generateNew(LOCKS, TINK), KeysetHandle.generateNew(SIGNS, TINK))
 
     constructor(saved: JsonElement) : this(read(saved, "locks"), read(saved, "signs"))
 
@@ -146,7 +151,7 @@ class PcKeys private constructor(private val locks: KeysetHandle, private val si
 
     fun save(): JsonElement = JsonObject().apply {
         for ((name, keys) in listOf("locks" to locks, "signs" to signs)) {
-            val text = TinkJsonProtoKeysetFormat.serializeKeyset(keys, InsecureSecretKeyAccess.get())
+            val text = TinkJsonProtoKeysetFormat.serializeKeyset(keys, TINK, OPEN)
             add(name, JsonParser.parseString(text))
         }
     }
@@ -160,7 +165,7 @@ class PcKeys private constructor(private val locks: KeysetHandle, private val si
     fun sealFor(pc: String, body: String, what: String): String = known {
         val theirs = alone(HpkePublicKey.create(LOCKS, Bytes.copyFrom(pc.bytes()), null))
         theirs
-            .getPrimitive(RegistryConfiguration.get(), HybridEncrypt::class.java)
+            .getPrimitive(TINK, HybridEncrypt::class.java)
             .encrypt(signed(body, what), what.toByteArray())
             .text()
     }
@@ -170,13 +175,13 @@ class PcKeys private constructor(private val locks: KeysetHandle, private val si
     /** Only the lock: what was in it may be of anybody. */
     fun unlock(text: String, what: String): ByteArray = known {
         locks
-            .getPrimitive(RegistryConfiguration.get(), HybridDecrypt::class.java)
+            .getPrimitive(TINK, HybridDecrypt::class.java)
             .decrypt(text.bytes(), what.toByteArray())
     }
 
     private fun signed(body: String, what: String): ByteArray {
         val signature = signs
-            .getPrimitive(RegistryConfiguration.get(), PublicKeySign::class.java)
+            .getPrimitive(TINK, PublicKeySign::class.java)
             .sign(said(what, body))
         return signer + signature + body.toByteArray()
     }
@@ -209,7 +214,7 @@ class PcKeys private constructor(private val locks: KeysetHandle, private val si
             val signer = all.copyOf(PUBLIC)
             val body = all.decodeToString(PUBLIC + SIGNATURE)
             alone(Ed25519PublicKey.create(Bytes.copyFrom(signer)))
-                .getPrimitive(RegistryConfiguration.get(), PublicKeyVerify::class.java)
+                .getPrimitive(TINK, PublicKeyVerify::class.java)
                 .verify(all.copyOfRange(PUBLIC, PUBLIC + SIGNATURE), said(what, body))
             return Unsealed(signer.text(), body)
         }
@@ -218,7 +223,7 @@ class PcKeys private constructor(private val locks: KeysetHandle, private val si
             KeysetHandle.newBuilder().addEntry(KeysetHandle.importKey(key).withRandomId().makePrimary()).build()
 
         private fun read(saved: JsonElement, name: String) =
-            TinkJsonProtoKeysetFormat.parseKeyset("${saved.asJsonObject[name]}", InsecureSecretKeyAccess.get())
+            TinkJsonProtoKeysetFormat.parseKeyset("${saved.asJsonObject[name]}", TINK, OPEN)
     }
 }
 

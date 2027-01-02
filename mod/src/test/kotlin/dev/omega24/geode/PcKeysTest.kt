@@ -1,7 +1,10 @@
 package dev.omega24.geode
 
+import com.google.crypto.tink.Configuration
 import com.google.crypto.tink.InsecureSecretKeyAccess
 import com.google.crypto.tink.KeysetHandle
+import com.google.crypto.tink.RegistryConfiguration
+import com.google.crypto.tink.SecretKeyAccess
 import com.google.crypto.tink.TinkJsonProtoKeysetFormat
 import com.google.crypto.tink.TinkProtoKeysetFormat
 import com.google.crypto.tink.aead.AesGcmParameters
@@ -38,11 +41,11 @@ class PcKeysTest {
         val private = "52c4a758a802cd8b936eceea314432798d5baf2d7e9235dc084ab1b9cfa2f736".hexToByteArray()
         val key = HpkePrivateKey.create(
             HpkePublicKey.create(kind, public, null),
-            SecretBytes.copyFrom(private, InsecureSecretKeyAccess.get()),
+            SecretBytes.copyFrom(private, OPEN),
         )
         val all = KeysetHandle.newBuilder().addEntry(KeysetHandle.importKey(key).withFixedId(1).makePrimary()).build()
         val saved = anna.save().asJsonObject
-        val text = TinkJsonProtoKeysetFormat.serializeKeyset(all, InsecureSecretKeyAccess.get())
+        val text = TinkJsonProtoKeysetFormat.serializeKeyset(all, TINK, OPEN)
         saved.add("locks", JsonParser.parseString(text))
         val locked = "e97b19fa6c773cf938c56fdb3bf409e18a194409c6711ae06dac91c5d4d12001" +
             "d1938cce296aaa40f7469904c24d801c64"
@@ -93,8 +96,9 @@ class PcKeysTest {
             .build()
         return TinkProtoKeysetFormat
             .serializeKeyset(
-                KeysetHandle.generateNew(kind),
-                InsecureSecretKeyAccess.get(),
+                KeysetHandle.generateNew(kind, TINK),
+                OPEN,
+                TINK,
             ).text()
     }
 
@@ -107,4 +111,9 @@ class PcKeysTest {
         Case("no keys", "QUJD", false),
         Case("nothing", "", false),
     ) { text -> runCatching { GoalKeys.read(text) }.isSuccess }
+
+    private companion object {
+        val TINK: Configuration = RegistryConfiguration.get()
+        val OPEN: SecretKeyAccess = InsecureSecretKeyAccess.get()
+    }
 }

@@ -112,7 +112,7 @@ in
         "systemctl stop 'geode-server-*'",
         "sudo -u postgres dropdb geode",
         "sudo -u postgres createdb --owner=geode geode",
-        "sudo -u geode pg_restore --exit-on-error --dbname=geode /var/lib/geode/tables-*.dump",
+        "sudo -u geode pg_restore --single-transaction --dbname=geode /var/lib/geode/tables-*.dump",
         "/run/booted-system/bin/switch-to-configuration test",
     )
     machine.wait_for_open_port(8077)

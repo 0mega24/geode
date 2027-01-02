@@ -16,15 +16,15 @@ import (
 const kept = 30 * 24 * time.Hour
 
 // saveCopy writes all of the database to a file that only the server's user reads. pg_restore reads it into an empty
-// database; server/nix/test.nix shows the whole way back.
+// database; server/nix/test.nix shows the whole way back. There is one file for each version of the tables: a start that
+// fails is tried again every few seconds, and must not fill the disk.
 func saveCopy(ctx context.Context, address, folder string, version int64) error {
 	if folder == "" {
 		return errors.New("the tables change, and GEODE_COPIES names no folder for a copy of the database before that")
 	}
-	name := fmt.Sprintf("tables-%d-%s.dump", version, time.Now().UTC().Format("20060102-150405"))
-	path := filepath.Join(folder, name)
+	path := filepath.Join(folder, fmt.Sprintf("tables-%d.dump", version))
 	// Written beside and moved, so a file with this name is whole.
-	part, err := os.OpenFile(path+".part", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) //nolint:gosec // our own folder
+	part, err := os.OpenFile(path+".part", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600) //nolint:gosec // our own folder
 	if err != nil {
 		return err
 	}

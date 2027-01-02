@@ -29,8 +29,11 @@ import net.minecraft.world.phys.Vec3
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 
-/** A line to follow. [left] is the length of the whole way, [isWhole] whether [points] go to its end. */
-class Route(val points: List<Vec3>, val left: Float, val isWhole: Boolean)
+/**
+ * A line to follow. [left] is the length of the whole way, [isWhole] whether [points] go to its end. [end] is the middle
+ * of the block that it leads to, when a way on foot ends at it.
+ */
+class Route(val points: List<Vec3>, val left: Float, val isWhole: Boolean, val end: Vec3? = null)
 
 /**
  * The way from you to a place: over the map of the island where there is one, and over the blocks around you
@@ -97,7 +100,7 @@ object Routes {
         val target = Vec3.atBottomCenterOf(to)
         val isNear = from.distanceTo(target) <= NEAR
         val direct = if (isNear || graph == null) steps.find(feet, to, if (isNear) MOST else FAR) else null
-        if (direct?.reached == true) return Route(direct.points, direct.length, true)
+        if (direct != null && steps.leads(direct, to)) return Route(direct.points, direct.length, true, to.middle)
         val goal = graph?.nearest(target, 1)?.firstOrNull()
         if (graph == null || goal == null) {
             val points = direct?.points.orEmpty().ifEmpty { listOf(from) }
@@ -132,8 +135,14 @@ object Routes {
         val last = graph.spots[goal]
             .at.middle
             .distanceTo(to.middle)
-        if (last > REACH) line.add(steps.find(ground(graph.spots[goal]), to, MOST), target)
-        return line.route(0f, true)
+        if (last <= REACH) return line.route(0f, true, to.middle)
+        val walk = steps.find(ground(graph.spots[goal]), to, MOST)
+        if (walk == null || !steps.leads(walk, to)) {
+            line.add(walk, target)
+            return line.route(0f, true)
+        }
+        line.add(walk)
+        return line.route(0f, true, to.middle)
     }
 
     /** Puts the walks from one place of the map to the next together, with no bend at a place where none is needed. */
@@ -172,9 +181,9 @@ object Routes {
             places.clear()
         }
 
-        fun route(rest: Float, isWhole: Boolean): Route {
+        fun route(rest: Float, isWhole: Boolean, end: Vec3? = null): Route {
             flush()
-            return Route(points, points.zipWithNext { a, b -> a.distanceTo(b) }.sum().toFloat() + rest, isWhole)
+            return Route(points, points.zipWithNext { a, b -> a.distanceTo(b) }.sum().toFloat() + rest, isWhole, end)
         }
     }
 

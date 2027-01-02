@@ -39,7 +39,6 @@ class DungeonRoomsTest : FabricClientGameTest {
             check(DungeonRooms.here == null) { "nobody asks, but it looked for the room" }
             context.on { with(scope) { dungeonRooms { entered += it?.id } } }
             see("small", small)
-            context.takeScreenshot("dungeon-room-small")
             large.stand(door, middle)
             see("large", large)
             val last = large.room.plan.cells

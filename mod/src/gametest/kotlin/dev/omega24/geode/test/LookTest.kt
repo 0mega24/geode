@@ -167,6 +167,7 @@ class LookTest : FabricClientGameTest {
 
     /** Files as they come from the desktop: one in the grays takes the color, one in colors keeps its own. */
     private fun files() {
+        check(Fits.says(context, "Get template")) { "no way to the template: ${Fits.all(context)}" }
         val from = createTempDirectory("trims")
         TrimTemplate.write(from)
         val names = listOf("Template.png", "Template_legs.png")
@@ -191,6 +192,17 @@ class LookTest : FabricClientGameTest {
         context.shot("look-trim-files")
         click("Template")
         check(Fits.says(context, "is 32x32", wanted = false)) { "an old fault stays" }
+        click("Custom")
+        click("Gold Ingot")
+        click("None")
+        click("Custom")
+        context.window(1920, 1056, SCALE)
+        context.settle()
+        val faults = Fits.measure(context).faults()
+        check(faults.isEmpty() && Fits.says(context, "Open folder")) { "the small screen: $faults" }
+        context.shot("look-trim-480")
+        context.window(2576, 1415, SCALE)
+        context.settle()
     }
 
     private fun drop(files: List<Path>) {

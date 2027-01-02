@@ -28,14 +28,15 @@ object TrimTemplate {
     }
 
     private fun paint(parts: List<BodyPart>) = NativeImage(WIDE, WIDE / 2, true).apply {
-        for (part in parts) {
-            for ((x, y, wide, high) in sides(part)) {
-                for (i in 0 until wide * high) {
-                    val (right, down) = i % wide to i / wide
-                    val isEdge = right == 0 || down == 0 || right == wide - 1 || down == high - 1
-                    if (isEdge) setPixel(x + right, y + down, ARGB.color(part.gray, part.gray, part.gray))
-                }
-            }
+        for (part in parts) sides(part).forEach { outline(it, ARGB.color(part.gray, part.gray, part.gray)) }
+    }
+
+    private fun NativeImage.outline(side: List<Int>, color: Int) {
+        val (x, y, wide, high) = side
+        for (i in 0 until wide * high) {
+            val (right, down) = i % wide to i / wide
+            val isEdge = right == 0 || down == 0 || right == wide - 1 || down == high - 1
+            if (isEdge) setPixel(x + right, y + down, color)
         }
     }
 

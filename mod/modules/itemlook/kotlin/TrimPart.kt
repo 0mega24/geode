@@ -92,9 +92,10 @@ class TrimPart(private val page: PageWheel, private val stack: () -> ItemStack) 
     /** How a trim of your own gets here, or why it did not. */
     private fun StyledComponents.folder(fault: String?) = headed(
         text(if (fault == null) "§7Drop a PNG here for a new trim" else "§c$fault", isSmall = true),
-        button("Open folder") { openFolder() },
+        button(if (TrimFolder.OWN.names().isEmpty()) "Get template" else "Open folder") { openFolder() },
     )
 
+    /** An empty one gets the template first. */
     private fun openFolder() {
         val folder = TrimFolder.OWN
         folder.path.createDirectories()

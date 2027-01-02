@@ -287,13 +287,16 @@ class GoalsTest : FabricClientGameTest {
         click("Back")
         click("Back")
         says("Track")
-        context.on { Goals.change { listOf(Goal("Commissions", 20, 7.0)) } }
+        context.on { Goals.change { listOf(Goal("Nucleus runs", 20, 7.0)) } }
         click("Add")
-        click("Commissions")
+        click("Dungeon and other runs")
+        context.input.typeChars("nucleus")
+        context.settle()
+        enter()
         says("7 of 20")
         click("+")
         click("Add goal")
-        check(first("Commissions") == Goal("Commissions", 30, 7.0)) { "added ${Goals.all}" }
+        check(first("Nucleus runs") == Goal("Nucleus runs", 30, 7.0)) { "added ${Goals.all}" }
     }
 
     /** An item is looked for, and a note is what you write. */

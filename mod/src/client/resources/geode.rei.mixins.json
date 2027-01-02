@@ -13,6 +13,8 @@
     "ListMixin",
     "PageMixin",
     "PanelMixin",
+    "ReloadAccessor",
+    "ReloadsAccessor",
     "SlotMixin",
     "TabMixin"
   ],

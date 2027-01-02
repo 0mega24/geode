@@ -75,6 +75,7 @@
               nodejs
               pnpm
               biome
+              (from "db" pkgs).postgresql_17.out # pg_dump, as on the real machine
             ];
           };
           default = pkgs.mkShell {

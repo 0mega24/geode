@@ -10,6 +10,7 @@ import me.shedaniel.rei.api.client.REIRuntime;
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import me.shedaniel.rei.api.client.gui.config.SearchFieldLocation;
 import me.shedaniel.rei.impl.client.gui.ScreenOverlayImpl;
+import me.shedaniel.rei.impl.client.gui.widget.entrylist.PaginatedEntryListWidget;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -41,11 +42,19 @@ abstract class ListMixin {
         return at;
     }
 
+    /** The list that REI has for those who do not want pages always scrolls. */
+    private static boolean geode$scrolls() {
+        return !(ScreenOverlayImpl.getEntryListWidget() instanceof PaginatedEntryListWidget pages)
+                || pages.getTotalPages() > 1;
+    }
+
     @Inject(method = "renderWidgets", at = @At("HEAD"))
     private void geode$ground(
             GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
         Rectangle at = getBounds();
         if (REIRuntime.getInstance().isOverlayVisible()) {
+            if (at.contains(mouseX, mouseY) && geode$scrolls())
+                HotReloader.mixinCalls.listScrolls();
             HotReloader.mixinCalls.listDraws(
                     graphics, ItemListElement.CARD, at.x, at.y, at.width, at.height, false);
         }

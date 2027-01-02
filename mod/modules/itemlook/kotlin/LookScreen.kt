@@ -7,6 +7,8 @@ import dev.omega24.geode.game.uuid
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.ui.CanvasScreen
+import dev.omega24.geode.ui.Pick
+import dev.omega24.geode.ui.Picks
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LayoutBuilder
 import dev.omega24.geode.ui.components.MenuPage
@@ -19,13 +21,11 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.controls
-import dev.omega24.geode.ui.components.field
+import dev.omega24.geode.ui.components.dropDown
 import dev.omega24.geode.ui.components.large
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
 import dev.omega24.geode.ui.components.wordTip
-import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
@@ -48,7 +48,6 @@ class LookScreen(private val parent: Screen?) :
     private val materials = Wardrobe.materials()
     private val wheel = PageWheel { isOld = true }
     private val name = NamePart(wheel)
-    private val search = input("Model") { isOld = true }
     private val color = ColorPicker(
         wheel,
         Colored(
@@ -69,13 +68,6 @@ class LookScreen(private val parent: Screen?) :
     init {
         pick(stack)
     }
-
-    private fun input(title: String, changed: (String) -> Unit) =
-        EditBox(Minecraft.getInstance().font, 0, 0, WIDTH, LETTER, Component.literal(title)).apply {
-            setBordered(false)
-            setMaxLength(LONGEST)
-            setResponder { if (isFocused) changed(it) }
-        }
 
     private fun pick(stack: ItemStack) {
         this.stack = stack
@@ -181,29 +173,30 @@ class LookScreen(private val parent: Screen?) :
         val now = look.trim?.split(' ').orEmpty()
         val pattern = now.getOrNull(0) ?: patterns.firstOrNull()?.id ?: return text("§7This server has no trims")
         val material = now.getOrNull(1) ?: materials.firstOrNull()?.id.orEmpty()
-        return groups(
-            list("Pattern", listOf(choices(patterns, now.getOrNull(0)) { change { copy(trim = "$it $material") } })),
-            list("Material", listOf(choices(materials, now.getOrNull(1)) { change { copy(trim = "$pattern $it") } })),
+        return rows(
+            choices("Pattern", patterns, now.getOrNull(0)) { change { copy(trim = "$it $material") } },
+            choices("Material", materials, now.getOrNull(1)) { change { copy(trim = "$pattern $it") } },
         )
     }
 
-    private fun StyledComponents.models(): Box {
-        val found = Wardrobe.models(search.value)
-        val shown = found.take(MOST)
-        val list = if (shown.isEmpty()) text("§7No such item") else choices(shown, look.model) { model(it) }
-        val more = found.size - shown.size
-        return rows(listOfNotNull(field(search, "Search"), list, row("§8$more more").takeIf { more > 0 }))
+    private fun StyledComponents.models() =
+        choices("Model", Wardrobe.models, look.model) { change { copy(model = it) } }
+
+    private fun StyledComponents.choices(
+        title: String,
+        all: List<Choice>,
+        chosen: String?,
+        pick: (String) -> Unit,
+    ): Box {
+        val now = all.indexOfFirst { it.id == chosen }
+        val name = Component.literal(all.getOrNull(now)?.title ?: "Vanilla")
+        return headed(
+            title,
+            dropDown(name, LIST) {
+                Picks(all.map { Pick(Component.literal(it.title), it.stack) }, now) { pick(all[it].id) }
+            },
+        )
     }
-
-    private fun model(id: String) = change { copy(model = id) }
-
-    private fun StyledComponents.choices(all: List<Choice>, chosen: String?, pick: (String) -> Unit) = slots(
-        all.map { one ->
-            val state = MenuItemState.CHOSEN.takeIf { one.id == chosen }
-            slot(one.stack, state, rarity = null, press = Press(wordTip(one.title)) { pick(one.id) })
-        },
-        WIDE,
-    )
 
     override fun mouseClicked(event: MouseButtonEvent, isDouble: Boolean): Boolean {
         wheel.wheel.stopWriting()
@@ -228,16 +221,15 @@ class LookScreen(private val parent: Screen?) :
         const val SIDE = 110
 
         /** As much as the name needs, which is the most of all but the models. */
-        const val HIGH = 220
-        const val LETTER = 9
+        const val HIGH = 232
 
         /** How much larger than in a slot the item is. */
         const val LARGE = 5
 
-        /** Slots in a row at the left, and at the right. */
+        /** Slots in a row at the left. */
         const val ACROSS = 5
-        const val WIDE = 12
-        const val MOST = 120
-        const val LONGEST = 256
+
+        /** A list shows most names whole. */
+        const val LIST = 150
     }
 }

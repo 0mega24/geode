@@ -78,6 +78,7 @@ import dev.omega24.geode.rei.Rei
 import dev.omega24.geode.rei.ReiPlugin
 import dev.omega24.geode.ui.ChatButtons
 import dev.omega24.geode.ui.Clicks
+import dev.omega24.geode.ui.DropDown
 import dev.omega24.geode.ui.HudEditor
 import dev.omega24.geode.ui.OriginalButton
 import dev.omega24.geode.ui.PartMenu
@@ -195,6 +196,7 @@ class Geode : MixinCalls {
         Commands.add("values", "hypixel values changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
         OwnPet.start(core, settings)
+        DropDown.start()
         PartMenu.start()
         ChatButtons.start()
         TabWriter.start()

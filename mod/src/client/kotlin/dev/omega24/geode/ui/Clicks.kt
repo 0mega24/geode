@@ -19,11 +19,12 @@ class Clicks : Clickable {
     override var mouseY = 0
         private set
 
-    /** Draws all of it with [run]. What it costs is counted for [screens]. */
+    /** Draws all of it with [run]; below an open list the mouse is on nothing. What it costs is counted for [screens]. */
     fun draw(mouseX: Int, mouseY: Int, run: () -> Unit) {
         spots.clear()
-        this.mouseX = mouseX
-        this.mouseY = mouseY
+        val isCovered = DropDown.isOpen && this !== DropDown.clicks
+        this.mouseX = if (isCovered) -1 else mouseX
+        this.mouseY = if (isCovered) -1 else mouseY
         Perf.run(screens, Cost.FRAME, run)
     }
 

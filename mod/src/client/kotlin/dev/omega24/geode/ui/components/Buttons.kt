@@ -11,8 +11,14 @@ import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
 import dev.omega24.geode.hud.key
 import dev.omega24.geode.hud.short
+import dev.omega24.geode.ui.DropDown
+import dev.omega24.geode.ui.Pick
+import dev.omega24.geode.ui.Picks
+import dev.omega24.geode.ui.closed
+import dev.omega24.geode.ui.dropDownWidth
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 
@@ -97,20 +103,27 @@ fun StyledComponents.button(
     return Box(wide * unit) { FinishedLayout(listOf(frame.mark), wide * unit, high * unit) }
 }
 
-/**
- * A [setting] on the page that it is about, which says what is on now. A click takes the next one, and then [changed].
- * It is as wide as the longest one needs, so it stays under the mouse.
- */
+/** A [setting] on the page that it is about, which says what is on now and opens the list of all; then [changed]. */
 fun StyledComponents.choice(setting: Setting<String>, changed: () -> Unit): Box {
     val kind = setting.kind as Kind.Choice
-    val next = kind.choices.run { get((indexOf(setting.value) + 1) % size) }
-    val now = kind.name(setting.value)
-    val tip = PageTip("${SettingPlaces.title(setting)}: $now. Click for ${kind.name(next)}")
-    val press = Press(tip) {
-        setting.value = next
-        changed()
+    val names = kind.choices.map { Theme.paint(kind.name(it)) }
+    val (now, tip) = kind.choices.indexOf(setting.value) to PageTip(SettingPlaces.title(setting))
+    return dropDown(Theme.paint(kind.name(setting.value)), dropDownWidth(names), tip) {
+        Picks(names.map(::Pick), now) {
+            setting.value = kind.choices[it]
+            changed()
+        }
     }
-    return button(Theme.paint(now), kind.choices.maxOf { buttonWidth(kind.name(it)) }, BUTTON, false, press)
+}
+
+/** What is on [now], so [wide] in pixels of the game. A click opens the list of all [picks]. */
+fun StyledComponents.dropDown(now: Component, wide: Int, tip: Tip? = null, picks: () -> Picks): Box {
+    var at = ScreenRectangle.empty()
+    val frame = Frame(wide * unit, BUTTON * unit, Press(tip) { DropDown.open(at, picks()) }) { width, height, isLit ->
+        at = ScreenRectangle(0, 0, width, height).transformMaxBounds(graphics.pose())
+        closed(width, height, now, isLit)
+    }
+    return Box(wide * unit) { FinishedLayout(listOf(frame.mark), wide * unit, BUTTON * unit) }
 }
 
 /**

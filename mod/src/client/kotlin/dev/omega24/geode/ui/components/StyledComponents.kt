@@ -168,14 +168,16 @@ class StyledComponents(private val font: StringSplitter, internal val unit: Int,
         ruled(if (value.isEmpty()) row(title) else ends(row(title), row(value)))
 
     /** The same with a [button] at the right end; [words] have the rest of the line. */
-    fun headline(words: Box, button: Box): Box {
+    fun headline(words: Box, button: Box) = ruled(headed(words, button))
+
+    /** [words] and a [button] at the right edge, with one middle. */
+    fun headed(words: Box, button: Box): Box {
         val gap = Space.APART * unit
         val end = button.need + gap
-        return ruled(
-            Box(words.need + end) { room ->
-                builder.beside(listOf(Box(room - end) { words.lay(room - end) }, button), gap).lay(room)
-            },
-        )
+        return Box(words.need + end) { room ->
+            val left = words.lay(room - end).run { FinishedLayout(marks, room - end, height, low, rows) }
+            builder.beside(listOf(Box(room - end) { left }, button), gap).lay(room)
+        }
     }
 
     private fun ruled(words: Box) = Box(words.need) { room -> rows(words, rule()).lay(room) }

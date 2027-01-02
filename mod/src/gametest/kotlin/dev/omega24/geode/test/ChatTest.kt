@@ -332,6 +332,8 @@ class ChatTest : FabricClientGameTest {
         waitFor(context, { "${lines().take(2)}" }) { lines().first().endsWith("x3") }
         check(read != null && lowest() == read) { "you read $read and stand at ${lowest()}" }
         context.takeScreenshot("chat-times")
+        // The next test of this game would find the draft in its line.
+        context.on { game -> input(game)?.value = "" }
         context.setScreen { null }
         context.command("tabs times reset")
     }

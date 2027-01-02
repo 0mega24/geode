@@ -54,10 +54,10 @@ object ChatRoom {
     /** The chat goes over what starts before this. */
     internal val wide get() = if (ChatBox.isOurs) ChatBox.right else ENOUGH_WIDE
 
-    /** Where the chat has lines now, from which the parts in the middle keep off; null without any. */
+    /** Where the chat has lines now, with the one that you write, from which the parts in the middle keep off; null without any. */
     internal fun lines(height: Int): ScreenRectangle? {
         if (!ChatBox.isOurs || !(ChatBox.isTall || ChatBox.hasNewLines)) return null
-        val low = height - lowBottom
+        val low = height - if (ChatBox.isOpen) ChatInput.floor else lowBottom
         val top = if (ChatBox.isOpen) ChatInput.top else low - ChatBox.usualHeight
         return ScreenRectangle(0, top, wide + HudPositions.GAP, maxOf(low - top, 0))
     }

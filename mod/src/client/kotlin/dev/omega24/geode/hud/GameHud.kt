@@ -323,9 +323,16 @@ object GameHud {
         texts.getValue(VanillaHudElements.OVERLAY_MESSAGE).run { want != null && at == null }
 
     /** What else is in the way of a [text] that would be at [want]: the name of the item, and the chat left of it. */
-    private fun othersOf(text: GameText, want: ScreenRectangle, lines: ScreenRectangle?): List<ScreenRectangle> {
+    private fun othersOf(
+        text: GameText,
+        want: ScreenRectangle,
+        lines: ScreenRectangle?,
+        graphics: GuiGraphicsExtractor,
+    ): List<ScreenRectangle> {
         val name = texts.getValue(VanillaHudElements.HELD_ITEM_TOOLTIP).takeIf { it !== text }?.at
-        return listOfNotNull(name, lines?.takeIf { want.left() < it.right() })
+        if (lines == null) return listOfNotNull(name)
+        val chat = lines.takeIf { want.left() < it.right() }
+        return listOfNotNull(name, chat) + bars(graphics.guiWidth(), graphics.guiHeight())
     }
 
     /**
@@ -352,8 +359,7 @@ object GameHud {
             ScreenRectangle(graphics.guiWidth() / 2 - width / 2, top + TEXT_HEIGHT - rise - height, width, height)
         val want = (if (isName) overItems(width, graphics.guiWidth()) else null)
             ?: ChatRoom.beside(middle, lines, graphics.guiWidth())
-        val around = Hud.taken.values + othersOf(text, want, lines) +
-            if (lines == null) emptyList() else bars(graphics.guiWidth(), graphics.guiHeight())
+        val around = Hud.taken.values + othersOf(text, want, lines, graphics)
         if (want != text.want || around != text.around) {
             text.want = want
             text.around = around

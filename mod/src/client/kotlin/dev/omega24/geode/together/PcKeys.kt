@@ -138,12 +138,16 @@ class PcKeys private constructor(private val locks: KeysetHandle, private val si
 
     constructor(saved: JsonElement) : this(read(saved, "locks"), read(saved, "signs"))
 
-    val pc = (locks.primary.key as HpkePrivateKey).publicKey.publicKeyBytes.toByteArray().text()
+    val pc = (locks.primary.key as HpkePrivateKey)
+        .publicKey.publicKeyBytes
+        .toByteArray()
+        .text()
     private val signer = (signs.primary.key as Ed25519PrivateKey).publicKey.publicKeyBytes.toByteArray()
 
     fun save(): JsonElement = JsonObject().apply {
         for ((name, keys) in listOf("locks" to locks, "signs" to signs)) {
-            add(name, JsonParser.parseString(TinkJsonProtoKeysetFormat.serializeKeyset(keys, InsecureSecretKeyAccess.get())))
+            val text = TinkJsonProtoKeysetFormat.serializeKeyset(keys, InsecureSecretKeyAccess.get())
+            add(name, JsonParser.parseString(text))
         }
     }
 

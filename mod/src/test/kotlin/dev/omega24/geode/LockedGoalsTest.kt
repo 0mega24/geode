@@ -418,12 +418,14 @@ class LockedGoalsTest {
         LockedGoalsTest().run {
             together()
             change()
+            val bad = server.round
             anna.goals.gained(ITEM, 1)
             repeat(3) { talk(anna, ben) }
             server.states[EVE] = "joined"
             server.rings[EVE to "x"] = "x"
             repeat(3) { talk(anna, ben) }
             val round = server.round
+            assertTrue(round > bad, "they make keys of their own again")
             anna.goals.gained(ITEM, 0)
             talk(anna, ben)
             assertEquals(round, server.round, "they come to rest")

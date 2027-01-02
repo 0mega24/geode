@@ -132,7 +132,14 @@ class PcKeysTest {
             false,
         ),
         Case("nothing", "", false),
-    ) { text -> runCatching { GoalKeys.read(text) }.isSuccess }
+    ) { text ->
+        try {
+            GoalKeys.read(text)
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
 
     private companion object {
         val TINK: Configuration = RegistryConfiguration.get()

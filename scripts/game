@@ -33,7 +33,8 @@ RECORDS = PLAYED / "geode/recordings"
 SEGMENTS = Path.home() / ".cache/geode/raw/segments"
 # A speed test writes its process here (scripts/headless), and all games but the one it names are frozen.
 QUIET = GAMES / "quiet"
-CARDS = ("10de:2782", "10de:2d05")
+# The second graphics card: the first one belongs to the person at the PC (also in scripts/headless).
+CARD = "10de:2d05"
 # Half of the heap that the player has, and the collector that needs the least beside it.
 MEMORY = ("-Xmx1G", "-XX:-UseZGC", "-XX:+UseG1GC")
 # In the environment of a game and of all that it starts, also of what has a session of its own as gamescope does.
@@ -326,10 +327,9 @@ def start(game, space, configs=None):
     java, *words = (base / "game-command").read_text().splitlines()
     main = words.index("-cp")
     words = [it for it in words[:main] if not it.startswith("-Dgeode.code=")] + options + words[main:]
-    card = CARDS[int(re.sub(r"\D", "", game.name)) % len(CARDS)]
     env = {
         **os.environ,
-        "GEODE_GPU": card,
+        "GEODE_GPU": CARD,
         "LD_LIBRARY_PATH": (base / "game-libs").read_text(),
         "MALLOC_ARENA_MAX": "2",
         MARK: new_mark(game.folder),
@@ -348,7 +348,7 @@ def start(game, space, configs=None):
         base=base.name,
         space=str(space),
         version=version_of(space),
-        card=card,
+        card=CARD,
         configs=configs or {},
     )
     start_watch()

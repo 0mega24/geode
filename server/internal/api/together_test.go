@@ -242,6 +242,9 @@ func (g *game) hear(e bus.Event) {
 				v.Members[account] = m
 			}
 		}
+		if v.PCs == nil {
+			v.PCs = g.goals[e.Topic].PCs
+		}
 		g.goals[e.Topic] = v
 	}
 }

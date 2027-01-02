@@ -56,6 +56,7 @@ class SharedGoalsTest {
     /** What is said now, and nothing when nothing is due. */
     private fun SharedGoals.said() = next(0, 0)
         ?.data
+        ?.asJsonObject
         ?.get("totals")
         ?.asJsonObject
         ?.get(LEATHER)

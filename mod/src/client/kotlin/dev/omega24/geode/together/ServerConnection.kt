@@ -28,25 +28,11 @@ import kotlin.concurrent.withLock
 class Player(val name: String, val id: String, val join: (String) -> Unit)
 
 /**
- * How long to wait: between two lines, at most after failures, for a sign of life, between two questions to Mojang,
- * between two reports of one goal, and between two looks at what there is to say: one tick, so what is seen together goes
- * together. Mojang takes about 6 joins in 30 seconds from one player, and joining Hypixel needs them too. A test waits less.
- */
-class Waits(
-    val between: Duration = Duration.ofSeconds(1),
-    val longest: Duration = Duration.ofMinutes(1),
-    val silence: Duration = Duration.ofSeconds(50),
-    val signIn: Duration = Duration.ofMinutes(1),
-    val goals: Duration = Duration.ofSeconds(5),
-    val tick: Duration = Duration.ofMillis(50),
-)
-
-/**
  * One WebSocket to the server, which may break at any time and comes back by itself. It works on threads of its own: the
  * game calls [enter] and [see] and reads [facts] and the goals, and none of these waits for the network.
  *
  * [token] is the one from last time, and [keep] stores a new one. It belongs to this [address] only.
- * [now] counts nanoseconds from any start. The [goals] go over the same line, whenever it is there.
+ * [now] counts nanoseconds from any start. The [locked] goals go over the same line, whenever it is there.
  */
 class ServerConnection(
     private val address: URI,
@@ -56,13 +42,14 @@ class ServerConnection(
     private val log: (String) -> Unit = {},
     private val waits: Waits = Waits(),
     private val now: () -> Long = System::nanoTime,
-    private val goals: SharedGoals? = null,
+    private val locked: LockedGoals? = null,
 ) : AutoCloseable {
     enum class ConnectionState { APART, TOGETHER, REFUSED }
 
     private class Refused : IOException("the server does not let this account in")
 
     val facts = PartyFacts(player.id)
+    private val goals = locked?.goals
 
     @Volatile
     var state = ConnectionState.APART
@@ -122,6 +109,7 @@ class ServerConnection(
         }
         val open = connect(pass)
         try {
+            locked?.let { introduce(it, open) }
             lock.withLock {
                 line = open
                 if (facts.run == null) open.end()
@@ -136,6 +124,12 @@ class ServerConnection(
             }
             open.end()
         }
+    }
+
+    /** Before any goal. Without a chat key the goals stay as they are on this PC, until the next line. */
+    private fun introduce(goals: LockedGoals, open: Line) {
+        val card = goals.card() ?: return log("No shared goals now: Mojang gives no chat key")
+        open.send(Messages.event("me", "pc", card))
     }
 
     private fun connect(pass: String): Line {
@@ -248,8 +242,8 @@ class ServerConnection(
 
     private fun hearGoal(kind: String, event: JsonElement) {
         when (kind) {
-            "goal" -> goals?.hear(Messages.goal(event))
-            "end" -> goals?.ended(Messages.goalId(event))
+            "goal" -> locked?.hear(Messages.lockedGoal(event))
+            "end" -> locked?.ended(Messages.goalId(event))
         }
     }
 
@@ -260,7 +254,7 @@ class ServerConnection(
             }
 
             "goals" -> {
-                goals?.keepOnly(Messages.goalIds(event))
+                locked?.keepOnly(Messages.goalIds(event))
             }
 
             "done" -> {
@@ -300,7 +294,7 @@ class ServerConnection(
             facts.said(say)
         }
         facts.nextPing()?.let { open.send(Messages.event("party", "ping", Messages.place(it))) }
-        goals?.next(now(), waits.goals.toNanos())?.let {
+        locked?.next(now(), waits.goals.toNanos())?.let {
             open.send(Messages.event("goal/${it.goal}", it.kind, it.data, it.id))
         }
     }

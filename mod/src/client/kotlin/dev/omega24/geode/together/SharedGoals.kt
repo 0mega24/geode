@@ -49,7 +49,7 @@ data class OwnedItems(val at: Long, val carried: Map<String, Long>, val chests: 
 data class GoalProgress(val amount: Long, val have: Long, val mine: Long, val at: Long)
 
 /** Something about the goal [goal] for the server. Its answer names the [id]. */
-data class GoalMessage(val id: String, val goal: String, val kind: String, val data: JsonObject = JsonObject())
+data class GoalMessage(val id: String, val goal: String, val kind: String, val data: JsonElement = JsonObject())
 
 /**
  * The goals that I share with others. Each game adds up for itself, as the server does not read what the members have. My
@@ -60,7 +60,7 @@ data class GoalMessage(val id: String, val goal: String, val kind: String, val d
  * milliseconds, and [saved] what [save] gave the last time.
  */
 class SharedGoals(
-    private val me: String,
+    val me: String,
     private val isItem: (String) -> Boolean,
     private val now: () -> Long,
     saved: JsonElement? = null,
@@ -133,6 +133,16 @@ class SharedGoals(
 
     private fun put(id: String, counts: GoalCounting, items: Map<String, Long>, invite: Set<String>) =
         ask(id, "set", Messages.setGoal(counts, items, invite))
+
+    /** Takes the place of what of this [kind] still waits for the same goal. */
+    @Synchronized
+    fun say(goal: String, kind: String, data: JsonObject) {
+        waiting.values.removeIf { it.message.goal == goal && it.message.kind == kind }
+        ask(goal, kind, data)
+    }
+
+    @Synchronized
+    fun isAsking(goal: String) = waiting.values.any { it.message.goal == goal }
 
     private fun ask(goal: String, kind: String, data: JsonObject = JsonObject()) {
         val message = GoalMessage("${UUID.randomUUID()}", goal, kind, data)

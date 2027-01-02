@@ -6,8 +6,10 @@ import com.sun.net.httpserver.HttpServer
 import dev.omega24.geode.together.Fact
 import dev.omega24.geode.together.GoalCounting
 import dev.omega24.geode.together.GoalMembership
+import dev.omega24.geode.together.LockedGoals
 import dev.omega24.geode.together.PartyFacts
 import dev.omega24.geode.together.PartyRun
+import dev.omega24.geode.together.PcKeys
 import dev.omega24.geode.together.Player
 import dev.omega24.geode.together.Say
 import dev.omega24.geode.together.ServerConnection
@@ -341,8 +343,14 @@ class LinkTest {
         val mojang = Mojang().also(open::add)
         val server = Server(mojang.address, (1..3).map(::account)).also(open::add)
         val goals = (1..3).map { SharedGoals(account(it), { true }, { 0 }) }.toMutableList()
+        val chats = FakeMojang()
+        val keys = (1..3).map { PcKeys() }
+        val safes =
+            goals
+                .mapIndexed { n, goal -> LockedGoals(goal, keys[n], chats.chatKey(account(n + 1)), { 0 }) }
+                .toMutableList()
 
-        fun play(n: Int) = link(server.address, n, mojang.player(n), goals = goals[n - 1])
+        fun play(n: Int) = link(server.address, n, mojang.player(n), goals = safes[n - 1])
             .also { it.enter(PartyRun("m$n", setOf())) }
         val games = (1..3).map(::play)
 
@@ -376,6 +384,7 @@ class LinkTest {
 
         games[0].close()
         goals[0] = SharedGoals(account(1), { true }, { 0 }, goals[0].save())
+        safes[0] = LockedGoals(goals[0], keys[0], chats.chatKey(account(1)), { 0 }, saved = safes[0].save())
         knows(1, 245, 105, "after a new start of the game, before the server is asked")
         play(1)
         goals[0].gained("LEATHER", 1)
@@ -401,7 +410,7 @@ class LinkTest {
         token: String? = null,
         waits: Waits = this.waits,
         clock: TestClock = this.clock,
-        goals: SharedGoals? = null,
+        goals: LockedGoals? = null,
     ) = ServerConnection(
         address,
         player,
@@ -409,7 +418,7 @@ class LinkTest {
         log = { logs += "P$n: $it" },
         waits = waits,
         now = clock::now,
-        goals = goals,
+        locked = goals,
     ).also(open::add)
 
     /** Goes on only when told to, and knows how often somebody looked at it. */

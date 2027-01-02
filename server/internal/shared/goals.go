@@ -1,8 +1,9 @@
-// Package shared keeps the goals of several players and what each of them has for it. It reads neither: the games of the
-// members add up.
+// Package shared keeps the goals of several players and what each of them has for it. It can read neither: both are
+// locked with keys that only the games of the members have, and those add up.
 package shared
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -26,7 +27,11 @@ const (
 	mostGuests  = mostMembers - 1
 	mostGoals   = 20       // that one player is in
 	mostWanted  = 8 << 10  // bytes; 32 items have about 2 KB
-	mostReport  = 96 << 10 // bytes; 500 chests with one item each have about 50 KB
+	mostReport  = 96 << 10 // bytes; 500 chests with one item each have about 70 KB
+	mostPCs     = 4        // of one player, the last ones used
+	mostPC      = 100      // bytes
+	mostCard    = 4 << 10  // bytes; about 2 KB with the signature of Mojang
+	mostRing    = 2 << 10  // bytes
 )
 
 var (
@@ -36,13 +41,15 @@ var (
 	ErrMany = errors.New("a goal has at most 8 members, and a player at most 20 goals")
 	errBad  = errors.New("what is wanted or reported is missing or too long")
 	errMake = errors.New("the maker ends the goal")
+	errCard = errors.New("the key of this PC is missing or too long")
+	errLate = errors.New("the keys of this goal are newer")
 
 	uuid = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 )
 
 // Refused says whether the game must not ask the same again.
 func Refused(err error) bool {
-	for _, no := range []error{ErrNo, ErrMany, errBad, errMake} {
+	for _, no := range []error{ErrNo, ErrMany, errBad, errMake, errCard, errLate} {
 		if errors.Is(err, no) {
 			return true
 		}
@@ -52,23 +59,41 @@ func Refused(err error) bool {
 
 // Goal is what its maker sends. Wanted is for the games alone.
 type Goal struct {
-	Wanted json.RawMessage `json:"wanted"`
-	Invite []string        `json:"invite"`
+	Wanted string   `json:"wanted"`
+	Invite []string `json:"invite"`
 }
 
-// View is a goal as one player may see it. Who did not join sees no members.
+// Keys are the keys of a goal, locked for one PC each. Those of the next round take the place of all before; those of the
+// same round are for PCs that have none yet.
+type Keys struct {
+	Round int32  `json:"round"`
+	Rings []Ring `json:"rings"`
+}
+
+// Ring is for one PC of one player.
+type Ring struct {
+	Account string `json:"account"`
+	PC      string `json:"pc"`
+	Ring    string `json:"ring"`
+}
+
+// View is a goal as one player may see it. Who did not join sees no members, but the PCs of all, to check who made it.
 type View struct {
-	Maker   string            `json:"maker"`
-	Started int64             `json:"started"` // milliseconds since 1970
-	State   string            `json:"state"`
-	Wanted  json.RawMessage   `json:"wanted"`
-	Members map[string]Member `json:"members"`
+	Maker   string                       `json:"maker"`
+	Started int64                        `json:"started"` // milliseconds since 1970
+	State   string                       `json:"state"`
+	Wanted  string                       `json:"wanted"`
+	Members map[string]Member            `json:"members"`
+	Round   int32                        `json:"round"`
+	Ring    string                       `json:"ring,omitempty"` // for the PC that asks
+	Ringed  map[string][]string          `json:"ringed"`         // the PCs that have a ring, by account
+	PCs     map[string][]json.RawMessage `json:"pcs,omitempty"`  // left out when they are not new to the reader
 }
 
 // Member has no report when there is none, or none that is new to the reader.
 type Member struct {
-	State  string          `json:"state"`
-	Report json.RawMessage `json:"report,omitempty"`
+	State  string  `json:"state"`
+	Report *string `json:"report,omitempty"`
 }
 
 // Service gives back all whom a change concerns, so that they can be told.
@@ -83,8 +108,46 @@ func (s *Service) Mine(ctx context.Context, me string) ([]string, error) {
 	return q.New(s.Pool).SharedGoals(ctx, me)
 }
 
-// See gives ErrNo for who is no member, invited or not.
-func (s *Service) See(ctx context.Context, id, me string) (View, error) {
+// Use keeps the public key of the PC that me plays on, and says who has to hear of which goal for it.
+func (s *Service) Use(ctx context.Context, me, pc string, card json.RawMessage) (map[string][]string, error) {
+	if pc == "" || len(pc) > mostPC || len(card) > mostCard {
+		return nil, errCard
+	}
+	concerns := map[string][]string{}
+	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		db := q.New(tx)
+		before, err := db.PlayerPC(ctx, q.PlayerPCParams{Account: me, Pc: pc})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err := db.SetPlayerPC(ctx, q.SetPlayerPCParams{Account: me, Pc: pc, Card: card}); err != nil {
+			return err
+		}
+		if err := db.KeepPlayerPCs(ctx, q.KeepPlayerPCsParams{Account: me, Most: mostPCs}); err != nil {
+			return err
+		}
+		ids, err := db.SharedGoals(ctx, me)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			concerns[id] = []string{me}
+			if bytes.Equal(before, card) {
+				continue
+			}
+			members, err := db.SharedGoalMembers(ctx, id)
+			if err != nil {
+				return err
+			}
+			concerns[id] = accounts(members)
+		}
+		return nil
+	})
+	return concerns, err
+}
+
+// See gives ErrNo for who is no member, invited or not. The ring is the one for the PC pc.
+func (s *Service) See(ctx context.Context, id, me, pc string) (View, error) {
 	db := q.New(s.Pool)
 	g, err := db.SharedGoal(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -99,6 +162,7 @@ func (s *Service) See(ctx context.Context, id, me string) (View, error) {
 	}
 	v := View{
 		Maker: g.Maker, Started: g.StartedAt.UnixMilli(), State: stateOf(members, me), Wanted: g.Wanted, Members: map[string]Member{},
+		Round: g.Round, Ringed: map[string][]string{}, PCs: map[string][]json.RawMessage{},
 	}
 	if v.State == "" {
 		return View{}, ErrNo
@@ -107,8 +171,62 @@ func (s *Service) See(ctx context.Context, id, me string) (View, error) {
 		if v.State == joined && m.State != invited {
 			v.Members[m.Account] = Member{m.State, m.Report}
 		}
+		v.PCs[m.Account] = []json.RawMessage{}
+	}
+	pcs, err := db.SharedGoalPCs(ctx, id)
+	if err != nil {
+		return View{}, err
+	}
+	for _, p := range pcs {
+		v.PCs[p.Account] = append(v.PCs[p.Account], p.Card)
+	}
+	rings, err := db.SharedGoalRings(ctx, id)
+	if err != nil {
+		return View{}, err
+	}
+	for _, r := range rings {
+		v.Ringed[r.Account] = append(v.Ringed[r.Account], r.Pc)
+		if r.Account == me && r.Pc == pc && v.State != left {
+			v.Ring = r.Ring
+		}
 	}
 	return v, nil
+}
+
+// Lock takes the keys of a goal from any member who joined. Of two with the same next round the first wins.
+func (s *Service) Lock(ctx context.Context, id, me string, k Keys) ([]string, error) {
+	if len(k.Rings) > mostMembers*mostPCs {
+		return nil, errBad
+	}
+	return s.change(ctx, id, me, func(db *q.Queries, _, state string) error {
+		if state != joined {
+			return ErrNo
+		}
+		isNew, err := db.NextSharedGoalRound(ctx, q.NextSharedGoalRoundParams{ID: id, Round: k.Round})
+		if err != nil {
+			return err
+		}
+		if isNew == 1 {
+			err = db.DropSharedGoalRings(ctx, id)
+		} else if now, e := db.SharedGoalRound(ctx, id); e != nil {
+			err = e
+		} else if now != k.Round {
+			err = errLate
+		}
+		if err != nil {
+			return err
+		}
+		for _, r := range k.Rings {
+			if r.Ring == "" || len(r.Ring) > mostRing || !uuid.MatchString(r.Account) {
+				return errBad
+			}
+			err := db.AddSharedGoalRing(ctx, q.AddSharedGoalRingParams{Goal: id, Account: r.Account, Pc: r.PC, Ring: r.Ring})
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // Put makes a goal or changes what one that me made wants, and invites more players.
@@ -191,7 +309,7 @@ func (s *Service) End(ctx context.Context, id, me string) ([]string, error) {
 }
 
 // Report takes what a member who joined has now. It takes the place of the report before.
-func (s *Service) Report(ctx context.Context, id, me string, report json.RawMessage) ([]string, error) {
+func (s *Service) Report(ctx context.Context, id, me, report string) ([]string, error) {
 	if len(report) == 0 || len(report) > mostReport {
 		return nil, errBad
 	}
@@ -199,7 +317,7 @@ func (s *Service) Report(ctx context.Context, id, me string, report json.RawMess
 		if state != joined {
 			return ErrNo
 		}
-		return db.SetSharedGoalReport(ctx, q.SetSharedGoalReportParams{Goal: id, Account: me, Report: report})
+		return db.SetSharedGoalReport(ctx, q.SetSharedGoalReportParams{Goal: id, Account: me, Report: &report})
 	})
 }
 

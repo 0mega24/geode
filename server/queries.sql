@@ -192,7 +192,7 @@ DELETE FROM login_words WHERE until < now();
 SELECT goal::text FROM shared_goal_members WHERE account = @account::text::uuid ORDER BY goal;
 
 -- name: SharedGoal :one
-SELECT id::text AS id, maker::text AS maker, wanted, started_at FROM shared_goals WHERE id = @id::text::uuid;
+SELECT id::text AS id, maker::text AS maker, wanted, round, started_at FROM shared_goals WHERE id = @id::text::uuid;
 
 -- name: LockSharedGoal :one
 SELECT maker::text FROM shared_goals WHERE id = @id::text::uuid FOR UPDATE;
@@ -224,3 +224,39 @@ DELETE FROM shared_goal_members WHERE goal = @goal::text::uuid AND account = @ac
 
 -- name: EndSharedGoal :exec
 DELETE FROM shared_goals WHERE id = @id::text::uuid;
+
+-- name: PlayerPC :one
+SELECT card FROM player_pcs WHERE account = @account::text::uuid AND pc = @pc;
+
+-- name: SetPlayerPC :exec
+INSERT INTO player_pcs (account, pc, card) VALUES (@account::text::uuid, @pc, @card)
+ON CONFLICT (account, pc) DO UPDATE SET card = excluded.card, seen_at = now();
+
+-- name: KeepPlayerPCs :exec
+DELETE FROM player_pcs p WHERE p.account = @account::text::uuid AND p.pc NOT IN (
+  SELECT n.pc FROM player_pcs n WHERE n.account = @account::text::uuid ORDER BY n.seen_at DESC LIMIT @most::int
+);
+
+-- name: SharedGoalPCs :many
+SELECT p.account::text AS account, p.card FROM player_pcs p
+JOIN shared_goal_members m ON m.account = p.account
+WHERE m.goal = @goal::text::uuid ORDER BY p.account, p.pc;
+
+-- name: SharedGoalRings :many
+SELECT account::text AS account, pc, ring FROM shared_goal_rings WHERE goal = @goal::text::uuid ORDER BY account, pc;
+
+-- name: NextSharedGoalRound :execrows
+UPDATE shared_goals SET round = @round WHERE id = @id::text::uuid AND round = @round - 1;
+
+-- name: SharedGoalRound :one
+SELECT round FROM shared_goals WHERE id = @id::text::uuid;
+
+-- name: DropSharedGoalRings :exec
+DELETE FROM shared_goal_rings WHERE goal = @goal::text::uuid;
+
+-- name: AddSharedGoalRing :exec
+-- Only for a PC of somebody who is in the goal, and the first one stays.
+INSERT INTO shared_goal_rings (goal, account, pc, ring)
+SELECT m.goal, m.account, p.pc, @ring FROM shared_goal_members m JOIN player_pcs p ON p.account = m.account
+WHERE m.goal = @goal::text::uuid AND m.account = @account::text::uuid AND m.state <> 'left' AND p.pc = @pc
+ON CONFLICT DO NOTHING;

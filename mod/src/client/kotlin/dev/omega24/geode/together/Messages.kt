@@ -50,12 +50,15 @@ object Messages {
     private const val MOST_HEIGHT = 4096
     private const val MOST_FACTS = 2000
     private const val MOST_ITEMS = 32
-    private const val MOST_MEMBERS = 8
+    private const val MOST_PCS = 4
+    private const val MOST_KEYS = 16
+
+    /** All whom a maker ever asked. */
+    private const val MOST_ASKED = 100
 
     /** 20 that I am in; the rest are invitations. */
     private const val MOST_GOALS = 1000
     private val SERVER = Regex("[A-Za-z0-9_-]{1,32}")
-    private val ACCOUNT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
     private val ITEM = Regex("[A-Z0-9_:;.-]{1,64}")
     private val CHEST = Regex("[0-9a-f]{32}")
     private val RANDOM = Regex("[A-Za-z0-9_-]{32,200}")
@@ -145,33 +148,106 @@ object Messages {
         addProperty("z", ping.z)
     }
 
-    /** A goal of several players. A member without a report has none that is new. */
-    fun goal(event: JsonElement): SharedGoal {
+    /** A goal of several players, still locked. A member without a report has none that is new. */
+    fun lockedGoal(event: JsonElement): LockedGoal {
         topicAndKind(event)
-        return goal(goalId(event), event.field("data"))
+        val data = event.field("data")
+        return LockedGoal(
+            goalId(event),
+            data.text("maker", ACCOUNT),
+            requireNotNull(data.field("started").whole()) { "bad started" },
+            data.oneOf(GoalMembership.entries, "state"),
+            data.text("wanted"),
+            data.byAccount("members") {
+                LockedMember(
+                    it.oneOf(GoalMembership.entries, "state"),
+                    it.asJsonObject["report"]?.let { _ -> it.text("report") },
+                )
+            },
+            requireNotNull(data.field("round").whole()?.takeIf { it in 0..Int.MAX_VALUE }) { "bad round" }.toInt(),
+            data.asJsonObject["ring"]?.let { data.text("ring") },
+            data.byAccount("ringed") { pcs -> texts(pcs, Int.MAX_VALUE).toSet() },
+            data.asJsonObject["pcs"]?.let { data.byAccount("pcs") { it.list(MOST_PCS).map(::card) } },
+        )
+    }
+
+    fun card(json: JsonElement) = CardText(
+        json.text("pc"),
+        json.text("signs"),
+        Proof(
+            requireNotNull(json.field("until").whole()) { "bad until" },
+            json.text("key").bytes(),
+            json.text("mojangs").bytes(),
+            json.text("signature").bytes(),
+        ),
+    )
+
+    fun json(card: CardText) = JsonObject().apply {
+        addProperty("pc", card.pc)
+        addProperty("signs", card.signs)
+        addProperty("until", card.proof.until)
+        addProperty("key", card.proof.key.text())
+        addProperty("mojangs", card.proof.mojangs.text())
+        addProperty("signature", card.proof.signature.text())
+    }
+
+    /** What is in the seal of a goal. */
+    fun wanted(json: JsonElement): Wanted {
+        val (counts, items) = countsAndItems(json)
+        val who =
+            texts(json.field("who"), MOST_ASKED).onEach { require(ACCOUNT.matches(it)) { "a member is no account" } }
+        return Wanted(counts, items, who.toSet(), requireNotNull(json.field("at").whole()) { "bad at" })
+    }
+
+    fun countsAndItems(json: JsonElement) =
+        json.oneOf(GoalCounting.entries, "counts") to amounts(json.field("items"))
+
+    fun json(wanted: Wanted) = wanted(wanted.counts, wanted.items).apply {
+        add("who", texts(wanted.who))
+        addProperty("at", wanted.at)
+    }
+
+    /** What is in the seal of a ring: the round, and the keys with the newest last. */
+    fun ring(json: JsonElement) =
+        requireNotNull(json.field("round").whole()) { "bad round" } to texts(json.field("keys"), MOST_KEYS)
+
+    fun ring(round: Int, keys: List<String>) = JsonObject().apply {
+        addProperty("round", round)
+        add("keys", texts(keys))
+    }
+
+    fun keys(round: Int, rings: List<Pair<PcCard, String>>) = JsonObject().apply {
+        addProperty("round", round)
+        val all = rings.fold(JsonArray()) { all, (card, ring) ->
+            all.apply {
+                add(
+                    JsonObject().apply {
+                        addProperty("account", card.account)
+                        addProperty("pc", card.pc)
+                        addProperty("ring", ring)
+                    },
+                )
+            }
+        }
+        add("rings", all)
     }
 
     fun goalId(event: JsonElement) = event.text("topic").removePrefix("goal/").also {
         require(ACCOUNT.matches(it)) { "bad topic" }
     }
 
+    /** One that was saved on this PC. */
     fun goal(id: String, data: JsonElement): SharedGoal {
-        val wanted = data.field("wanted")
-        val members = data.field("members")
-        require(members.isJsonObject && members.asJsonObject.size() <= MOST_MEMBERS) { "bad members" }
+        val (counts, items) = countsAndItems(data.field("wanted"))
         return SharedGoal(
             id,
             data.text("maker", ACCOUNT),
-            wanted.oneOf(GoalCounting.entries, "counts"),
+            counts,
             requireNotNull(data.field("started").whole()) { "bad started" },
             data.oneOf(GoalMembership.entries, "state"),
-            amounts(wanted.field("items")),
-            members.asJsonObject.asMap().mapValues { (account, member) ->
-                require(ACCOUNT.matches(account)) { "a member is no account" }
-                GoalMember(
-                    member.oneOf(GoalMembership.entries, "state"),
-                    member.asJsonObject["report"]?.let(::report),
-                )
+            items,
+            data.byAccount("members") {
+                GoalMember(it.oneOf(GoalMembership.entries, "state"), it.asJsonObject["report"]?.let(::report))
             },
         )
     }
@@ -205,7 +281,7 @@ object Messages {
         }
     }
 
-    /** As the server would tell it, so that [goal] reads what was saved. */
+    /** What [goal] reads, for the file of this PC. */
     fun json(goal: SharedGoal) = JsonObject().apply {
         addProperty("maker", goal.maker)
         addProperty("started", goal.started)
@@ -235,7 +311,7 @@ object Messages {
         add("items", json(items))
     }
 
-    private fun texts(all: Set<String>) = all.fold(JsonArray()) { list, text -> list.apply { add(text) } }
+    private fun texts(all: Collection<String>) = all.fold(JsonArray()) { list, text -> list.apply { add(text) } }
 
     fun report(own: OwnedItems) = JsonObject().apply {
         addProperty("at", own.at)
@@ -282,29 +358,4 @@ object Messages {
             requireNotNull(it.asString.toIntOrNull()) { "a value is no whole number" }
         },
     )
-
-    private fun JsonElement.whole() =
-        takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asString?.toLongOrNull()
-
-    private fun JsonElement.list(name: String, most: Int): JsonArray {
-        val list = field(name)
-        require(list.isJsonArray && list.asJsonArray.size() <= most) { "bad $name" }
-        return list.asJsonArray
-    }
-
-    private fun <E : Enum<E>> JsonElement.oneOf(all: List<E>, name: String): E {
-        val word = text(name)
-        return requireNotNull(all.find { it.name.lowercase() == word }) { "bad $name" }
-    }
-
-    private fun JsonElement.field(name: String): JsonElement {
-        require(isJsonObject) { "no object" }
-        return requireNotNull(asJsonObject[name]) { "$name is missing" }
-    }
-
-    private fun JsonElement.text(name: String, form: Regex? = null): String {
-        val value = field(name)
-        require(value.isJsonPrimitive && value.asJsonPrimitive.isString) { "$name is no text" }
-        return value.asString.also { require(form == null || form.matches(it)) { "bad $name" } }
-    }
 }

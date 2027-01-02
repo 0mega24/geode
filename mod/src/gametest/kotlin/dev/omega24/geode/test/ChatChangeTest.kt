@@ -1,5 +1,6 @@
 package dev.omega24.geode.test
 
+import dev.omega24.geode.core.plain
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatMotion
 import dev.omega24.geode.mixin.ChatAccessor
@@ -34,6 +35,7 @@ class ChatChangeTest : FabricClientGameTest {
             around("open")
             context.setScreen { null }
             gone()
+            souls()
             context.on { it.options.textBackgroundOpacity().set(before) }
             context.command("chat adds reset")
             context.command("timers on")
@@ -104,10 +106,29 @@ class ChatChangeTest : FabricClientGameTest {
         check(lines().count { it.startsWith("There are blocks") } == 1) { "twice: ${lines()}" }
     }
 
+    /** Both lines of a soul come with each one, and here the guide never told how many you have. */
+    private fun souls() {
+        context.on { it.gui.hud.chat.clearMessages(true) }
+        val others = listOf(
+            "§6Ragnarok §ais ready to use! Press §6§lDROP§a to activate it!",
+            "§cWarning! The instance will close in 10s.",
+            "§eYou left the party.",
+        )
+        for (line in List(SOULS) { listOf(SOUL, TIA) }.flatten() + others) fake.chat(line)
+        still(context)
+        context.takeScreenshot("chat-change-souls")
+        val now = lines()
+        check(now.count { "Fairy Soul" in it } == 1 && now.any { "x$SOULS" in it }) { "souls: $now" }
+        check(now.count { it == TIA.plain } == 1) { "the line about Tia: $now" }
+    }
+
     private fun pristine(count: Int) = "§d§lPRISTINE! §fYou found §a\uE010 Flawed Ruby Gemstone §8x$count§f!"
 
     private companion object {
         const val BLOCKS = "§cThere are blocks in the way!"
+        const val SOUL = "§d§lSOUL! §fYou found a §dFairy Soul§f!"
+        const val TIA = "§7Talk to §dTia the Fairy §7in §bWilderness §7to learn about how souls work!"
+        const val SOULS = 3
         const val ROWS = 6
         const val LINE = 9
         const val FRAMES = 10

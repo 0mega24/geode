@@ -119,8 +119,9 @@ object ChatButtons {
 
     /** Of the world and what the game has on it, only what is behind the chat. */
     private fun Canvas.blur(screen: Screen) {
-        val line = ScreenRectangle(0, screen.height - ChatInput.HIGH, screen.width - BESIDE, ChatInput.HIGH - BESIDE)
-        val chat = ScreenRectangle(0, ChatInput.top, ChatBox.right, line.bottom() - ChatInput.top)
+        val (top, low) = screen.height - ChatInput.HIGH to screen.height - BESIDE
+        val chat = ScreenRectangle(0, ChatInput.top, ChatBox.right, low - ChatInput.top)
+        val line = ScreenRectangle(chat.right(), top, (screen.width - BESIDE - chat.right()).coerceAtLeast(0), low - top)
         if (MenuBlur.ask(WorldRenderTweaks.menuBlur(), listOf(chat, line)) == 0) return
         graphics.nextStratum()
         graphics.blurBeforeThisStratum()

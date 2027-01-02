@@ -41,11 +41,8 @@ class TrimFolder(val path: Path) {
         emptyList()
     }
 
-    fun file(name: String, layer: LayerType): Path? = when (layer) {
-        LayerType.HUMANOID -> name
-        LayerType.HUMANOID_LEGGINGS -> name + LEGS
-        else -> null
-    }?.let { path.resolve("$it.png") }?.takeIf { it.exists() }
+    fun file(name: String, layer: LayerType): Path? =
+        ENDS[layer]?.let { path.resolve("$name$it.png") }?.takeIf { it.exists() }
 
     fun files(name: String) = listOfNotNull(file(name, LayerType.HUMANOID), file(name, LayerType.HUMANOID_LEGGINGS))
 
@@ -65,7 +62,7 @@ class TrimFolder(val path: Path) {
             changed()
             Taken(files.firstOrNull()?.let { trimName(it) }, null)
         } catch (e: IOException) {
-            Taken(null, "Could not copy: ${e.message}")
+            Taken(null, "Could not copy: ${e.message.orEmpty()}")
         }
     }
 
@@ -89,6 +86,7 @@ class TrimFolder(val path: Path) {
 
     companion object {
         private const val LEGS = "_legs"
+        private val ENDS = mapOf(LayerType.HUMANOID to "", LayerType.HUMANOID_LEGGINGS to LEGS)
         private const val WIDE = 64
         private const val WIDEST = 2048
 

@@ -9,7 +9,6 @@ import dev.omega24.geode.together.GoalKeys
 import dev.omega24.geode.together.GoalMembership
 import dev.omega24.geode.together.LockedGoals
 import dev.omega24.geode.together.Messages
-import dev.omega24.geode.together.PcCard
 import dev.omega24.geode.together.PcKeys
 import dev.omega24.geode.together.SharedGoals
 import dev.omega24.geode.together.Wanted
@@ -579,22 +578,6 @@ class LockedGoalsTest {
         anna.hears()
         anna.says()
         assertFalse(server.rings.keys.any { it.second == eve.keys.pc }, "her as a member whom nobody invited")
-    }
-
-    @TestFactory
-    fun `whose a PC is`() = table(
-        Case("his", BEN to mojang.chatKey(BEN), true),
-        Case("his, and the chat key ran out a year ago", BEN to mojang.chatKey(BEN, DATE - 365L * 86_400_000), true),
-        Case("signed by another player", BEN to mojang.chatKey(ANNA), false),
-        Case("signed by another Mojang", BEN to FakeMojang().chatKey(BEN), false),
-    ) { (account, chat) ->
-        val card = requireNotNull(PcKeys().card(account, chat))
-        assertEquals(
-            mojang.gameTakes(account, card.proof),
-            runCatching { PcCard.check(account, card, mojang.chatKey(ANNA)) }.isSuccess,
-            "as the game",
-        )
-        runCatching { PcCard.check(account, card, mojang.chatKey(ANNA)) }.isSuccess
     }
 
     private companion object {

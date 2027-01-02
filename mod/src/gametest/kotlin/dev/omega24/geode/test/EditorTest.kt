@@ -252,12 +252,20 @@ class EditorTest : FabricClientGameTest {
 
     /** What you pick from a list is one step, like a click. */
     private fun picks(scale: Int) {
-        if ("one color" !in Fits.all(context)) return println("no list in the panel: ${Fits.all(context)}")
-        press("one color", scale)
-        press("gold", scale)
+        press("Style", scale)
+        // The middle of the row is below the edge of the panel until then.
+        context.input.scroll(-3.0)
+        context.settle()
+        for (words in listOf("one color", "gold")) {
+            val (x, y) = Fits.find(context, words)
+            context.input.setCursorPos(x, y)
+            context.input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT)
+            context.settle()
+        }
         check(Fits.says(context, "gold")) { "the pick is not in the panel" }
         press("Undo", scale)
         check(Fits.says(context, "one color")) { "Undo of a pick" }
+        press("Place", scale)
     }
 
     private fun pull(scale: Int, x: Int, y: Int, byX: Int, byY: Int) {

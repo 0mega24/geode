@@ -154,6 +154,7 @@ class SettingsTest {
         """{"gamehud.cross":"as in the game"}""" gives """{"gamehud.cross":"vanilla"}""",
         """{"menu.pets":"chest","menu.size":"3"}""" gives """{"menu.pets":"vanilla","menu.size":"3"}""",
         """{"menu.petLevel":false}""" gives """{"menu.petLevel":"100"}""",
+        """{"menu.petLevel":"100 +34"}""" gives """{"menu.petLevel":"100+34"}""",
         """{"tooltips.shines":true}""" gives """{"tooltips.shines":"mythic"}""",
         """{"wiki.reader":"game"}""" gives """{"wiki.reader":"game"}""",
     ) { before -> json(before).also(RenamedValues.ALL::move).toString() }

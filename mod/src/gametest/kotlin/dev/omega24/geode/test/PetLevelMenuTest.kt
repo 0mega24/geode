@@ -34,7 +34,7 @@ class PetLevelMenuTest : FabricClientGameTest {
             listOf("recipes off", "recipes on", "tooltips on").forEach(context::command)
             waitFor(context, { "no item data" }) { SkyItems.catalog != null }
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
-            for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
+            for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100+47", "100 (147)", "100"))) {
                 context.command("menu petLevel $way")
                 context.command("menu pets list")
                 fake.menu("(1/1) Pets", pets())
@@ -82,7 +82,7 @@ class PetLevelMenuTest : FabricClientGameTest {
     private fun skills(fake: FakeSkyBlock) {
         val ways = mapOf(
             PetInfo.TRUE to listOf("Mining 71", "Taming 69", "Foraging 55"),
-            PetInfo.REST to listOf("Mining 60 +11", "Taming 50 +19", "Foraging 54 +1"),
+            PetInfo.REST to listOf("Mining 60+11", "Taming 50+19", "Foraging 54+1"),
             PetInfo.BOTH to listOf("Mining 60 (71)", "Taming 50 (69)", "Foraging 54 (55)"),
             PetInfo.WRITTEN to listOf("Mining 60", "Taming 50", "Foraging 54"),
         )
@@ -114,7 +114,7 @@ class PetLevelMenuTest : FabricClientGameTest {
             context.settle()
             val start = Fits.find(context, NAMES[0])
             context.input.setCursorPos(start.first, start.second)
-            for ((i, shown) in listOf("147", "100 +47", "100 (147)", "100").withIndex()) {
+            for ((i, shown) in listOf("147", "100+47", "100 (147)", "100").withIndex()) {
                 val all = texts("button $look $width ${i + 1}")
                 check(shown in all && NAMES[i] in all) { "${NAMES[i]}: the $look has $all" }
                 val at = Fits.find(context, NAMES[i])
@@ -173,9 +173,9 @@ class PetLevelMenuTest : FabricClientGameTest {
         context.setScreen { null }
         fake.menu("(1/1) Pets", pets())
         context.hover(BAL)
-        texts("apart").let { check("[Lvl 100 +47] Bal" in it && "100 (147)" in it) { "not both ways: $it" } }
+        texts("apart").let { check("[Lvl 100+47] Bal" in it && "100 (147)" in it) { "not both ways: $it" } }
         context.command("tooltips petLevel reset")
-        texts("joined").let { check("[Lvl 100 +47] Bal" !in it) { "the tooltip does not follow: $it" } }
+        texts("joined").let { check("[Lvl 100+47] Bal" !in it) { "the tooltip does not follow: $it" } }
         fake.closeMenu()
     }
 
@@ -194,7 +194,7 @@ class PetLevelMenuTest : FabricClientGameTest {
             world.server.runCommand("execute at @p rotated as @p run summon armor_stand ^ ^1 ^$far $tag")
         }
         context.command("gear on")
-        for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
+        for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100+47", "100 (147)", "100"))) {
             context.command("menu petLevel $way")
             for (gear in listOf("on", "off")) {
                 context.command("gear pet $gear")
@@ -256,6 +256,6 @@ class PetLevelMenuTest : FabricClientGameTest {
         /** The names stand at the left of the button, so their middles are not the same. */
         const val WIDEST = 20
         const val OWN = "Pet level"
-        val NAMES = listOf("true level", "100 +extra", "100 (true)", "SkyBlock level")
+        val NAMES = listOf("true level", "100+extra", "100 (true)", "SkyBlock level")
     }
 }

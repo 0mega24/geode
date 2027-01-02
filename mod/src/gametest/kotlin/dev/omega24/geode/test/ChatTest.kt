@@ -219,7 +219,10 @@ class ChatTest : FabricClientGameTest {
         waitFor(context, { "sent: $sent" }) { sent.lastOrNull() == "pc " + "a wave ".repeat(LONG).trim() }
 
         open()
-        press(context.on { it.font.width("AllPl") + 19.0 }, null, InputConstants.MOUSE_BUTTON_RIGHT, TABS)
+        val (x, y) = Fits.find(context, "Players")
+        context.input.setCursorPos(x, y)
+        context.input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT)
+        context.settle()
         check(context.on { OpenTabs.beside } == setOf(ChatTab.PLAYERS)) { "beside: ${OpenTabs.beside}" }
         check(lines().any { "not seen at all" in it } && lines().none { "Stash" in it }) { "both: ${lines()}" }
         context.takeScreenshot("chat-tabs-both")
@@ -393,15 +396,16 @@ class ChatTest : FabricClientGameTest {
 
     /** What a level gave stands behind it, and each sign of a stat is as small as its name. */
     private fun levels() {
-        LEVEL.forEach(fake::chat)
+        atOnce(*LEVEL.toTypedArray())
         fake.chat("§a+5 Kill Combo §3+5☯ Combat Wisdom")
+        context.settle()
+        context.takeScreenshot("chat-level-gains")
         val said = "Zombie Villager bestiary 4 > 5: +3 Magic Find, +3 Strength, +2% coins, +50% XP Orbs, +1 SkyBlock XP"
         waitFor(context, { "${lines().take(4)}" }) { said in lines() && lines().any { "Combat Wisdom" in it } }
         val high = context.on { game ->
             listOf("☯", "A").map { (game.font.prepareText(it, 0f, 0f, -1, false, 0).bounds() ?: error(it)).height() }
         }
         check(high[0] <= high[1]) { "the sign of Wisdom and a letter are $high high" }
-        context.takeScreenshot("chat-levels")
     }
 
     /** Potions, abilities and an event level are one short line, and nobody near you has died. */
@@ -511,9 +515,6 @@ class ChatTest : FabricClientGameTest {
         /** Words for more than the width of the window. */
         const val LONG = 24
         val SWITCHES = listOf("keep", "send", "combine")
-
-        /** The middle of the upper row of tabs: two rows, 20 lines and what you write are below its top. */
-        const val TABS = 217.0
 
         /** 1, 10 to 19, 21 and 31. */
         const val HITS = 13

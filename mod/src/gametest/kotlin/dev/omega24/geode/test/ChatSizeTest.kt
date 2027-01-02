@@ -74,8 +74,8 @@ class ChatSizeTest : FabricClientGameTest {
 
     /** From the words [above] to the topmost of the few messages there is nothing. */
     private fun isRightAbove(where: String, above: String) {
-        val scale = context.on { it.window.guiScale }
-        val gap = (Fits.find(context, "Few, number 0").second - Fits.find(context, above).second) / scale
+        val (scale, topmost) = context.on { it.window.guiScale to ChatBox.boxes().first().first }
+        val gap = topmost - Fits.find(context, above).second / scale
         if (gap > NEXT) wrong += "$where: $gap from $above to the topmost message"
     }
 
@@ -225,8 +225,8 @@ class ChatSizeTest : FabricClientGameTest {
         const val FEW = 2
         const val LINE = 9
 
-        /** From the words of a tab or of a box to those of the message below it. */
-        const val NEXT = 15
+        /** From the middle of the words of a tab or of a box to the message below it. */
+        const val NEXT = 10
         val ONE_ROW = setOf("user", "640")
 
         /** From the lowest line of the chat to the end of the screen, as the game has it. */

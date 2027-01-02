@@ -291,7 +291,8 @@ class MenuPage(
             }
         }
         val (first, second) = beside.map { if (it == null) 0 else it.at.width() + gap }
-        val before = first + if (left == null) 0 else left.width + gap
+        val isHead = SideSketch.look == "head" && left != null
+        val before = first + if (left == null || isHead) 0 else left.width + gap
         val edge = fit.edge(unit)
         val (narrow, broad) = listOf(widths.first, widths.last).map {
             if (fit.isSteady) it * now.guiScale - before else it * unit
@@ -301,7 +302,10 @@ class MenuPage(
         val isBelow = hasSides && !isBeside && fit.fixed == null
         val all = if (isBelow) sides.left.parts(pieces) + content + sides.right.parts(pieces) else listOf(content)
         val inside = if (all.size > 1) pieces.groups(*all.toTypedArray()) else content
-        val parts = CardParts(pieces, still, inside, edge)
+        val head = left?.takeIf { isHead }?.let { row ->
+            StillParts({ Box(row.width) { FinishedLayout(emptyList(), it, row.height) } }, still.foot)
+        }
+        val parts = CardParts(pieces, head ?: still, inside, edge)
         val wish = ((parts.need + unit - 1) / unit * unit).coerceIn(narrow, broad)
         val wide = minOf(wish, room - before - second) / unit * unit
         val card = parts.lay(wide, fit.within(high, unit), fit.isFull, scrolls[0])
@@ -312,7 +316,8 @@ class MenuPage(
         val placed =
             beside.zip(listOf(x - first, x + wide + gap)) { one, start -> one?.moved(start, y) }.filterNotNull()
         val fits = wide >= fit.least(wish, inside.least + 2 * edge, unit) && tall <= high
-        return Whole(unit, left?.moved(x - before, y)?.marks.orEmpty(), card.moved(x, y), placed) to fits
+        val at = if (isHead) x + wide - edge - checkNotNull(left).width to y + edge else x - before to y
+        return Whole(unit, left?.moved(at.first, at.second)?.marks.orEmpty(), card.moved(x, y), placed) to fits
     }
 
     private fun SideCard?.parts(pieces: StyledComponents) = this?.parts(pieces).orEmpty()

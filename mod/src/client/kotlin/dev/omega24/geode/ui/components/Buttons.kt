@@ -25,7 +25,12 @@ private const val BUTTON = 16
 private const val MAIN = 20
 
 /** A picture with one pixel around it. */
-private const val RAIL = Picture.SIDE + 2
+private val RAIL get() = if (SideSketch.look == "now") Picture.SIDE + 2 else 13
+
+object SideSketch {
+    @JvmStatic
+    var look = "now"
+}
 
 /** What the [Rail] leaves free. */
 internal val SPARE = Drawing {}
@@ -129,9 +134,10 @@ fun StyledComponents.dropDown(now: Component, wide: Int, tip: Tip? = null, picks
  * What gets you away from a page, at its left and outside of the card, so that the card has only content: the way back,
  * the pages, and the buttons of the chest. A new column begins where [height] ends; the first is next to the card.
  */
-fun StyledComponents.rail(rail: Rail, height: Int, hasNames: Boolean = false): Box {
+fun StyledComponents.rail(rail: Rail, height: Int, named: Boolean = false): Box {
+    val hasNames = named || SideSketch.look == "words"
     val side = RAIL * unit
-    val name = if (hasNames) rail.pages.maxOf { builder.width(Component.literal(it.title)) } + 2 * Space.APART else 0
+    val name = if (hasNames) (rail.pages + rail.buttons).maxOf { builder.width(Component.literal(it.title)) } + 2 * Space.APART else 0
     val broad = side + name * unit
     val groups = listOf(listOfNotNull(rail.back), rail.pages, rail.buttons).filter { it.isNotEmpty() }
     val columns = mutableListOf(mutableListOf<Pair<PageButton, Int>>())
@@ -148,6 +154,13 @@ fun StyledComponents.rail(rail: Rail, height: Int, hasNames: Boolean = false): B
         y += (Space.APART - Space.NEAR) * unit
     }
     val step = broad + Space.NEAR * unit
+    if (SideSketch.look == "head") {
+        val all = groups.flatten()
+        val from = if (rail.hasSpare) 1 else 0
+        val marks = all.flatMapIndexed { i, one -> press(one, side, false).moved((i + from) * step, 0).marks }
+        val wide = (all.size + from) * step - Space.NEAR * unit
+        return Box(wide) { FinishedLayout(marks + Mark(SPARE, 0, 0, side, side), wide, side) }
+    }
     val marks = columns.asReversed().flatMapIndexed { i, column ->
         column.flatMap { (press, top) -> press(press, broad, hasNames).moved(i * step, top).marks }
     }
@@ -171,7 +184,15 @@ private fun StyledComponents.press(press: PageButton, wide: Int, hasName: Boolea
             val isBright = isLit || press.isChosen
             key(width, height, isLit, press.isChosen)
             val edge = (height - Picture.SIDE) / 2
-            picture.draw(graphics, press.stack, if (hasName) edge else (width - Picture.SIDE) / 2, edge)
+            val sign = if (press.title.startsWith("Next")) ">" else if (press.title.startsWith("Previous")) "<" else null
+            when {
+                SideSketch.look == "now" ->
+                    picture.draw(graphics, press.stack, if (hasName) edge else (width - Picture.SIDE) / 2, edge)
+
+                sign != null -> text(sign, 4, 3, Theme.text)
+
+                else -> at(1f, 1f, 11f / 16) { picture.draw(graphics, press.stack, 0, 0) }
+            }
             val y = (height - LayoutBuilder.LETTER) / 2
             if (hasName) text(title, height + Space.APART, y, if (isBright) Theme.text else Theme.quiet)
         }

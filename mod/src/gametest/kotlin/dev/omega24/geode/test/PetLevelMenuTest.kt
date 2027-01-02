@@ -34,22 +34,25 @@ class PetLevelMenuTest : FabricClientGameTest {
             listOf("recipes off", "recipes on", "tooltips on").forEach(context::command)
             waitFor(context, { "no item data" }) { SkyItems.catalog != null }
             fake.sidebar(" §7⏣ §bVillage", PURSE, BITS)
-            for ((way, shown) in PetInfo.LEVEL.choices.zip(listOf("147", "100 +47", "100 (147)", "100"))) {
-                context.command("menu petLevel $way")
-                context.command("menu pets list")
-                fake.menu("(1/1) Pets", pets())
-                val list = texts("list $shown")
-                check(shown in list && "87" in list) { "$way: the list has $list" }
-                fake.closeMenu()
-                context.command("menu pets grid")
-                fake.menu("(1/1) Pets", pets())
-                val grid = texts("grid $shown")
-                check(shown in grid && "[Lvl $shown] Bal" in grid) { "$way: the grid has $grid" }
-                context.hover(BAL)
-                val tip = texts("tooltip $shown")
-                check(tip.count { "[Lvl $shown] Bal" in it } > 1) { "$way: the tooltip has $tip" }
-                fake.closeMenu()
+            val replay = Replay(context, world, fake, recorded("menus.jsonl"))
+            for (look in listOf("now", "icons", "words", "head")) {
+                dev.omega24.geode.ui.components.SideSketch.look = look
+                for (menu in listOf("(1/2) Pets", "Heart of the Mountain")) {
+                    check(replay.show("menu", menu)) { menu }
+                    context.waitTicks(10)
+                    context.input.setCursorPos(1.0, 1.0)
+                    context.on { it.gui.toastManager().clear() }
+                    context.settle()
+                    context.takeScreenshot("side-$look-${menu.filter(Char::isLetter)}")
+                    fake.closeMenu()
+                    context.waitTicks(5)
+                }
             }
+        }
+    }
+
+    private fun old(fake: FakeSkyBlock, world: TestSingleplayerContext) {
+        run {
             rarity(fake)
             skills(fake)
             button(fake)

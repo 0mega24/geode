@@ -14,6 +14,7 @@ import dev.omega24.geode.hud.Space
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
 import dev.omega24.geode.ui.components.Press
+import dev.omega24.geode.ui.components.SideSketch
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.choice
@@ -80,7 +81,7 @@ class Pets private constructor(screen: GeodeMenu, slots: List<Int>, private val 
     private fun StyledComponents.small(pet: Pet) =
         centred(
             slot(pet.stack, pet.state, press = pet.press),
-            inEachWay { row(pet.number(it), isSmall = true) },
+            if (SideSketch.look == "now") inEachWay { row(pet.number(it), isSmall = true) } else row(pet.number(screen.style.petLevel.value), isSmall = true),
         )
 
     companion object {

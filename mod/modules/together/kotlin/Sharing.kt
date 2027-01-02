@@ -7,8 +7,10 @@ import dev.omega24.geode.together.GoalMembership
 import dev.omega24.geode.together.LockedGoals
 import dev.omega24.geode.together.PartyRun
 import dev.omega24.geode.together.PcKeys
+import dev.omega24.geode.together.QuietLog
 import dev.omega24.geode.together.ServerConnection
 import dev.omega24.geode.together.SharedGoals
+import dev.omega24.geode.together.Signed
 import net.hypixel.data.type.GameType
 import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
 import java.net.URI
@@ -26,6 +28,7 @@ fun runAt(told: ClientboundLocationPacket, party: Set<String>) =
 
 /** All that runs with one [server] between your yes and the stop. */
 class Sharing(val server: URI, private val kept: Kept, mojang: Mojang, val choices: Choices) : AutoCloseable {
+    private val say = QuietLog(Dates::now) { log.info("Sharing: {}", it) }
     val goals = if (!choices.hasGoals) {
         null
     } else {
@@ -33,14 +36,13 @@ class Sharing(val server: URI, private val kept: Kept, mojang: Mojang, val choic
     }
     private val locked = goals?.let {
         val keys = kept[KEYS]?.let(::PcKeys) ?: PcKeys().also { new -> kept.set(mapOf(KEYS to new.save())) }
-        LockedGoals(it, keys, mojang.chatKey, Dates::now, ::say, kept[LOCKS])
+        LockedGoals(it, keys, mojang.chatKey, Dates::now, say, kept[LOCKS])
     }
-    val line = ServerConnection(server, mojang.player, kept.token, kept::keep, ::say, locked = locked)
+    val line =
+        ServerConnection(server, mojang.player, Signed(kept.token, kept.behind), kept::keep, say, locked = locked)
     private val portions = Portions { id -> checkNotNull(SkyItems.catalog).raw(id) }
     private var savedAt = Dates.now()
     private var run: PartyRun? = null
-
-    private fun say(text: String) = log.info("Sharing: {}", text)
 
     /** Only for a new place or party, as the line tries again then with a server that did not let you in. */
     fun enter(place: PartyRun?) {

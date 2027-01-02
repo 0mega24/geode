@@ -34,12 +34,18 @@ class ShareScreenTest : FabricClientGameTest {
         }
     }
 
-    /** It answers nobody: that somebody calls is all there is to know. */
+    /** It only says who stands before it: that somebody calls is all there is to know. */
     private fun count(server: ServerSocket) {
         while (!server.isClosed) {
             val line = runCatching { server.accept() }.getOrNull() ?: return
             calls.incrementAndGet()
-            line.close()
+            line.use {
+                val said = """{"word":"${"w".repeat(43)}","behind":"Cloudflare"}"""
+                it.getInputStream().read(ByteArray(LONGEST))
+                it
+                    .getOutputStream()
+                    .write("HTTP/1.1 200 OK\r\nContent-Length: ${said.length}\r\n\r\n$said".toByteArray())
+            }
         }
     }
 
@@ -62,6 +68,11 @@ class ShareScreenTest : FabricClientGameTest {
         sees(QUESTION, server)
         click("Yes, share")
         waitFor(context, { "nobody calls after the yes" }) { calls.get() > 0 }
+        waitFor(context, { "it does not ask again" }) { "Cloudflare stands before this server" in Fits.all(context) }
+        context.takeScreenshot("share-question-behind")
+        val before = calls.get()
+        click("Yes, share")
+        waitFor(context, { "nobody calls after the second yes" }) { calls.get() > before }
     }
 
     private fun page(file: String) {
@@ -100,5 +111,6 @@ class ShareScreenTest : FabricClientGameTest {
 
     private companion object {
         const val QUESTION = "What goes to this server"
+        const val LONGEST = 8192
     }
 }

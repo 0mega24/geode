@@ -9,6 +9,7 @@ import dev.omega24.geode.module.together.answered
 import dev.omega24.geode.module.together.runAt
 import dev.omega24.geode.module.together.serverOf
 import dev.omega24.geode.together.PartyRun
+import dev.omega24.geode.together.QuietLog
 import net.hypixel.data.type.GameType
 import net.hypixel.data.type.LobbyType
 import net.hypixel.data.type.ServerType
@@ -24,6 +25,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.getPosixFilePermissions
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -73,6 +75,45 @@ class ShareTest {
         val kept = Kept(folder, URI("https://one.example"))
         kept.set(mapOf("yes" to JsonPrimitive(0)))
         assertFalse(kept.isAllowed)
+    }
+
+    @Test
+    fun `a new company before the server needs a new yes`() {
+        val kept = Kept(folder, URI("https://one.example"))
+        kept.allow(5)
+        kept.askAgain("Cloudflare")
+        assertFalse(kept.isAllowed)
+        kept.allow(6)
+        val again = Kept(folder, URI("https://one.example"))
+        assertEquals(true to "Cloudflare", again.isAllowed to again.behind)
+    }
+
+    @Test
+    fun `the page knows what a delete leaves on this PC`() {
+        val kept = Kept(folder, URI("https://one.example"))
+        kept.allow(5)
+        for (name in listOf("one.example-copy", "one.example-broken-2027-01-01_00-00-00", "two.example-copy")) {
+            folder.resolve("$name.json").writeText("{}")
+        }
+        kept.forget()
+        assertEquals(
+            listOf("one.example-broken-2027-01-01_00-00-00.json", "one.example-copy.json"),
+            kept.rest().map { it.name },
+        )
+    }
+
+    @Test
+    fun `a server cannot fill the log`() {
+        var now = 0L
+        val lines = ArrayList<String>()
+        val log = QuietLog({ now }, lines::add)
+        log("no\r\n[12:00] forged \u2028" + "x".repeat(500))
+        assertEquals("no [12:00] forged " + "x".repeat(180), lines.single())
+        repeat(100) { log("again") }
+        assertEquals(20, lines.size)
+        now = 60_000
+        log("later")
+        assertEquals("later", lines.last())
     }
 
     @Test

@@ -5,9 +5,6 @@ import com.google.gson.JsonObject
 import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpRequest.BodyPublishers
-import java.net.http.HttpResponse.BodyHandlers
 import java.net.http.WebSocket
 import java.net.http.WebSocketHandshakeException
 import java.nio.ByteBuffer
@@ -22,31 +19,24 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Who plays. [join] tells Mojang what we join, and throws an [IOException] when that fails. The Minecraft token stays in
- * there and never gets to the [ServerConnection].
- */
-class Player(val name: String, val id: String, val join: (String) -> Unit)
-
-/**
  * One WebSocket to the server, which may break at any time and comes back by itself. It works on threads of its own: the
  * game calls [enter] and [see] and reads [facts] and the goals, and none of these waits for the network.
  *
- * [token] is the one from last time, and [keep] stores a new one. It belongs to this [address] only.
+ * [signed] is from last time, and [keep] stores a new token. Both belong to this [address] only.
  * [now] counts nanoseconds from any start. The [locked] goals go over the same line, whenever it is there.
  */
 class ServerConnection(
     private val address: URI,
     private val player: Player,
-    @Volatile private var token: String? = null,
+    private val signed: Signed = Signed(),
     private val keep: (String) -> Unit = {},
     private val log: (String) -> Unit = {},
     private val waits: Waits = Waits(),
     private val now: () -> Long = System::nanoTime,
     private val locked: LockedGoals? = null,
 ) : AutoCloseable {
-    enum class ConnectionState { APART, TOGETHER, REFUSED }
-
-    private class Refused : IOException("the server does not let this account in")
+    /** In the last three nothing more is asked. Only a new place is a new try for who was refused. */
+    enum class ConnectionState { APART, TOGETHER, REFUSED, DELETED, BEHIND }
 
     val facts = PartyFacts(player.id)
     private val goals = locked?.goals
@@ -55,7 +45,14 @@ class ServerConnection(
     var state = ConnectionState.APART
         private set
 
+    /** Who stands before this server, as it says at a sign-in. */
+    val behind get() = signIn.behind
+
+    @Volatile
+    private var token = signed.token
+
     private val http = HttpClient.newBuilder().connectTimeout(ANSWER).build()
+    private val signIn = SignIn(address, player, signed, http)
     private val lock = ReentrantLock()
 
     /** Held while something is said, so nothing counts as said over a new line that went over the old one. */
@@ -99,9 +96,9 @@ class ServerConnection(
 
     private fun listen() = eachTime(
         waits.between,
-        { facts.run != null && state != ConnectionState.REFUSED && (token != null || maySignIn()) },
+        { facts.run != null && state in GOING && (token != null || maySignIn()) },
     ) {
-        val pass = token ?: signIn()
+        val pass = token ?: newToken()
         speaking.withLock {
             greeted = null
             facts.sayAllAgain()
@@ -119,7 +116,7 @@ class ServerConnection(
             open.awaitEnd()
         } finally {
             lock.withLock {
-                state = ConnectionState.APART
+                if (state == ConnectionState.TOGETHER) state = ConnectionState.APART
                 line = null
             }
             open.end()
@@ -257,6 +254,10 @@ class ServerConnection(
                 forget(pass)
             }
 
+            "deleted" -> {
+                lock.withLock { state = ConnectionState.DELETED }
+            }
+
             "goals" -> {
                 locked?.keepOnly(Messages.goalIds(event))
             }
@@ -308,30 +309,14 @@ class ServerConnection(
 
     private fun isOver(wait: Duration, since: Long?) = since == null || now() - since >= wait.toNanos()
 
-    private fun signIn(): String {
-        val word = Messages.word(ask("/v1/login", BodyPublishers.noBody()))
-        if (facts.run == null) throw IOException("no sign-in while the game is on no server")
-        askedMojang = now()
-        player.join(Messages.join(address.authority.lowercase(), word))
-        val new = Messages.token(ask("/v1/login/check", json(Messages.check(player.name, player.id, word))))
-        token = new
-        keep(new)
-        return new
-    }
-
-    private fun ask(path: String, body: HttpRequest.BodyPublisher): JsonElement {
-        val request = HttpRequest
-            .newBuilder(address.resolve(path))
-            .timeout(ANSWER)
-            .POST(body)
-            .build()
-        val answer = http.send(request, BodyHandlers.limiting(BodyHandlers.ofString(), LONGEST_ANSWER))
-        if (answer.statusCode() == UNKNOWN) throw Refused()
-        if (answer.statusCode() !in GOOD) throw IOException("the server answers ${answer.statusCode()}")
-        return Messages.parse(answer.body())
-    }
-
-    private fun json(body: JsonElement) = BodyPublishers.ofString(body.toString())
+    private fun newToken() = signIn
+        .ask {
+            if (facts.run == null) throw IOException("no sign-in while the game is on no server")
+            askedMojang = now()
+        }.also {
+            token = it
+            keep(it)
+        }
 
     private fun <T> CompletableFuture<T>.orFail(): T = try {
         get(ANSWER.toNanos(), TimeUnit.NANOSECONDS)
@@ -365,8 +350,8 @@ class ServerConnection(
         try {
             work()
             return true
-        } catch (e: Refused) {
-            lock.withLock { state = ConnectionState.REFUSED }
+        } catch (e: SignInEnded) {
+            lock.withLock { state = e.state }
             log("Sharing failed: ${e.message}")
         } catch (e: IOException) {
             log("Server not responding: ${e.message}")
@@ -380,12 +365,9 @@ class ServerConnection(
 
     private companion object {
         val HERE = setOf("localhost", "127.0.0.1", "[::1]")
-        val ANSWER: Duration = Duration.ofSeconds(10)
-        val GOOD = 200..299
-        const val UNKNOWN = 401
+        val GOING = setOf(ConnectionState.APART, ConnectionState.TOGETHER)
         const val MOST_AT_ONCE = 20
         const val MOST_MEMBERS = 32
-        const val LONGEST_ANSWER = 64L * 1024
         const val LONGEST = 1024 * 1024
     }
 }

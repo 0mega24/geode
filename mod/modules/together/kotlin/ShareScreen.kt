@@ -32,6 +32,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
 
     /** The goal and the account that you pressed once to put out. */
     private var out: Pair<String, String>? = null
+    private val rest = main.rest()
     private val page = MenuPage(
         widths = WIDTH..WIDTH,
         still = StillParts(top = { headline("Sharing", main.server?.let { "§b${it.authority}" }.orEmpty()) }),
@@ -105,7 +106,7 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
         }
         val words = when (goal.state) {
             GoalMembership.INVITED -> "§eInvitation from "
-            GoalMembership.JOINED -> "§7With "
+            GoalMembership.JOINED -> if (who.isEmpty()) "§7With nobody yet" else "§7With "
             GoalMembership.LEFT -> "§8You left "
         }
         val items = goal.items.map { (item, amount) ->
@@ -153,10 +154,11 @@ class ShareScreen(private val main: Main, private val parent: Screen?) :
             },
         )
         val about = "§7Delete all takes it from the server and from this PC. " +
-            "The goals that you made end, and sharing is off. A copy from before an update keeps it for up to 30 days"
+            "The goals that you made end, and sharing is off, soon also on your other PCs. A copy from before an update keeps it for up to 30 days"
         return list(
             "What the server has of you",
-            listOf(text(about, isSmall = true), flow(buttons)) + main.answer.map { text(it) },
+            listOf(text(about, isSmall = true)) + rest.map { text("§7Stays on this PC: §f$it", isSmall = true) } +
+                flow(buttons) + main.answer.map { text(it) },
         )
     }
 

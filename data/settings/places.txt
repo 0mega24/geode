@@ -85,7 +85,7 @@ protect | protect.itemKey=Lock item key | protect.slotKey=Lock slot key | protec
 wiki | wiki.key=Wiki key | wiki.reader=Open wiki in
 # Item tooltips | tag | Stats, enchants and layout
 ## Layout and size
-tooltips | tooltips.design=Tooltip design | tooltips.rarity=Rarity style | tooltips.size=Stat and title size | tooltips.textSize=Description text size | tooltips.enchantSize=Enchant text size | tooltips.narrowest=Minimum width | tooltips.widest=Maximum width | tooltips.height=Maximum height | tooltips.scroll=Scrollable tooltips | tooltips.line=Header line | tooltips.buttons=Buttons in Geode style + tooltips.shines=Glint from rarity
+tooltips | tooltips.design=Tooltip design | tooltips.rarity=Rarity style | tooltips.size=Stat and title size | tooltips.textSize=Description text size | tooltips.enchantSize=Enchant text size | tooltips.narrowest=Minimum width | tooltips.widest=Maximum width | tooltips.height=Maximum height | tooltips.scroll=Scrollable tooltips (Alt over lists) | tooltips.line=Header line | tooltips.buttons=Buttons in Geode style + tooltips.shines=Glint from rarity
 ## Compact and full tooltips
 tooltips.calm=Compact tooltips without Alt | tooltips.wholeKey=Full tooltip key | tooltips.adviceKey=Details key | tooltips.hint=Show key hints | tooltips.wornSet=Show armor set with Shift | tooltips.order=Tooltip order without Alt | tooltips.altOrder=Tooltip order with Alt
 > Gemstones, boosters and parts | Enchants | Stats

@@ -72,7 +72,7 @@ class MenuKey(val key: String, val stack: ItemStack, val slot: Slot?, val menu: 
     var isUsed = false
 }
 
-/** The lines of a tooltip, which may be changed. */
+/** The lines of a tooltip, which may be changed. Without a [stack] they are words of ours. */
 class Tooltip(val stack: ItemStack, val lines: MutableList<Component>)
 
 /** What stands in the upper part of an open menu. */
@@ -208,6 +208,11 @@ object Menus {
             tooltip.send(Tooltip(stack, lines))
             lines.replaceAll(RomanLevels::inNumbers)
         }
+
+    /** What [words] of ours look like under the mouse: as all tooltips. */
+    fun said(words: String): List<Component> = mutableListOf<Component>(Component.literal(words)).also {
+        if (isActive) tooltip.send(Tooltip(ItemStack.EMPTY, it))
+    }
 
     fun drawBehind(graphics: GuiGraphicsExtractor, slot: Slot) {
         if (isActive) behindItem.sendIfHeard { view(graphics, slot) }

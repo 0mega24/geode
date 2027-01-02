@@ -1,9 +1,9 @@
 package dev.omega24.geode.module.tooltips
 
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Icon
 import dev.omega24.geode.hud.Shape
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.clip
 import dev.omega24.geode.ui.components.Ink

@@ -1,11 +1,13 @@
 package dev.omega24.geode.ui.components
 
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Hud
 import dev.omega24.geode.hud.HudSpace
 import dev.omega24.geode.hud.Space
 import dev.omega24.geode.hud.Style
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.clip
@@ -40,14 +42,31 @@ class PageFit(
     val hasGround: Boolean = true,
     /** In pixels of the game. What is higher scrolls. */
     val most: Int? = null,
+    /**
+     * The widths are those of the card with its rail, in pixels of the game also where it is drawn smaller, and only the
+     * window says how large the letters are. So pages of one screen stand in one place, whatever is on them.
+     */
+    val isSteady: Boolean = false,
 ) {
     internal fun edge(unit: Int) = if (hasGround) Space.EDGE * unit else 0
+
+    /** How wide a card must be that wants [wish], and that says less than it should with less than [need]. */
+    internal fun least(wish: Int, need: Int, unit: Int) =
+        if (isSteady) STEADY * unit else minOf(wish, maxOf(LEAST * unit, need))
 
     /** As much of [room] as it may be high. */
     internal fun within(room: Int, unit: Int) = minOf(room, most?.times(unit) ?: room)
 
     /** How high it stands in the window, with [all] of its cards. */
     internal fun high(all: Int, unit: Int) = fixed?.times(unit) ?: all
+
+    private companion object {
+        /** The narrowest card that is worth having one beside it. */
+        const val LEAST = 160
+
+        /** The same for a page that stands in one place: its lines have room in it. */
+        const val STEADY = 340
+    }
 }
 
 /**
@@ -82,9 +101,14 @@ class MenuPage(
     private val hasSides = sides.left != null || sides.right != null
     private val scale get() = laidFor?.guiScale ?: 1
 
-    /** What the mouse is on. */
+    /** What the mouse is on, and where that is in pixels of the game. */
     var pointed: Touch? = null
         private set
+    private var pointedAt = ScreenRectangle.empty()
+    private val isOnRail get() = pointed != null && whole?.rail.orEmpty().any { it.what === pointed }
+
+    /** Where the tooltip of a button of the rail stands while the mouse is on one. */
+    val besideRail get() = if (isOnRail) BesidePage.ofRail(pointedAt) else null
 
     /** The page has something new to say. It stays where you scrolled it. */
     fun renew() {
@@ -111,6 +135,9 @@ class MenuPage(
 
     /** Where the card is, in pixels of the game. */
     val card get() = whole?.main?.at?.inGame() ?: ScreenRectangle.empty()
+
+    /** Where all of it is, with its rail and its sides. */
+    val place get() = ScreenRectangle(left, card.top(), right - left, card.height())
 
     /** Where the page begins at the left, with its rail. */
     val left get() = whole?.still?.minOfOrNull { it.x }?.floorDiv(scale) ?: 0
@@ -176,10 +203,12 @@ class MenuPage(
         val whole = whole ?: return
         pointed = null
         mouse = ScreenPosition(clicks.mouseX, clicks.mouseY)
+        if (whole.cards.any { it.most > 0 && it.at.inGame().containsPoint(mouse.x, mouse.y) }) TallTooltip.giveWay()
         whole.still.forEach { canvas.touch(it, clicks, null, hole) }
         whole.cards.forEach { canvas.show(it, whole.unit, clicks) }
         canvas.live(whole, clicks)
-        pointed?.press?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY, card)
+        val beside = besideRail ?: BesidePage(pointedAt, place)
+        pointed?.press?.tip?.show(canvas.graphics, clicks.mouseX, clicks.mouseY, beside)
     }
 
     /** What lives in the window. It counts in pixels of the game. */
@@ -216,7 +245,10 @@ class MenuPage(
         val at = seen(mark, card?.view)?.inGame() ?: return
         (mark.what as? Touch)?.let { touch ->
             touch.isLit = touch.isAlive && clicks.over(at.left(), at.top(), at.width(), at.height())
-            if (touch.isLit) pointed = touch
+            if (touch.isLit) {
+                pointed = touch
+                pointedAt = at
+            }
             touch.press.click?.let { clicks.spot(at.left(), at.top(), at.width(), at.height(), it) }
         }
         (mark.what as? Controls)?.let { controls ->
@@ -268,13 +300,16 @@ class MenuPage(
         val (first, second) = beside.map { if (it == null) 0 else it.at.width() + gap }
         val before = first + if (left == null) 0 else left.width + gap
         val edge = fit.edge(unit)
-        val most = minOf(room - before - second, widths.last * unit) - 2 * edge
+        val (narrow, broad) = listOf(widths.first, widths.last).map {
+            if (fit.isSteady) it * now.guiScale - before else it * unit
+        }
+        val most = minOf(room - before - second, broad) - 2 * edge
         val content = pieces.content().within(most)
         val isBelow = hasSides && !isBeside && fit.fixed == null
         val all = if (isBelow) sides.left.parts(pieces) + content + sides.right.parts(pieces) else listOf(content)
         val inside = if (all.size > 1) pieces.groups(*all.toTypedArray()) else content
         val parts = CardParts(pieces, still, inside, edge)
-        val wish = ((parts.need + unit - 1) / unit * unit).coerceIn(widths.first * unit, widths.last * unit)
+        val wish = ((parts.need + unit - 1) / unit * unit).coerceIn(narrow, broad)
         val wide = minOf(wish, room - before - second) / unit * unit
         val card = parts.lay(wide, fit.within(high, unit), fit.isFull, scrolls[0])
         val tall = maxOf(left?.height ?: 0, (beside + card).maxOf { it?.at?.height() ?: 0 })
@@ -283,7 +318,7 @@ class MenuPage(
         val y = (margin + (high - fit.high(tall, unit)) / 2) / unit * unit
         val placed =
             beside.zip(listOf(x - first, x + wide + gap)) { one, start -> one?.moved(start, y) }.filterNotNull()
-        val fits = wide >= minOf(wish, maxOf(LEAST * unit, inside.least + 2 * edge)) && tall <= high
+        val fits = wide >= fit.least(wish, inside.least + 2 * edge, unit) && tall <= high
         return Whole(unit, left?.moved(x - before, y)?.marks.orEmpty(), card.moved(x, y), placed) to fits
     }
 
@@ -292,8 +327,6 @@ class MenuPage(
     private val Rail.isEmpty get() = back == null && pages.isEmpty() && buttons.isEmpty() && !hasSpare
 
     private companion object {
-        /** The narrowest card that is worth having one beside it. */
-        const val LEAST = 160
         const val NOTCH = 20
         const val FADE = 10
     }

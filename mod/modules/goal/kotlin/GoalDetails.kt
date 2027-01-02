@@ -27,9 +27,9 @@ import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.LineText
-import dev.omega24.geode.ui.components.PageTip
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
+import dev.omega24.geode.ui.components.WordTip
 import dev.omega24.geode.ui.components.bar
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.field
@@ -146,7 +146,7 @@ internal class GoalDetails(
             "Still needed",
             parts.map { part ->
                 val new = Goal(catalog.items[part.id]?.let(catalog::nameOf) ?: part.id, part.wanted)
-                val press = Press(PageTip("Add goal: $new")) {
+                val press = Press(WordTip("Add goal: $new")) {
                     Goals.add(new)
                     choose(new)
                 }

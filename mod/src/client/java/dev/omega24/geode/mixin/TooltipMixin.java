@@ -41,8 +41,7 @@ abstract class TooltipMixin {
         // REI draws the tooltips of its list by itself, before the game says that it is time for
         // them.
         HotReloader.mixinCalls.underTooltip(graphics);
-        if (positioner instanceof DefaultTooltipPositioner
-                && HotReloader.mixinCalls.tooltipDraws(graphics, lines, x, y)) {
+        if (HotReloader.mixinCalls.tooltipDraws(graphics, lines, positioner, x, y)) {
             return;
         }
         graphics.pose().pushMatrix();

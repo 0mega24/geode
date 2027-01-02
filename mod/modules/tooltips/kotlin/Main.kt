@@ -11,12 +11,12 @@ import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.PetInfo
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.Tooltip
 import dev.omega24.geode.game.coded
 import dev.omega24.geode.game.hidden
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponents
@@ -39,6 +39,24 @@ object Keys {
     }
 }
 
+/** What a button of ours says. The item under the mouse can have a tooltip too, which is not drawn then. */
+private class Words(private val options: Options, private val writer: Writer) {
+    var tip: Tip? = null
+        private set
+
+    fun forget() {
+        tip = null
+    }
+
+    fun take(said: Tooltip, sight: Sight) {
+        if (!options.hasButtons) return forget()
+        val now = tip ?: Tip(said.stack, null, writer, options).also { tip = it }
+        now.lay(said.lines, sight)
+        said.lines.clear()
+        said.lines += now.shown
+    }
+}
+
 /** The tooltips of items as cards of ours. */
 class Main : Module() {
     private val enchants = Enchants.load()
@@ -46,8 +64,15 @@ class Main : Module() {
     override fun Scope.start() {
         carry()
         val options = Options()
+        val writer = Writer(enchants) { SkyItems.catalog }
         var last: Tip? = null
-        options.all.forEach { follow(it) { last = null } }
+        val words = Words(options, writer)
+
+        fun forget() {
+            last = null
+            words.forget()
+        }
+        options.all.forEach { follow(it, ::forget) }
         if (PetInfo.hasOwn(settings)) {
             val kind = Kind.Own(PetInfo.LEVEL) { PetInfo.tooltipWay(settings) }
             setting("petLevel", "", kind)
@@ -55,16 +80,16 @@ class Main : Module() {
         MenuTips.own(this, { !options.needsKeyForSet || Keys.isDown(options.adviceKey) }, { options.hasPlace })
         val museum = Museum()
         Menus.filled.listen { if (options.hasMuseum) museum.see(it.slots) }
-        val writer = Writer(enchants) { SkyItems.catalog }
         val extras = Extras(options, writer, museum)
         warm(options, writer, extras)
         learn()
-        Theme.changed.listen { last = null }
+        Theme.changed.listen { forget() }
         SkyItems.changed.listen {
             learn()
             last = null
         }
         Menus.tooltip.listen { tip ->
+            if (tip.stack.isEmpty) return@listen words.take(tip, sight())
             val way = PetInfo.tooltipWay(settings)
             if (way != options.petLevel) last = null
             options.petLevel = way
@@ -87,8 +112,8 @@ class Main : Module() {
             tip.lines += now.shown
         }
         val canScroll = { options.scrollStyle != "off" }
-        TallTooltip.own(this, { options.percent(Size.STATS) }, canScroll) { graphics, texts, x, y ->
-            last?.draw(graphics, texts, x, y) == true
+        TallTooltip.own(this, { options.percent(Size.STATS) }, canScroll) { graphics, texts, beside, x, y ->
+            listOfNotNull(last, words.tip).any { it.draw(graphics, texts, beside, x, y) }
         }
     }
 

@@ -2,6 +2,7 @@ package dev.omega24.geode.ui
 
 import dev.omega24.geode.game.OriginalMenu
 import dev.omega24.geode.game.StandsFor
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.ItemPicture
 import dev.omega24.geode.hud.Space
@@ -15,7 +16,6 @@ import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -89,7 +89,7 @@ object OriginalButton {
         val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
         val at = place(screen)?.takeIf { it.containsPoint(x, y) } ?: return
         val title = if (screen is StandsFor) "Vanilla menu" else "Back to Geode"
-        graphics.setTooltipForNextFrame(game.font, Component.literal(title), at.right(), at.bottom())
+        BesidePage.ofRail(at).show(graphics, title)
     }
 
     fun isAt(screen: Screen, x: Int, y: Int) = isOn(screen) && place(screen)?.containsPoint(x, y) == true

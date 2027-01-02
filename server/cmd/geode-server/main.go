@@ -62,7 +62,7 @@ func run(ctx context.Context) error {
 	}
 	// An empty GEODE_DB leaves it to the PG* variables of libpq.
 	database := os.Getenv("GEODE_DB")
-	if err := pg.Migrate(ctx, database); err != nil {
+	if err := pg.Migrate(ctx, database, os.Getenv("GEODE_COPIES")); err != nil {
 		return err
 	}
 	// Two pools, so that slow pages of the owner never take the connections of players.

@@ -31,12 +31,13 @@ func Open(ctx context.Context, address, role string, most int32) (*pgxpool.Pool,
 }
 
 // Migrate brings the tables up to date, as the user who owns them. Tables that are newer than this version stay as they are.
-func Migrate(ctx context.Context, address string) error {
-	return MigrateTo(ctx, address, migrations.FS)
+// Before a change it saves a copy of the database in the folder copies; without one nothing changes.
+func Migrate(ctx context.Context, address, copies string) error {
+	return MigrateTo(ctx, address, copies, migrations.FS)
 }
 
 // MigrateTo takes the changes of the tables from any folder; a test may have those of a later version.
-func MigrateTo(ctx context.Context, address string, tables fs.FS) error {
+func MigrateTo(ctx context.Context, address, copies string, tables fs.FS) error {
 	pool, err := pgxpool.New(ctx, address)
 	if err != nil {
 		return err
@@ -47,6 +48,16 @@ func MigrateTo(ctx context.Context, address string, tables fs.FS) error {
 	p, err := goose.NewProvider(goose.DialectPostgres, db, tables)
 	if err != nil {
 		return err
+	}
+	version, newest, err := p.GetVersions(ctx)
+	if err != nil {
+		return err
+	}
+	// An empty database has nothing to copy.
+	if version > 0 && version < newest {
+		if err := saveCopy(ctx, address, copies, version); err != nil {
+			return err
+		}
 	}
 	_, err = p.Up(ctx)
 	return err

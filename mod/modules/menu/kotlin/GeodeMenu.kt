@@ -10,8 +10,10 @@ import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.around
 import dev.omega24.geode.hud.back
 import dev.omega24.geode.hud.cell
@@ -75,8 +77,14 @@ abstract class Plan(protected val screen: GeodeMenu) {
     /** The wheel of the mouse; true when something moved. */
     open fun scroll(by: Int) = false
 
+    /** Whether the wheel clicks an arrow of the server; a page of ours says by itself that it scrolls. */
+    open val hasArrow get() = false
+
     /** Whether it draws its slots by itself. */
     open val isWhole get() = false
+
+    /** Where the tooltip stands while the mouse is on a button of its own rail. */
+    open val besideRail: BesidePage? get() = null
 
     /** The item whose tooltip shows, empty for none; null leaves it to the slot under the mouse. */
     open val tip: ItemStack? get() = null
@@ -369,6 +377,7 @@ class GeodeMenu(
             val canvas = Canvas(graphics, font, minecraft.window.guiScale, delta)
             canvas.at(leftPos.toFloat(), topPos.toFloat()) {
                 with(plan) { canvas.draw() }
+                if (plan.hasArrow && plan.card?.containsPoint(mouseX, mouseY) == true) TallTooltip.giveWay()
                 with(rail) { canvas.draw() }
             }
             with(side) { canvas.draw(plan.edge ?: (leftPos - rail.width), topPos, hoveredSlot?.item) }
@@ -383,7 +392,10 @@ class GeodeMenu(
     override fun extractLabels(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = Unit
 
     override fun extractTooltip(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
-        if (rail.tip(graphics, mouseX, mouseY)) return
+        if (rail.tip(graphics)) return
+        val pressed = hoveredSlot?.item?.takeIf { !it.isEmpty && menu.carried.isEmpty }
+        val beside = plan.besideRail
+        if (beside != null && pressed != null) return beside.show(graphics, pressed)
         val tip = plan.tip
         if (tip == null) {
             // Beside a list, so that it does not lie on the next rows.

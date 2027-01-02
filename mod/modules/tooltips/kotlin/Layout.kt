@@ -1,8 +1,8 @@
 package dev.omega24.geode.module.tooltips
 
 import dev.omega24.geode.game.Rarity
-import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.hud.Canvas
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.ui.components.Bar
 import dev.omega24.geode.ui.components.Box

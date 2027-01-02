@@ -5,8 +5,10 @@ import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Names
 import dev.omega24.geode.game.Shelf
 import dev.omega24.geode.game.StorageContents
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.module.storage.Packing.BETWEEN
 import dev.omega24.geode.module.storage.Packing.MARGIN
@@ -17,7 +19,6 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
-import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
 import net.minecraft.util.Util
 import net.minecraft.world.item.ItemStack
@@ -72,6 +73,9 @@ class Board(
 
     /** Where the pages end; above your items when they scroll. */
     private var clip = 0
+
+    /** How far they can scroll. */
+    private var most = 0
 
     /** Whether the buttons are beside the tabs, as there is no room beside the search. */
     private var isOnTop = false
@@ -202,7 +206,8 @@ class Board(
         val left = packed.places.minOfOrNull { it.first } ?: room.from
         val top = packed.places.minOfOrNull { it.second } ?: room.top
         spare = if (left < Packing.LEFT) CORNER else OriginalButton.beside(left, top)
-        view.scroll = view.scroll.coerceIn(0, max(0, packed.end - clip))
+        most = max(0, packed.end - clip)
+        view.scroll = view.scroll.coerceIn(0, most)
         for ((panel, at) in order.zip(packed.places)) panel.move(at.first, at.second - view.scroll, packed.size)
     }
 
@@ -253,6 +258,7 @@ class Board(
         if (shown.isEmpty()) text(EMPTY, MARGIN + 1, room.start + 4, Theme.quiet)
         val seen = shown.filter { it.y < clip && it.y + it.height > room.start }
         clipped { with(pages) { pages(seen, framed, arranging.isOn) } }
+        if (most > 0 && isInSight(mouseY)) TallTooltip.giveWay()
         hover(seen)
         with(own) {
             own(room, hasMenu)
@@ -272,8 +278,7 @@ class Board(
         }
     }
 
-    private fun Canvas.tell(words: String) =
-        graphics.setTooltipForNextFrame(font, Component.literal(words), mouseX, mouseY)
+    private fun Canvas.tell(words: String) = BesidePage.atMouse(graphics, words, mouseX, mouseY)
 
     /**
      * The line at the bottom: sacks and chests that the search found, the search, buttons. The tabs are at the top, but

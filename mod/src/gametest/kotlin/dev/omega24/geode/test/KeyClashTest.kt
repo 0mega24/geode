@@ -4,6 +4,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.core.configDir
 import dev.omega24.geode.hud.ChatBox
@@ -27,6 +28,7 @@ class KeyClashTest : FabricClientGameTest {
         context.worldBuilder().create().use { world ->
             FakeSkyBlock(context, world).sidebar(" §7⏣ §bGreat Ice Wall", PURSE, BITS)
             context.window(1920, 1056, 3)
+            defaults()
             settings()
             others()
             commands()
@@ -66,6 +68,17 @@ class KeyClashTest : FabricClientGameTest {
         context.input.setCursorPos(x, y)
         press(LEFT)
         press(key)
+    }
+
+    /** No key of ours starts two things as it comes. In a menu all of them may count, but for those of the world alone. */
+    private fun defaults() {
+        val keys = Modules
+            .all()
+            .flatMap { it.settings }
+            .filter { it.kind is Kind.Key && it.default != "" && it.key !in ONLY_WORLD }
+        check(keys.isNotEmpty()) { "no keys to look at" }
+        val twice = keys.groupBy { it.default }.values.filter { it.size > 1 }
+        check(twice.isEmpty()) { "one press starts both: ${twice.map { all -> all.map { it.key } }}" }
     }
 
     /** Each control of the game in the settings: it is not taken, and the row says what the game does with it. */
@@ -170,6 +183,9 @@ class KeyClashTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** The zoom ends where a menu opens, so the recipes can have its key there. */
+        val ONLY_WORLD = setOf("zoom.key")
+
         fun keyboard(key: Int): InputConstants.Key = InputConstants.Type.KEYBOARD.getOrCreate(key)
 
         val LEFT: InputConstants.Key = InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_LEFT)

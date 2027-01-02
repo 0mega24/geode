@@ -1,6 +1,6 @@
 package dev.omega24.geode.module.tooltips
 
-import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Theme
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style

@@ -2,6 +2,7 @@ package dev.omega24.geode.module.wiki
 
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.Goals
+import dev.omega24.geode.hud.BesidePage
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.Shape
@@ -16,13 +17,17 @@ import dev.omega24.geode.ui.components.Mark
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.pieces
 import net.minecraft.client.Minecraft
-import net.minecraft.network.chat.Component
+import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
 import kotlin.math.ceil
 
 /** Each thing of a [WikiColumn] as a piece of the page, and what the mouse does with it. [open] takes the name of a page. */
-internal class WikiDrawing(private val goals: WikiGoals, private val open: (String) -> Unit) {
+internal class WikiDrawing(
+    private val goals: WikiGoals,
+    private val page: () -> ScreenRectangle,
+    private val open: (String) -> Unit,
+) {
     private var copied = ""
 
     fun StyledComponents.blocks(all: List<Block>) = pieces { room, unit ->
@@ -109,7 +114,7 @@ internal class WikiDrawing(private val goals: WikiGoals, private val open: (Stri
             copied = id
         }
         fill(0, 8, width, 1, Theme.aqua)
-        tip(if (copied == id) "Copied" else "Click: copy", clicks)
+        tip(if (copied == id) "Copied" else "Click: copy", clicks.place(0, 0, width, LETTER))
     }
 
     private fun Canvas.plus(goal: Goal, clicks: Clickable) {
@@ -118,16 +123,14 @@ internal class WikiDrawing(private val goals: WikiGoals, private val open: (Stri
         key(PLUS, PLUS, isOver || isMine)
         text(if (isMine) "-" else "+", 3, 2, if (isOver) Theme.text else Theme.quiet)
         clicks.spot(0, 0, PLUS, PLUS) { goals.turn(goal) }
-        if (isOver) tip(if (isMine) "Remove goal" else "Add goal: $goal", clicks)
+        if (isOver) tip(if (isMine) "Remove goal" else "Add goal: $goal", clicks.place(0, 0, PLUS, PLUS))
     }
 
     private fun Canvas.tip(stack: ItemStack, clicks: Clickable) = tip(clicks) { x, y ->
         graphics.setTooltipForNextFrame(font, stack, x, y)
     }
 
-    private fun Canvas.tip(text: String, clicks: Clickable) = tip(clicks) { x, y ->
-        graphics.setTooltipForNextFrame(font, Component.literal(text), x, y)
-    }
+    private fun Canvas.tip(words: String, at: ScreenRectangle) = BesidePage(at, page()).show(graphics, words)
 
     /** The game wants to know where the mouse is in the window. */
     private fun tip(clicks: Clickable, show: (x: Int, y: Int) -> Unit) =

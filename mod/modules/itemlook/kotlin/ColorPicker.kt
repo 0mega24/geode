@@ -11,11 +11,11 @@ import dev.omega24.geode.ui.components.ColorWheel
 import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.WheelColor
+import dev.omega24.geode.ui.components.WordTip
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.controls
 import dev.omega24.geode.ui.components.dropDown
 import dev.omega24.geode.ui.components.slots
-import dev.omega24.geode.ui.components.wordTip
 import dev.omega24.geode.ui.dropDownWidth
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -86,7 +86,7 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
             DrawnName(gradient(indices, Theme.gradients.values.first()).map { it.copy(isMoving = true) })
         }
         val isMoving = moves.isOn()
-        return button(ANIMATE, TALL, Press(wordTip(moves.told)) { moves.turn(!isMoving) }, isMoving) {
+        return button(ANIMATE, TALL, Press(WordTip(moves.told)) { moves.turn(!isMoving) }, isMoving) {
             val text = name.now()
             text(text, (ANIMATE - font.width(text) + 1) / 2, (TALL - font.lineHeight) / 2 + 1)
         }
@@ -149,7 +149,7 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
         }
 
     private fun StyledComponents.swatch(title: String, color: () -> Int, isChosen: Boolean, click: () -> Unit) =
-        button(NARROW, HIGH, Press(wordTip(title), click = click), isChosen) {
+        button(NARROW, HIGH, Press(WordTip(title), click = click), isChosen) {
             spot(1, 1, NARROW - 2, HIGH - 2, ARGB.opaque(color()))
         }
 

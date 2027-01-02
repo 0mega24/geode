@@ -3,7 +3,7 @@ package dev.omega24.geode.test
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.data.SkyItems
-import dev.omega24.geode.game.TallTooltip
+import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Texts
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext

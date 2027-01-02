@@ -27,11 +27,13 @@ object WorldDrawing {
         onStop { entries -= entry }
     }
 
-    internal fun start() =
+    /** Texts are only there while [hasTexts]: under a page they would shine through its own. */
+    internal fun start(hasTexts: () -> Boolean) =
         SwappableListener.of(LevelExtractionEvents.END_EXTRACTION).register {
             if (entries.isEmpty() || !Boards.place.inSkyBlock) return@register
             val game = Minecraft.getInstance()
-            val brush = Brush(game, game.level ?: return@register, game.gameRenderer.mainCamera().position())
+            val eye = game.gameRenderer.mainCamera().position()
+            val brush = Brush(game, game.level ?: return@register, eye, hasTexts())
             game.levelRenderer.collectPerFrameRenderThreadGizmos().use {
                 for (entry in entries) Perf.run(entry.scope, Cost.FRAME) { entry.draw(brush) }
             }
@@ -39,7 +41,7 @@ object WorldDrawing {
 }
 
 /** Colours are ARGB. Things hide behind blocks as all of the world does, unless [through] is asked for. */
-class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
+class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3, private val hasTexts: Boolean = true) {
     fun box(box: AABB, color: Int, width: Float = 2.5f, fill: Float = 0.25f, through: Boolean = false) {
         val inside = (color and 0xFFFFFF) or ((fill * 255).toInt() shl 24)
         val style = when {
@@ -67,8 +69,10 @@ class Brush(val game: Minecraft, val level: ClientLevel, val eye: Vec3) {
     }
 
     /** [text] may have `§` colours, and is in this [color] where it has none. It turns to you. */
-    fun text(text: String, at: Vec3, size: Float = 0.4f, through: Boolean = false, color: Int = -1) =
+    fun text(text: String, at: Vec3, size: Float = 0.4f, through: Boolean = false, color: Int = -1) {
+        if (!hasTexts) return
         Gizmos.billboardText(text, at, TextGizmo.Style.forColorAndCentered(color).withScale(size)).show(through)
+    }
 
     private fun GizmoProperties.show(through: Boolean) {
         if (through) setAlwaysOnTop()

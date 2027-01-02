@@ -9,7 +9,8 @@ They run on this PC, each on the graphics card with the most free memory. When G
 test game starts here: `--here`, `make test game` and all else with scripts/headless stop with one line. That machine
 needs no graphics card. GEODE_HERE=1 allows it for one call, when the person at this PC said yes; `--there` before the
 names takes the other machine all the same.
-Logs and pictures are in ~/.cache/geode/game-tests/<run>/<game> of the machine that ran them, for some days.
+Logs and pictures are in ~/.cache/geode/game-tests/<run>/<game> of the machine that ran them, for some days. Beside
+the log of a game that stood still, `threads` says what each of its threads waited for.
 """
 
 import json
@@ -63,6 +64,8 @@ FILLS_S = 60
 CARD_FREE_MB = 2000
 # So long may one test take, or the start of a game.
 LIMIT_S = 300
+# Those of a game that can wait for each other, and how many of their calls are said, without those of Java itself.
+THREADS, CALLS = ("Render thread", "Server thread", "Test thread"), 6
 ABORTED = 134
 BEGINS = "game test: "
 PLAYS = shared.PLAYS
@@ -170,7 +173,7 @@ class TestGame(shared.Game):
         # A game takes new code and modules as soon as these files change, and some tests change them.
         for kind in ("code", "modules"):
             shutil.copytree(base / "build" / kind, self.folder / kind)
-        java, *words = (
+        self.java, *words = (
             (base / "game-command").read_text().replace(f"{base}/build/code/", f"{self.folder}/code/").splitlines()
         )
         words = [f"-Dgeode.modules={self.folder}/modules" if "-Dgeode.modules=" in it else it for it in words]
@@ -181,7 +184,7 @@ class TestGame(shared.Game):
             # The one of the build has only a name.
             del words[words.index("--username") : words.index("--username") + 2]
             words += player
-        call = ["nice", "-n", "19", *before, java, *words]
+        call = ["nice", "-n", "19", *before, self.java, *words]
         mark = shared.new_mark(self.folder)
         with self.log.open("w") as log:
             self.process = subprocess.Popen(
@@ -235,7 +238,24 @@ class TestGame(shared.Game):
             said.insert(
                 0, "the graphics card stopped the game (Xid in journalctl -k), so this says nothing about the test"
             )
-        return [*said, f"{end}: {self.log}"]
+        return [*said, *(self.threads() if code is None else []), f"{end}: {self.log}"]
+
+    def threads(self):
+        """Where a game that stands still waits. What starts Java has the same words, but further behind."""
+        mine, file = self.members(), self.folder / "threads"
+        for pid in (pid for pid, _, _, words in shared.processes() if pid in mine and self.java in words.split()[:2]):
+            call = [Path(self.java).with_name("jstack"), str(pid)]
+            with file.open("w") as out:
+                try:
+                    subprocess.run(call, check=False, stdout=out, stderr=out, timeout=30)
+                except (OSError, subprocess.TimeoutExpired) as fault:
+                    return [f"no thread dump: {fault}"]
+            parts = [it.splitlines() for it in file.read_text(errors="replace").split("\n\n")]
+            said = []
+            for who, *where in (it for it in parts if it and it[0].startswith(tuple(f'"{name}"' for name in THREADS))):
+                said += [who, *[it for it in where if not re.match(r"\s*(at (java|jdk)\.|- )", it)][: CALLS + 1]]
+            return [*said, f"all threads: {file}"]
+        return []
 
     def has_card_fault(self):
         since = f"@{time.time() - (time.monotonic() - self.started):.0f}"

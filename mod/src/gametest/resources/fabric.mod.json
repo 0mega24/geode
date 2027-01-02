@@ -54,6 +54,7 @@
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PickedOthersTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipOptionsTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.TooltipFilm" },
+      { "adapter": "kotlin", "value": "dev.omega24.geode.test.TrimSpeed" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.PathTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.SafetyTest" },
       { "adapter": "kotlin", "value": "dev.omega24.geode.test.WheelTest" },

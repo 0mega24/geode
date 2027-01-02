@@ -20,6 +20,7 @@ import java.awt.image.BufferedImage
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
+import kotlin.io.path.writeText
 
 /** `/geode look` opens a page on which each click changes the item at once, and each change has a way back. */
 class LookTest : FabricClientGameTest {
@@ -108,8 +109,9 @@ class LookTest : FabricClientGameTest {
         context.shot("look-trim")
         painted()
         files()
+        moving()
         click("Reset trim")
-        check(look().trim == null && look().trimColors == null && look().dye != null) {
+        check(look().trim == null && look() == ItemLook(name = look().name, dye = look().dye) && look().dye != null) {
             "after the reset of the trim: ${look()}"
         }
         click("Glint")
@@ -205,6 +207,46 @@ class LookTest : FabricClientGameTest {
         context.settle()
     }
 
+    /** What moves has one texture, which the card keeps, and each picture is another part of it. */
+    private fun moving() {
+        click("Custom")
+        click("Galaxy")
+        check(places().size == 1) { "a still trim moves: ${places()}" }
+        click("Animate")
+        check(look().trimMoves == true && places().size > 2) { "the colors stand still: ${places()} of ${look()}" }
+        film("trim-colors")
+        val from = createTempDirectory("moving")
+        val picture = BufferedImage(FILE, FILE * 2, BufferedImage.TYPE_INT_ARGB)
+        for (i in 0 until FILE * FILE * 2) {
+            val (x, y) = i % FILE to i / FILE
+            if ((x + y % (FILE / 2) + y / (FILE / 2) * 2) % 8 < 2) picture.setRGB(x, y, STRIPE)
+        }
+        ImageIO.write(picture, "png", from.resolve("Waves.png").toFile())
+        drop(listOf(from.resolve("Waves.png")))
+        check(Fits.says(context, "Waves.png needs a .mcmeta to move")) {
+            "no word of the .mcmeta: ${Fits.all(context)}"
+        }
+        from.resolve("Waves.png.mcmeta").writeText("""{"animation": {"frametime": 2}}""")
+        drop(listOf(from.resolve("Waves.png")))
+        check(look().trimFile == "Waves" && places().size == 4) { "the waves: ${places()} of ${look()}" }
+        context.shot("look-trim-waves")
+        film("trim-file")
+        context.on { ItemLooks.hasMoves = false }
+        check(places().size == 1) { "it moves when nothing may: ${places()}" }
+        context.on { ItemLooks.hasMoves = true }
+    }
+
+    /** Where the trim is on its texture in each tick of a second. */
+    private fun places(): Set<Pair<Float, Float>> {
+        val all = mutableSetOf<Pair<Float, Float>>()
+        repeat(SECOND) {
+            val part = context.on { checkNotNull(TrimTextures.of(look(), LayerType.HUMANOID)) }
+            all += part.getU(0f) to part.getV(0f)
+            context.waitTick()
+        }
+        return all
+    }
+
     private fun drop(files: List<Path>) {
         context.on { it.gui.screen()?.onFilesDrop(files) }
         context.settle()
@@ -248,14 +290,14 @@ class LookTest : FabricClientGameTest {
         check(Fits.says(context, "Galaxy")) { "the page does not say which gradient it has" }
         click("Animate")
         context.shot("look-name")
-        film()
+        film("name")
     }
 
     /** Small, or it has too few pictures a second. */
-    private fun film() {
+    private fun film(name: String) {
         if (System.getProperty("geode.film") == null) return
         context.window(960, 528, 2)
-        context.film("name", 4.0)
+        context.film(name, 4.0)
         context.window(2576, 1415, SCALE)
     }
 
@@ -292,6 +334,7 @@ class LookTest : FabricClientGameTest {
         const val SLOT = 14
         const val ON_WHEEL = 45
         const val MANY = 100
+        const val SECOND = 20
         const val FILE = 64
         const val STRIPE = 0xFF40E0D0.toInt()
         const val HOME = 1_073_741_898

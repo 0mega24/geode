@@ -432,8 +432,11 @@ class GoalsTest : FabricClientGameTest {
         fits("the level in $window")
     }
 
+    /** A goal that you have may stand in its list and among what you can add. */
     private fun fits(what: String) {
-        val faults = Fits.measure(context).faults()
+        val own = context.on { Goals.all.map { "'${it.item}'" } }
+        val faults =
+            Fits.measure(context).faults().filterNot { it.what.startsWith("the same text") && it.where in own }
         check(faults.isEmpty()) { "$what: $faults" }
     }
 

@@ -112,7 +112,7 @@ class GoalKeys private constructor(private val all: KeysetHandle) {
             .setKeySizeBytes(32)
             .setIvSizeBytes(12)
             .setTagSizeBytes(16)
-            .setVariant(AesGcmParameters.Variant.RegistryConfiguration.get())
+            .setVariant(AesGcmParameters.Variant.TINK)
             .build()
 
         init {

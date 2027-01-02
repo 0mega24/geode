@@ -35,7 +35,7 @@ ifneq ($(wildcard .git),)
 $(shell [ "$$(git config core.hooksPath)" = scripts/hooks ] || git config core.hooksPath scripts/hooks)
 endif
 
-NOUNS := code copies files format full game java kotlin pack publish record rules scripts server together types words
+NOUNS := code copies files format full game java kotlin pack publish record rules scripts server services together types words
 NOUN := $(firstword $(filter $(NOUNS),$(MAKECMDGOALS)))
 .PHONY: $(NOUNS)
 $(NOUNS):
@@ -124,6 +124,9 @@ check/scripts: ## Lint of the shell and Python scripts, and their tests
 
 check/server: ## The server alone: format, generated code, web page, lint, tests with a Postgres in Docker
 	nix develop .#server -c scripts/server-check
+
+check/services: ## All parts of the server on one virtual machine: each runs, and a new one leaves the others as they are
+	nix build --no-link --print-build-logs .#checks.x86_64-linux.services
 
 lint: ## Compile everything with warnings as errors
 	$(GRADLE) classes testClasses gametestClasses -PwarningsAsErrors

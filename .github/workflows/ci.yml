@@ -90,6 +90,8 @@ jobs:
         uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - if: steps.changed.outputs.changed == 'true'
         run: make check server
+      - if: steps.changed.outputs.changed == 'true'
+        run: make check services
 
   # The client of the mod against the real server, only when one of the two or the messages between them changed.
   together:

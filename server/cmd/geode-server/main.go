@@ -31,7 +31,6 @@ import (
 	"github.com/0mega24/geode/server/internal/q"
 	"github.com/0mega24/geode/server/internal/shared"
 	"github.com/0mega24/geode/server/internal/watch"
-	"github.com/0mega24/geode/server/web"
 )
 
 const shortestToken = 32
@@ -60,10 +59,6 @@ func run(ctx context.Context) error {
 	}
 	if len(token) < shortestToken {
 		return fmt.Errorf("GEODE_TOKEN_FILE must hold a token of %d characters or more", shortestToken)
-	}
-	page, err := fs.Sub(web.FS, "dist")
-	if err != nil {
-		return err
 	}
 	// An empty GEODE_DB leaves it to the PG* variables of libpq.
 	database := os.Getenv("GEODE_DB")
@@ -97,7 +92,7 @@ func run(ctx context.Context) error {
 	}}
 	wait.Go(func() { child.Run(ctx) })
 
-	home := &api.Home{Pool: owner, Prices: board, Token: token, Web: page, Words: words}
+	home := &api.Home{Pool: owner, Prices: board, Token: token, Words: words}
 	homeAt := cmp.Or(os.Getenv("GEODE_LISTEN_HOME"), "127.0.0.1:8077")
 	servers := []*http.Server{listener(homeAt, home.Handler())}
 	if address, accounts := os.Getenv("GEODE_ADDRESS"), os.Getenv("GEODE_PLAYERS"); address != "" && accounts != "" {

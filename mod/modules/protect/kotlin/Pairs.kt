@@ -1,18 +1,22 @@
 package dev.omega24.geode.module.protect
 
 import dev.omega24.geode.core.Scope
+import dev.omega24.geode.game.BesidePage
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Keys
 import dev.omega24.geode.game.LockedItems
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.frame
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.Slot
 
 /** Two slots of your inventory that change places with a shift click. After SlotBinds of Odin (BSD-3). */
 internal fun Scope.pairs(key: () -> String) {
-    var first: Int? = null
+    val waiting = Waiting()
 
     fun own(slot: Slot?): Int? {
         val player = Minecraft.getInstance().player ?: return null
@@ -20,18 +24,21 @@ internal fun Scope.pairs(key: () -> String) {
         return slot.containerSlot
     }
     Menus.key.listen { press ->
+        if (press.key == ESCAPE && waiting.slot != null) {
+            waiting.slot = null
+            press.isUsed = true
+        }
         val slot = own(press.slot)?.takeIf { press.key == key() } ?: return@listen
         press.isUsed = true
-        val other = first
-        first = null
+        val other = waiting.slot
+        waiting.slot = null
         if (other == slot) return@listen
         if (other == null) {
-            if (LockedItems.partner(slot) ==
-                null
-            ) {
-                first = slot
+            if (LockedItems.partner(slot) == null) {
+                waiting.slot = slot
             } else {
-                Chats.tell("§7Pair removed").also { LockedItems.part(slot) }
+                LockedItems.part(slot)
+                Chats.tell("§7Pair removed")
             }
         } else if (slot >= HOTBAR && other >= HOTBAR) {
             Chats.tell("§cOne slot must be in the hotbar")
@@ -55,8 +62,29 @@ internal fun Scope.pairs(key: () -> String) {
         val pointed = own(Menus.pointed)
         val isPair = pointed != null && LockedItems.partner(slot) != null &&
             (slot == pointed || LockedItems.partner(slot) == pointed)
-        if (slot == first || isPair) view.graphics.frame(view.slot.x, view.slot.y, 16, Theme.green, 0x28)
+        val isFirst = slot == waiting.slot
+        if (isFirst || isPair) view.graphics.frame(view.slot.x, view.slot.y, 16, Theme.green, 0x28)
+        if (isFirst) waiting.tell(view.graphics, key())
+    }
+}
+
+/** The slot that waits for its partner, until you close the menu in which you chose it. */
+private class Waiting {
+    private var menu: Screen? = null
+    var slot: Int? = null
+        get() = field.takeIf { menu === Minecraft.getInstance().gui.screen() }
+        set(new) {
+            field = new
+            menu = Minecraft.getInstance().gui.screen()
+        }
+
+    /** At the mouse, wherever that is; the items tell nothing meanwhile. */
+    fun tell(graphics: GuiGraphicsExtractor, key: String) {
+        val game = Minecraft.getInstance()
+        val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
+        BesidePage.atMouse(graphics, "Press ${Keys.name(key)} on the other slot", x, y)
     }
 }
 
 private const val HOTBAR = 9
+private const val ESCAPE = "key.keyboard.escape"

@@ -84,14 +84,23 @@ class ChatChangeTest : FabricClientGameTest {
         }
     }
 
-    /** The pixels of each line, the lowest first. */
+    /** The pixels of each line, the lowest first, without the top of it: a `y` above it has its shadow there. */
     private fun picture(name: String): List<IntArray> {
         val picture: BufferedImage = ImageIO.read(context.takeScreenshot("chat-change-$name").toFile())
         val (scale, low, wide) = context.on {
             Triple(it.window.guiScale, it.window.guiScaledHeight - ChatBox.bottom(), ChatBox.right)
         }
         return List(ROWS) { row ->
-            picture.getRGB(0, (low - (row + 1) * LINE) * scale, wide * scale, LINE * scale, null, 0, wide * scale)
+            picture
+                .getRGB(
+                    0,
+                    (low - (row + 1) * LINE + 1) * scale,
+                    wide * scale,
+                    (LINE - 1) * scale,
+                    null,
+                    0,
+                    wide * scale,
+                )
         }
     }
 
@@ -120,7 +129,7 @@ class ChatChangeTest : FabricClientGameTest {
         for (line in List(SOULS) { listOf(SOUL, TIA) }.flatten() + others) fake.chat(line)
         still(context)
         context.takeScreenshot("chat-change-souls")
-        val now = lines()
+        val now = context.on { ChatBox.all.map { it.string } }
         check(now.count { "Fairy Soul" in it } == 1 && now.any { "x$SOULS" in it }) { "souls: $now" }
         check(now.count { it == TIA.plain } == 1) { "the line about Tia: $now" }
     }

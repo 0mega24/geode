@@ -72,10 +72,14 @@ class ProgressTest {
     }
 
     @Test
-    fun `the item data names the families, also those of a part`() {
-        val fish = """{"lake":{"mobs":[{"name":"§aYeti"}]}}"""
-        val data = """{"brackets":{"1":[1]},"end":{"mobs":[{"name":"§aZealot"}]},"fish":$fish}"""
-        assertEquals(setOf("Zealot", "Yeti"), NameLists.bestiary(JsonParser.parseString(data).asJsonObject))
+    fun `the item data names the families with their last level, also those of a part`() {
+        val yeti = """{"name":"§aYeti","cap":25,"bracket":1,"bracketType":"A"}"""
+        val fish = """{"lake":{"mobs":[$yeti,{"name":"§aBat","cap":5,"bracket":1}]}}"""
+        val end = """{"mobs":[{"name":"§aZealot","cap":9,"bracket":1},{"name":"§aBat","cap":9,"bracket":1}]}"""
+        val steps = """"brackets":{"1":[1,5,9,20]},"bracketSets":{"A":{"1":[10,25]}}"""
+        val data = """{$steps,"end":$end,"fish":$fish}"""
+        val names = NameLists.bestiary(JsonParser.parseString(data).asJsonObject)
+        assertEquals(mapOf("Zealot" to 3, "Bat" to null, "Yeti" to 2), names)
     }
 
     @TestFactory

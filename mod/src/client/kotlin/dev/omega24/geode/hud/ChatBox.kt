@@ -151,6 +151,8 @@ object ChatBox {
     internal val wide
         get() = (width(ChatComponent.getWidth(game.options.chatWidth().get())) / game.options.chatScale().get()).toInt()
 
+    internal val newestRow: GuiMessage.Line? get() = lines.`geode$lines`().firstOrNull()
+
     /** When a line came that you did not have yet; null for one from before. */
     internal fun came(line: GuiMessage.Line) = ChatChanges.came(line) ?: arrived[line.parent().addedTime]
 
@@ -162,7 +164,7 @@ object ChatBox {
     /** The last time that one came. */
     internal val newest get() = arrived.lastEntry()?.value ?: 0L
 
-    /** The second size of text, for what you read second. */
+    /** For the lines of Geode, when you want them small. */
     val SMALL = FontDescription.Resource(Identifier.fromNamespaceAndPath("geode", "small"))
 
     /** Where your words go, as the open chat says it. */

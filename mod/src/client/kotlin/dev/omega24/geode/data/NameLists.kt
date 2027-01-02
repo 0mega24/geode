@@ -16,13 +16,23 @@ object NameLists {
         return all.flatMapTo(HashSet()) { sets.getAsJsonArray(it)?.map(JsonElement::getAsString) ?: listOf(it) }
     }
 
+    /** See [Catalog.bestiary]. Some families of two islands have one name, and the chat does not say which it means. */
+    fun bestiary(json: JsonObject): Map<String, Int?> = families(json)
+        .groupBy({ it["name"].asString.plain }) { most(it, json) }
+        .mapValues { (_, most) -> most.distinct().singleOrNull() }
+
     /** Each island has a list of its families, and some have parts with a list of their own. */
-    fun bestiary(json: JsonObject): Set<String> = json
+    private fun families(json: JsonObject): List<JsonObject> = json
         .entrySet()
         .map { it.value }
         .filterIsInstance<JsonObject>()
-        .flatMapTo(LinkedHashSet()) { part ->
-            val own = part.getAsJsonArray("mobs")?.map { it.asJsonObject["name"].asString.plain }.orEmpty()
-            own + bestiary(part)
-        }
+        .flatMap { part -> part.getAsJsonArray("mobs")?.map { it.asJsonObject }.orEmpty() + families(part) }
+
+    /** It goes up at each step of its bracket until the one that is its cap. */
+    private fun most(family: JsonObject, all: JsonObject): Int? {
+        val sets = family["bracketType"]?.let { all.getAsJsonObject("bracketSets")?.getAsJsonObject(it.asString) }
+        val steps = (sets ?: all.getAsJsonObject("brackets"))?.longs(family["bracket"]?.asString ?: return null)
+        val at = steps.orEmpty().indexOf(family["cap"]?.asLong ?: return null)
+        return if (at < 0) null else at + 1
+    }
 }

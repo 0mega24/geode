@@ -107,7 +107,7 @@ tooltips.where=Item storage locations | tooltips.look=Skin or dye name | tooltip
 ## Chat window
 chat | chat.look=Geode message style | chat.split=Chat tabs | chat.peek=Peek chat key + chat.ranks=Player ranks | chat.levels=SkyBlock levels | chat.channels=Channel names
 ## Chat lines
-chatlines | chatlines.motion=Chat animation | chatlines.fit=Fit centered text and dividers | chatlines.id=Click to write profile ID | chatlines.markdown=Markdown in messages | chatlines.emotes=Emotes in messages
+chatlines | chatlines.loud=Level up style | chatlines.motion=Chat animation | chatlines.small=Small Geode messages | chatlines.fit=Fit centered text and dividers | chatlines.id=Click to write profile ID | chatlines.markdown=Markdown in messages | chatlines.emotes=Emotes in messages
 ## Open chat
 tabs | tabs.tabs=Tabs | rules.pinned=Pinned tabs | tabs.keep=Remember selected tab | tabs.send=Send in selected tab | tabs.combine=Right-click to combine tabs | tabs.count=New message counts | tabs.channel=Current channel | tabs.search=Search button | tabs.times=Message times | tabs.heads=Player heads | tabs.menu=Player menu + tabs.hover=Command on hover | tabs.yes=Click to say yes
 ## Compact chat

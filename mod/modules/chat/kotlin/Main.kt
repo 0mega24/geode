@@ -25,7 +25,7 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style
 import java.util.Optional
 
-/** The chat in its own place, with spam as one small line and repeats counted. */
+/** The chat in its own place, with spam as one short line and repeats counted. */
 class Main : Module() {
     override val help = "Right-click copies message"
 
@@ -62,8 +62,8 @@ class Main : Module() {
                 { deaths.value != NEAR || Boards.place.island in TEAMS || seen.has(it) },
                 { last?.let(FoundSouls.count) },
             ) { topic ->
-                val show = Show.entries.firstOrNull { it.word == topics.getValue(topic).value } ?: Show.SMALL
-                if (show == Show.TOAST && !Alerts.raised.isHeard) Show.SMALL else show
+                val show = Show.of(topics.getValue(topic).value)
+                if (show == Show.TOAST && !Alerts.raised.isHeard) Show.AUTO else show
             }
         val repeats = Repeats()
         val ranks by setting("ranks", "full", Names.RANKS)
@@ -167,7 +167,7 @@ class Main : Module() {
     /** False when the block came back whole. */
     private fun toast(end: Compact.End): Boolean {
         end(end.line) ?: return false
-        end.line?.let { Alerts.toast(it.text, it.text) }
+        end.line?.let { Alerts.toast(it.card, it.card) }
         return true
     }
 
@@ -197,11 +197,12 @@ class Main : Module() {
             }
 
             is Compact.Short -> {
-                message.shown = small(Theme.paint(result.text), message.text)
+                val text = Component.empty().append(result.voice.paint(result.text))
+                message.shown = like(message.text, ChatLines.sized(text, result.voice))
             }
 
             is Compact.Own -> {
-                message.shown = small(result.line.component(), message.text)
+                message.shown = like(message.text, result.line.component())
             }
 
             is Compact.More -> {
@@ -240,12 +241,11 @@ class Main : Module() {
             Style.EMPTY,
         ).orElse(null)
 
-    /** Clicks and what shows when you point at it stay as they were. */
-    private fun small(text: Component, old: Component): Component {
+    /** Clicks and what shows when you point at it stay as they were in the [old] one. */
+    private fun like(old: Component, text: Component): Component {
         val style = style(old)
         return Component.empty().append(text).withStyle {
             it
-                .withFont(ChatBox.SMALL)
                 .withClickEvent(style?.clickEvent)
                 .withHoverEvent(style?.hoverEvent)
         }
@@ -255,11 +255,13 @@ class Main : Module() {
 /** There you fight together, however far away the others are. */
 private val TEAMS = listOf("Catacombs", "Kuudra")
 
-private val SHOW = Kind.Choice(Show.entries.map { it.word })
+private val WORDS = Show.entries.map { it.word }
+private val OLD = mapOf(Show.SMALL to Show.QUIET.word)
+private val SHOW = Kind.Choice(WORDS, OLD) { it in OLD }
 
-/** Small, and only of players who were near you. */
+/** Short, and only of players who were near you. */
 private const val NEAR = "near"
-private val DEATHS = Kind.Choice(Show.entries.map { it.word } + NEAR)
+private val DEATHS = Kind.Choice(WORDS + NEAR, OLD) { it in OLD }
 
 /** The idea is from CompactChat (caoimhebyrne/compact-chat, MIT): the old line goes and the new one has the count. */
 private class Repeats {

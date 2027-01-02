@@ -81,7 +81,7 @@ class OpenChatTest : FabricClientGameTest {
         for ((head, click) in CLICKS) {
             val line = context.on { ChatBox.all.single { head in it.string } }
             check(line.style.clickEvent == ClickEvent.RunCommand(click)) { "$head clicks ${line.style.clickEvent}" }
-            check(line.style.font == ChatBox.SMALL) { "$head is large" }
+            check(line.style.font != ChatBox.SMALL) { "$head is small" }
         }
     }
 

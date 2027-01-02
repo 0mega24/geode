@@ -60,7 +60,7 @@ object ChatChanges {
         all[index] = whole
         val count = shown.drop(at).takeWhile { it.parent() === first.parent() }.size
         shown.subList(at, at + count).clear()
-        val rows = rowsOf(marked) { it.splitLines(game.font, ChatBox.wide) }
+        val rows = rowsOf(marked, above = shown.getOrNull(at)) { it.splitLines(game.font, ChatBox.wide) }
         shown.addAll(at, rows.mapIndexed { i, row -> GuiMessage.Line(marked, row, i == rows.lastIndex) }.reversed())
         ChatBox.changed()
         return true

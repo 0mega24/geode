@@ -1,23 +1,33 @@
 package dev.omega24.geode.module.chatlines
 
+import dev.omega24.geode.core.Kind
 import dev.omega24.geode.core.Module
 import dev.omega24.geode.core.Scope
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.PlayerChat
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatLines
 import dev.omega24.geode.hud.ChatMotion
+import dev.omega24.geode.hud.LoudLook
 import dev.omega24.geode.hud.PartStyle
 import dev.omega24.geode.hud.Style
 import net.minecraft.network.chat.ClickEvent
 
-/** How each line of the chat comes, how wide it is, and what a click on it does. */
+/** How each line of the chat comes, how wide and large it is, and what a click on it does. */
 class Main : Module() {
     override fun Scope.start() {
         val motion = setting("motion", OFF, Style.MOTION.kind) { ChatMotion.speed = speed(it) }
         ChatMotion.speed = speed(motion.value)
         val fit = switch("fit") { ChatBox.fits = it }
         ChatBox.fits = fit.value
+        val places = LoudLook.entries
+        val loud = setting("loud", places[0].word, Kind.Choice(places.map { it.word })) { word ->
+            ChatLines.loud = places.first { it.word == word }
+        }
+        ChatLines.loud = places.first { it.word == loud.value }
+        val small = switch("small", false) { ChatLines.isSmall = it }
+        ChatLines.isSmall = small.value
         val takes by switch("id", false)
         val isMarked by switch("markdown", false)
         val hasEmotes by switch("emotes", false)
@@ -40,6 +50,8 @@ class Main : Module() {
         onStop {
             ChatMotion.speed = null
             ChatBox.fits = false
+            ChatLines.loud = places[0]
+            ChatLines.isSmall = false
         }
     }
 

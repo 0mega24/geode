@@ -67,7 +67,7 @@ class MixedChatTest : FabricClientGameTest {
         check(seen.none { "10 SkyBlock years" in it || "CLICK HERE" in it }) { "still there: $seen" }
     }
 
-    /** It is small and only the last, whatever came between. */
+    /** It is there once, the last, whatever came between, and as large as the rest. */
     private fun cooldown() {
         for (seconds in 9 downTo 7) {
             fake.chat("§cYour Pickaxe ability is on cooldown for ${seconds}s.")
@@ -76,10 +76,10 @@ class MixedChatTest : FabricClientGameTest {
         waitFor(context, { "${messages().take(6)}" }) { "7 more" in messages().first() }
         val told = context.on { ChatBox.all.filter { "on cooldown" in it.string } }
         check(told.size == 1 && "7s" in told[0].string) { "not one line: $told" }
-        check(told[0].style.font == ChatBox.SMALL) { "it is large" }
+        check(!told[0].isSmall()) { "it is small" }
     }
 
-    /** Each level up is one small line with its click and all of its block; whole, no line of it counts as a repeat. */
+    /** Each step of a crop is one line with its click and all of its block; whole, no line of it counts as a repeat. */
     private fun levels() {
         fun blocks(end: String) {
             for ((crop, lines) in CROPS) {
@@ -110,7 +110,7 @@ class MixedChatTest : FabricClientGameTest {
         context.command("chat milestones reset")
     }
 
-    /** What a level gave stands behind it, and each sign of a stat is as small as its name. */
+    /** What a level gave stands behind it. All lines have one size, until you want those of Geode small. */
     private fun gains() {
         context.window(2576, 1415, 4)
         LEVEL.forEach(fake::chat)
@@ -122,7 +122,12 @@ class MixedChatTest : FabricClientGameTest {
             messages().take(2).let { said in it && "Combat Wisdom" in it[0] }
         }
         val (combo, level) = context.on { ChatBox.all.take(2) }
-        check(combo.isSmall() && !level.isSmall()) { "not as large as they should be: $combo, $level" }
+        check(!combo.isSmall() && !level.isSmall()) { "not as large as the rest: $combo, $level" }
+        context.command("chatlines small on")
+        fake.chat("§a+10 Kill Combo §3+5☯ Combat Wisdom")
+        waitFor(context, { "${messages().take(4)}" }) { "+10 Kill" in messages().first() }
+        check(context.on { ChatBox.all.first() }.isSmall()) { "small is on and the line is large" }
+        context.command("chatlines small reset")
         val high = context.on { game ->
             listOf("☯", "A").map { (game.font.prepareText(it, 0f, 0f, -1, false, 0).bounds() ?: error(it)).height() }
         }

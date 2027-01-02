@@ -52,11 +52,12 @@ class RunEnd(private val now: () -> Long = Dates::now) {
 
     private fun end(): Compact.End {
         val line = score?.destructured?.let { (points, letter, record) ->
+            val isBest = record.isNotEmpty()
             ChatLine(
-                About.RUN,
-                "$name $points $letter" + if (time.isEmpty()) "" else " in $time",
+                if (isBest) About.RECORD else About.RUN,
+                "$name §f$points $letter" + (if (time.isEmpty()) "" else " in $time") + if (isBest) BEST else "",
                 rewards.toList(),
-                notes = listOfNotNull("§dnew record".takeIf { record.isNotEmpty() }, "§bstats"),
+                notes = listOf("§bstats"),
             )
         }
         isTold = true
@@ -69,6 +70,7 @@ class RunEnd(private val now: () -> Long = Dates::now) {
 
     private companion object {
         const val SOON = 1000L
+        const val BEST = "§8, §dnew record"
         val HEAD by HypixelValues.pattern("counts.dungeon_end")
         val SCORE by HypixelValues.pattern("dungeon.over")
         val TIME by HypixelValues.pattern("dungeon.over_time")

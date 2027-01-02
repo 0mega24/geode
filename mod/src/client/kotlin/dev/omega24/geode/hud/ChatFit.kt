@@ -30,16 +30,20 @@ fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
 
 /**
  * The rows of [message] as [split] makes them. A level of the server is a number before that, or its name could end one
- * row and the numeral begin the next. What a player wrote stays.
+ * row and the numeral begin the next. What a player wrote stays. [above] is the row that they come below.
  */
 internal fun rowsOf(
     message: GuiMessage,
+    above: GuiMessage.Line? = null,
     split: (GuiMessage) -> List<FormattedCharSequence>,
 ): List<FormattedCharSequence> {
-    if (ChatBox.source(message) == ChatBox.Source.PLAYERS) return split(message).map(::AsWritten)
-    val text = RomanLevels.inNumbers(message.content)
-    return split(GuiMessage(message.addedTime, text, message.signature, message.source, message.tag))
+    if (ChatBox.source(message) == ChatBox.Source.PLAYERS) {
+        return ChatSplit.rows(message, above, split).map(::AsWritten)
+    }
+    return ChatSplit.rows(message.with(RomanLevels.inNumbers(message.content)), above, split)
 }
+
+internal fun GuiMessage.with(text: Component) = GuiMessage(addedTime, text, signature, source, tag)
 
 /** One [row] of the [whole], from its letter [start] on; [wide] is the width between two letters of the whole. */
 private class FittedRow(
@@ -85,7 +89,7 @@ private class FittedRow(
     /** The text, broken at spaces so that each piece fits. */
     private fun pieces(free: Int): List<Piece> {
         val text = words until start + row.length
-        val ends = text.filter { whole[it] == ' ' } + (text.last + 1)
+        val ends = text.filter { whole[it] == ' ' && !COUNT.matchesAt(whole, it + 1) } + (text.last + 1)
         val pieces = ArrayList<Piece>()
         var start = text.first
         var before = 0

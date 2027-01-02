@@ -24,7 +24,7 @@ class Doll(level: ClientLevel, private val player: LocalPlayer, private val armo
         EquipmentSlot.CHEST -> armor.getOrNull(1)
         EquipmentSlot.LEGS -> armor.getOrNull(2)
         EquipmentSlot.FEET -> armor.getOrNull(3)
-        else -> null
+        EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.BODY, EquipmentSlot.SADDLE -> null
     } ?: ItemStack.EMPTY
 
     override fun getSkin() = player.skin

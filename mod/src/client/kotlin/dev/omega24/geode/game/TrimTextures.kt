@@ -91,7 +91,11 @@ object TrimTextures {
     private fun ofGame(dress: Dress): NativeImage {
         val path = dress.pattern.withPath { "textures/${dress.layer.trimAssetPrefix()}/$it.png" }
         val file = Minecraft.getInstance().resourceManager.getResourceOrThrow(path)
-        val gray = file.metadata().getSection(PaletteMetadataSection.TYPE).orElse(null)?.basePalette
+        val gray = file
+            .metadata()
+            .getSection(PaletteMetadataSection.TYPE)
+            .orElse(null)
+            ?.basePalette
         return file.open().use(NativeImage::read).use { painted(it, gray, dress) }
     }
 
@@ -123,7 +127,9 @@ object TrimTextures {
     private fun palette(name: Identifier) =
         Palette.load(Minecraft.getInstance().resourceManager.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(name)))
 
-    private fun grays(name: Identifier) = palette(name).let { all -> (0 until all.size()).map { ARGB.opaque(all.get(it)) }.toSet() }
+    private fun grays(name: Identifier) = palette(name).let { all ->
+        (0 until all.size()).map { ARGB.opaque(all.get(it)) }.toSet()
+    }
 
     /** From light to dark, as the game has [count] of them for a material. */
     fun shades(color: Int, count: Int) = List(count) { i ->

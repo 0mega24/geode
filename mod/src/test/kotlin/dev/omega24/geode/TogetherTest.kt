@@ -7,6 +7,8 @@ import dev.omega24.geode.together.Fact
 import dev.omega24.geode.together.GoalCounting
 import dev.omega24.geode.together.Messages
 import dev.omega24.geode.together.OwnedItems
+import dev.omega24.geode.together.PartyRun
+import dev.omega24.geode.together.Ping
 import dev.omega24.geode.together.SeenChest
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
@@ -19,7 +21,10 @@ class TogetherTest {
     @TestFactory
     fun `messages of the server`() = listOf<Pair<String, (JsonElement) -> Any>>(
         "told" to Messages::told,
-        "shared" to Messages::shared,
+        "ping" to Messages::ping,
+        "goal" to { event -> Messages.goal(event) },
+        "goals" to Messages::goalIds,
+        "answer" to Messages::answer,
         "word" to Messages::word,
         "token" to Messages::token,
     ).flatMap { (kind, read) ->
@@ -29,7 +34,10 @@ class TogetherTest {
 
     @TestFactory
     fun `what we send is what the server reads`() = table(
-        Case("setGoal", Messages.goal(GoalCounting.GAINED, mapOf(TITANIUM to 512), setOf(BEN)), sample("setGoal")),
+        Case("here", Messages.here(PartyRun("m12AB", setOf(ANNA, BEN))), sample("here")),
+        Case("seen", Messages.seen(listOf(Fact("dungeon", "secret", "Deathmite/3", 1))), sample("seen")),
+        Case("place", Messages.place(Ping(ANNA, -120, 69, 34, 0)), sample("place")),
+        Case("setGoal", Messages.setGoal(GoalCounting.GAINED, mapOf(TITANIUM to 512), setOf(BEN)), sample("setGoal")),
         Case(
             "report",
             Messages.report(
@@ -41,7 +49,7 @@ class TogetherTest {
             ),
             sample("report"),
         ),
-        Case("a goal that is saved", Messages.json(Messages.shared(sample("shared"))), sample("shared")),
+        Case("a goal that is saved", Messages.json(Messages.goal(sample("goal"))), sample("goal")["data"]),
     ) { it }
 
     private fun sample(kind: String) =
@@ -69,6 +77,7 @@ class TogetherTest {
 
     private companion object {
         const val TITANIUM = "ENCHANTED_TITANIUM"
+        const val ANNA = "00000000-0000-4000-8000-00000000000a"
         const val BEN = "00000000-0000-4000-8000-00000000000b"
     }
 

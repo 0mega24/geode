@@ -32,13 +32,12 @@ type Puller struct {
 	key    string
 	player string // uuid without dashes, as the API writes it
 	client http.Client
-	wake   chan string
+	last   time.Time
 }
 
 func New(db *q.Queries, key, player string) *Puller {
 	return &Puller{
 		db: db, key: key, player: strings.ToLower(strings.ReplaceAll(player, "-", "")),
-		wake: make(chan string, 1),
 		client: http.Client{
 			Timeout: 30 * time.Second,
 			// The key must not follow to another host.
@@ -47,58 +46,49 @@ func New(db *q.Queries, key, player string) *Puller {
 	}
 }
 
-// Saw looks at a saved batch. Events that waited for the server say nothing about now. It never waits.
-func (p *Puller) Saw(events []message.Event, now time.Time) {
-	kind := ""
+// Word is what a saved batch says to the jobs, empty when nothing in it is from now.
+func Word(events []message.Event, now time.Time) string {
+	word := ""
 	for _, e := range events {
 		if now.Sub(e.Time()) > fresh {
 			continue
 		}
 		switch {
 		case e.Kind == "session_start" || e.Kind == "session_end":
-			kind = e.Kind
-		case e.Kind == "state" && kind == "":
-			kind = e.Kind
+			word = e.Kind
+		case e.Kind == "state" && word == "":
+			word = e.Kind
 		}
 	}
-	if kind == "" {
-		return
-	}
-	select {
-	case p.wake <- kind:
-	default:
-	}
+	return word
 }
 
 func due(kind string, last, now time.Time) bool {
-	if kind == "state" {
+	switch kind {
+	case "state":
 		return now.Sub(last) >= between
+	case "session_start", "session_end":
+		return now.Sub(last) >= atEdge
 	}
-	return now.Sub(last) >= atEdge
+	return false
 }
 
-func (p *Puller) Run(ctx context.Context) {
-	last, err := p.db.LastPull(ctx)
-	if err != nil {
-		slog.Error("last pull not known", "err", err)
-		last = time.Now()
-	}
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case kind := <-p.wake:
-			now := time.Now()
-			if !due(kind, last, now) {
-				continue
-			}
-			// Also after a mistake: a refused key or a limit must not be asked again and again.
-			last = now
-			if err := p.pull(ctx, now); err != nil {
-				slog.Warn("no profile", "err", err)
-			}
+// Take does what a word asks for. Any other word is for somebody else.
+func (p *Puller) Take(ctx context.Context, word string) error {
+	if p.last.IsZero() {
+		last, err := p.db.LastPull(ctx)
+		if err != nil {
+			return err
 		}
+		p.last = last
 	}
+	now := time.Now()
+	if !due(word, p.last, now) {
+		return nil
+	}
+	// Also after a mistake: a refused key or a limit must not be asked again and again.
+	p.last = now
+	return p.pull(ctx, now)
 }
 
 func (p *Puller) pull(ctx context.Context, now time.Time) error {

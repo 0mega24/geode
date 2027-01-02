@@ -64,6 +64,10 @@ linters:
       # A panic in a test is a red test, its dice need no secrets, and a request without a server needs no end.
       - path: (_test\.go|internal/pgtest/)
         linters: [dupl, forcetypeassert, gocognit, gosec, noctx]
+      # A WebSocket takes the body over, and the lint does not know that.
+      - path: _test\.go
+        source: "dial\\(|Dial\\("
+        linters: [bodyclose]
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0

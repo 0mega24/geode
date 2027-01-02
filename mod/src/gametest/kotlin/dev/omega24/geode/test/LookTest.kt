@@ -183,7 +183,9 @@ class LookTest : FabricClientGameTest {
         context.shot("look-trim-stripes")
         ImageIO.write(picture.getSubimage(0, 0, FILE / 2, FILE / 2), "png", from.resolve("Square.png").toFile())
         drop(listOf(from.resolve("Square.png")))
-        check(Fits.says(context, "Square.png is 32x32, not 64x32") && look().trimFile == "Stripes") { "the square: ${look()}" }
+        check(Fits.says(context, "Square.png is 32x32, not 64x32") && look().trimFile == "Stripes") {
+            "the square: ${look()}"
+        }
         context.shot("look-trim-fault")
         click("Stripes")
         context.shot("look-trim-files")

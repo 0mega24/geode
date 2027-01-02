@@ -32,7 +32,6 @@ import dev.omega24.geode.game.GeodeTextures
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.ItemLooks
-import dev.omega24.geode.game.TrimFolder
 import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Keys
 import dev.omega24.geode.game.Kills
@@ -56,6 +55,7 @@ import dev.omega24.geode.game.StorageContents
 import dev.omega24.geode.game.TallTooltip
 import dev.omega24.geode.game.TextReplacements
 import dev.omega24.geode.game.TintedMobs
+import dev.omega24.geode.game.TrimFolder
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.game.WorldDrawing
 import dev.omega24.geode.game.WorldRenderTweaks
@@ -440,8 +440,11 @@ class Geode : MixinCalls {
 
     override fun trim(stack: ItemStack, trim: ArmorTrim?) = ItemLooks.trim(stack, trim)
 
-    override fun trimTexture(stack: ItemStack, layer: EquipmentClientInfo.LayerType, usual: PalettedTextureManager.Handle) =
-        ItemLooks.trimTexture(stack, layer, usual)
+    override fun trimTexture(
+        stack: ItemStack,
+        layer: EquipmentClientInfo.LayerType,
+        usual: PalettedTextureManager.Handle,
+    ) = ItemLooks.trimTexture(stack, layer, usual)
 
     override fun isSameItem(old: ItemStack, now: ItemStack) = WorldRenderTweaks.isSame(old, now)
 

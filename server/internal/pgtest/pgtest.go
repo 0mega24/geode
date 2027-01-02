@@ -5,53 +5,63 @@ import (
 	"context"
 	"fmt"
 	"math/rand/v2"
+	"net/url"
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 
-	"github.com/0mega24/geode/server/migrations"
+	"github.com/0mega24/geode/server/internal/pg"
 )
 
-// New skips the test without GEODE_TEST_DB; `make check server` sets it.
-func New(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	url := os.Getenv("GEODE_TEST_DB")
-	if url == "" {
-		t.Skip("GEODE_TEST_DB is not set")
+// few connections, so that a request which holds one while it waits is found, and many tests fit into one Postgres.
+const few = 2
+
+// New gives the address of the database. It skips the test without GEODE_TEST_DB; `make check server` sets it.
+func New(tb testing.TB) string {
+	tb.Helper()
+	address := os.Getenv("GEODE_TEST_DB")
+	if address == "" {
+		tb.Skip("GEODE_TEST_DB is not set")
 	}
 	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, url)
-	must(t, err)
+	admin, err := pgx.Connect(ctx, address)
+	must(tb, err)
 	name := fmt.Sprintf("test_%d", rand.Uint64())
 	_, err = admin.Exec(ctx, "CREATE DATABASE "+name)
-	must(t, err)
-	config, err := pgxpool.ParseConfig(url)
-	must(t, err)
-	config.ConnConfig.Database = name
-	// So few that a request which holds one while it waits is found, and that many tests at once fit into one Postgres.
-	config.MaxConns = 2
-	pool, err := pgxpool.NewWithConfig(ctx, config)
-	must(t, err)
-	t.Cleanup(func() {
-		pool.Close()
+	must(tb, err)
+	tb.Cleanup(func() {
 		_, _ = admin.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)")
-		admin.Close()
+		_ = admin.Close(ctx)
 	})
-	db := stdlib.OpenDBFromPool(pool)
-	defer db.Close()
-	p, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
-	must(t, err)
-	_, err = p.Up(ctx)
-	must(t, err)
+	own, err := url.Parse(address)
+	must(tb, err)
+	own.Path = "/" + name
+	// The roles belong to all databases, and two migrations at once would make them twice.
+	_, err = admin.Exec(ctx, "SELECT pg_advisory_lock(1)")
+	must(tb, err)
+	must(tb, pg.Migrate(ctx, own.String()))
+	_, err = admin.Exec(ctx, "SELECT pg_advisory_unlock(1)")
+	must(tb, err)
+	return own.String()
+}
+
+// As opens the database with the role of one part of the server, or as its owner when the role is empty.
+func As(tb testing.TB, address, role string) *pgxpool.Pool {
+	tb.Helper()
+	if role == "" {
+		role = "none"
+	}
+	pool, err := pg.Open(context.Background(), address, role, few)
+	must(tb, err)
+	tb.Cleanup(pool.Close)
 	return pool
 }
 
-func must(t *testing.T, err error) {
-	t.Helper()
+func must(tb testing.TB, err error) {
+	tb.Helper()
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 }

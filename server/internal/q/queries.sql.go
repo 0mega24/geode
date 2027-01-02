@@ -128,6 +128,15 @@ func (q *Queries) AddGain(ctx context.Context, arg AddGainParams) error {
 	return err
 }
 
+const addLoginKey = `-- name: AddLoginKey :exec
+INSERT INTO login_key (key) VALUES ($1) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) AddLoginKey(ctx context.Context, key []byte) error {
+	_, err := q.db.Exec(ctx, addLoginKey, key)
+	return err
+}
+
 const addMinute = `-- name: AddMinute :exec
 INSERT INTO area_minutes (session_id, hour, area, minutes)
 VALUES ($1::text::uuid, date_trunc('hour', $2::timestamptz), $3, 1)
@@ -287,6 +296,15 @@ DELETE FROM price_hours WHERE hour < now() - interval '180 days'
 
 func (q *Queries) DropOldHours(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, dropOldHours)
+	return err
+}
+
+const dropOldWords = `-- name: DropOldWords :exec
+DELETE FROM login_words WHERE until < now()
+`
+
+func (q *Queries) DropOldWords(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, dropOldWords)
 	return err
 }
 
@@ -508,29 +526,25 @@ func (q *Queries) LiveRates(ctx context.Context) ([]LiveRatesRow, error) {
 }
 
 const lockSharedGoal = `-- name: LockSharedGoal :one
-SELECT id::text AS id, maker::text AS maker, owned, items, started_at FROM shared_goals
-WHERE id = $1::text::uuid FOR UPDATE
+SELECT maker::text FROM shared_goals WHERE id = $1::text::uuid FOR UPDATE
 `
 
-type LockSharedGoalRow struct {
-	ID        string          `json:"id"`
-	Maker     string          `json:"maker"`
-	Owned     bool            `json:"owned"`
-	Items     json.RawMessage `json:"items"`
-	StartedAt time.Time       `json:"started_at"`
+func (q *Queries) LockSharedGoal(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, lockSharedGoal, id)
+	var maker string
+	err := row.Scan(&maker)
+	return maker, err
 }
 
-func (q *Queries) LockSharedGoal(ctx context.Context, id string) (LockSharedGoalRow, error) {
-	row := q.db.QueryRow(ctx, lockSharedGoal, id)
-	var i LockSharedGoalRow
-	err := row.Scan(
-		&i.ID,
-		&i.Maker,
-		&i.Owned,
-		&i.Items,
-		&i.StartedAt,
-	)
-	return i, err
+const loginKey = `-- name: LoginKey :one
+SELECT key FROM login_key
+`
+
+func (q *Queries) LoginKey(ctx context.Context) ([]byte, error) {
+	row := q.db.QueryRow(ctx, loginKey)
+	var key []byte
+	err := row.Scan(&key)
+	return key, err
 }
 
 const markGone = `-- name: MarkGone :exec
@@ -583,48 +597,6 @@ func (q *Queries) Patterns(ctx context.Context) ([]PatternsRow, error) {
 			&i.Median,
 			&i.Low,
 			&i.High,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const priceHistory = `-- name: PriceHistory :many
-SELECT hour, buy, sell, bin FROM price_hours
-WHERE item = $1 AND hour > now() - make_interval(days => $2::integer) ORDER BY hour
-`
-
-type PriceHistoryParams struct {
-	Item string `json:"item"`
-	Days int32  `json:"days"`
-}
-
-type PriceHistoryRow struct {
-	Hour time.Time `json:"hour"`
-	Buy  *float64  `json:"buy"`
-	Sell *float64  `json:"sell"`
-	Bin  *float64  `json:"bin"`
-}
-
-func (q *Queries) PriceHistory(ctx context.Context, arg PriceHistoryParams) ([]PriceHistoryRow, error) {
-	rows, err := q.db.Query(ctx, priceHistory, arg.Item, arg.Days)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []PriceHistoryRow{}
-	for rows.Next() {
-		var i PriceHistoryRow
-		if err := rows.Scan(
-			&i.Hour,
-			&i.Buy,
-			&i.Sell,
-			&i.Bin,
 		); err != nil {
 			return nil, err
 		}
@@ -832,26 +804,19 @@ func (q *Queries) SetProfile(ctx context.Context, arg SetProfileParams) error {
 }
 
 const setSharedGoal = `-- name: SetSharedGoal :execrows
-INSERT INTO shared_goals (id, maker, owned, items) VALUES ($1::text::uuid, $2::text::uuid, $3, $4)
-ON CONFLICT (id) DO UPDATE SET items = excluded.items
-WHERE shared_goals.maker = excluded.maker AND shared_goals.owned = excluded.owned
+INSERT INTO shared_goals (id, maker, wanted) VALUES ($1::text::uuid, $2::text::uuid, $3)
+ON CONFLICT (id) DO UPDATE SET wanted = excluded.wanted WHERE shared_goals.maker = excluded.maker
 `
 
 type SetSharedGoalParams struct {
-	ID    string          `json:"id"`
-	Maker string          `json:"maker"`
-	Owned bool            `json:"owned"`
-	Items json.RawMessage `json:"items"`
+	ID     string `json:"id"`
+	Maker  string `json:"maker"`
+	Wanted []byte `json:"wanted"`
 }
 
-// Only its maker changes a goal, and what it counts stays, as the totals mean something else otherwise.
+// Only its maker changes a goal.
 func (q *Queries) SetSharedGoal(ctx context.Context, arg SetSharedGoalParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setSharedGoal,
-		arg.ID,
-		arg.Maker,
-		arg.Owned,
-		arg.Items,
-	)
+	result, err := q.db.Exec(ctx, setSharedGoal, arg.ID, arg.Maker, arg.Wanted)
 	if err != nil {
 		return 0, err
 	}
@@ -863,9 +828,9 @@ UPDATE shared_goal_members SET report = $1 WHERE goal = $2::text::uuid AND accou
 `
 
 type SetSharedGoalReportParams struct {
-	Report  json.RawMessage `json:"report"`
-	Goal    string          `json:"goal"`
-	Account string          `json:"account"`
+	Report  []byte `json:"report"`
+	Goal    string `json:"goal"`
+	Account string `json:"account"`
 }
 
 func (q *Queries) SetSharedGoalReport(ctx context.Context, arg SetSharedGoalReportParams) error {
@@ -921,20 +886,42 @@ func (q *Queries) SetToken(ctx context.Context, arg SetTokenParams) error {
 	return err
 }
 
+const sharedGoal = `-- name: SharedGoal :one
+SELECT id::text AS id, maker::text AS maker, wanted, started_at FROM shared_goals WHERE id = $1::text::uuid
+`
+
+type SharedGoalRow struct {
+	ID        string    `json:"id"`
+	Maker     string    `json:"maker"`
+	Wanted    []byte    `json:"wanted"`
+	StartedAt time.Time `json:"started_at"`
+}
+
+func (q *Queries) SharedGoal(ctx context.Context, id string) (SharedGoalRow, error) {
+	row := q.db.QueryRow(ctx, sharedGoal, id)
+	var i SharedGoalRow
+	err := row.Scan(
+		&i.ID,
+		&i.Maker,
+		&i.Wanted,
+		&i.StartedAt,
+	)
+	return i, err
+}
+
 const sharedGoalMembers = `-- name: SharedGoalMembers :many
-SELECT goal::text AS goal, account::text AS account, state, report FROM shared_goal_members
-WHERE goal = ANY ($1::text[]::uuid[]) ORDER BY goal, account
+SELECT account::text AS account, state, report FROM shared_goal_members
+WHERE goal = $1::text::uuid ORDER BY account
 `
 
 type SharedGoalMembersRow struct {
-	Goal    string          `json:"goal"`
-	Account string          `json:"account"`
-	State   string          `json:"state"`
-	Report  json.RawMessage `json:"report"`
+	Account string `json:"account"`
+	State   string `json:"state"`
+	Report  []byte `json:"report"`
 }
 
-func (q *Queries) SharedGoalMembers(ctx context.Context, goals []string) ([]SharedGoalMembersRow, error) {
-	rows, err := q.db.Query(ctx, sharedGoalMembers, goals)
+func (q *Queries) SharedGoalMembers(ctx context.Context, goal string) ([]SharedGoalMembersRow, error) {
+	rows, err := q.db.Query(ctx, sharedGoalMembers, goal)
 	if err != nil {
 		return nil, err
 	}
@@ -942,12 +929,7 @@ func (q *Queries) SharedGoalMembers(ctx context.Context, goals []string) ([]Shar
 	items := []SharedGoalMembersRow{}
 	for rows.Next() {
 		var i SharedGoalMembersRow
-		if err := rows.Scan(
-			&i.Goal,
-			&i.Account,
-			&i.State,
-			&i.Report,
-		); err != nil {
+		if err := rows.Scan(&i.Account, &i.State, &i.Report); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -959,38 +941,22 @@ func (q *Queries) SharedGoalMembers(ctx context.Context, goals []string) ([]Shar
 }
 
 const sharedGoals = `-- name: SharedGoals :many
-SELECT g.id::text AS id, g.maker::text AS maker, g.owned, g.items, g.started_at
-FROM shared_goals g JOIN shared_goal_members m ON m.goal = g.id
-WHERE m.account = $1::text::uuid ORDER BY g.started_at, g.id
+SELECT goal::text FROM shared_goal_members WHERE account = $1::text::uuid ORDER BY goal
 `
 
-type SharedGoalsRow struct {
-	ID        string          `json:"id"`
-	Maker     string          `json:"maker"`
-	Owned     bool            `json:"owned"`
-	Items     json.RawMessage `json:"items"`
-	StartedAt time.Time       `json:"started_at"`
-}
-
-func (q *Queries) SharedGoals(ctx context.Context, account string) ([]SharedGoalsRow, error) {
+func (q *Queries) SharedGoals(ctx context.Context, account string) ([]string, error) {
 	rows, err := q.db.Query(ctx, sharedGoals, account)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []SharedGoalsRow{}
+	items := []string{}
 	for rows.Next() {
-		var i SharedGoalsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Maker,
-			&i.Owned,
-			&i.Items,
-			&i.StartedAt,
-		); err != nil {
+		var goal string
+		if err := rows.Scan(&goal); err != nil {
 			return nil, err
 		}
-		items = append(items, i)
+		items = append(items, goal)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1099,4 +1065,21 @@ func (q *Queries) TokenAccount(ctx context.Context, hash []byte) (string, error)
 	var account string
 	err := row.Scan(&account)
 	return account, err
+}
+
+const useWord = `-- name: UseWord :execrows
+INSERT INTO login_words (word, until) VALUES ($1, $2) ON CONFLICT DO NOTHING
+`
+
+type UseWordParams struct {
+	Word  string    `json:"word"`
+	Until time.Time `json:"until"`
+}
+
+func (q *Queries) UseWord(ctx context.Context, arg UseWordParams) (int64, error) {
+	result, err := q.db.Exec(ctx, useWord, arg.Word, arg.Until)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

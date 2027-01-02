@@ -33,7 +33,7 @@ object TrimTemplate {
                 for (i in 0 until wide * high) {
                     val (right, down) = i % wide to i / wide
                     val isEdge = right == 0 || down == 0 || right == wide - 1 || down == high - 1
-                    if (isEdge) setPixel(x + right, y + down, ARGB.opaque(part.gray * 0x010101))
+                    if (isEdge) setPixel(x + right, y + down, ARGB.color(part.gray, part.gray, part.gray))
                 }
             }
         }

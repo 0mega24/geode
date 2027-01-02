@@ -29,7 +29,8 @@ class TrimFolderTest {
 
     @Test
     fun `both files of a trim are one name in the list`() {
-        val taken = folder.take(listOf(picture("My Fire_legs.png"), picture("My Fire.png"), picture("Ice.png", 128, 64)))
+        val taken =
+            folder.take(listOf(picture("My Fire_legs.png"), picture("My Fire.png"), picture("Ice.PNG", 128, 64)))
         assertEquals("My Fire", taken.name)
         assertEquals(listOf("Ice", "My Fire"), folder.names())
         assertEquals("My Fire_legs.png", folder.file("My Fire", LayerType.HUMANOID_LEGGINGS)?.name)
@@ -42,7 +43,10 @@ class TrimFolderTest {
     fun `a wrong file says what is wrong, and nothing is copied`() {
         val text = root.resolve("notes.txt").apply { writeText("no picture") }
         val broken = root.resolve("broken.png").apply { writeText("no picture") }
-        assertEquals("Skin.png is 64x64, not 64x32", folder.take(listOf(picture("Ok.png"), picture("Skin.png", 64, 64))).fault)
+        assertEquals(
+            "Skin.png is 64x64, not 64x32",
+            folder.take(listOf(picture("Ok.png"), picture("Skin.png", 64, 64))).fault,
+        )
         assertEquals("notes.txt is no PNG", folder.take(listOf(text)).fault)
         assertEquals("broken.png cannot be read", folder.take(listOf(broken)).fault)
         assertEquals(emptyList(), folder.names())
@@ -54,7 +58,13 @@ class TrimFolderTest {
         val size = folder.file("Fire", LayerType.HUMANOID)!!.fileSize()
         folder.take(listOf(picture("Fire.png", 256, 128)))
         folder.take(listOf(folder.file("Fire", LayerType.HUMANOID)!!))
-        assertEquals(listOf(size), folder.path.resolve("old").listDirectoryEntries().map { it.fileSize() })
+        assertEquals(
+            listOf(size),
+            folder.path
+                .resolve("old")
+                .listDirectoryEntries()
+                .map { it.fileSize() },
+        )
         assertEquals(listOf("Fire"), folder.names())
     }
 }

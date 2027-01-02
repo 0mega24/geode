@@ -32,7 +32,11 @@ class TrimFolder(val path: Path) {
 
     /** The name of a file is the name of its trim. */
     fun names(): List<String> = if (path.exists()) {
-        path.listDirectoryEntries("*.png").map { trimName(it) }.distinct().sorted()
+        path
+            .listDirectoryEntries("*.png")
+            .map { trimName(it) }
+            .distinct()
+            .sorted()
     } else {
         emptyList()
     }
@@ -46,7 +50,10 @@ class TrimFolder(val path: Path) {
     fun files(name: String) = listOfNotNull(file(name, LayerType.HUMANOID), file(name, LayerType.HUMANOID_LEGGINGS))
 
     /** What is wrong with the files of [name]; null when they can be worn. */
-    fun fault(name: String) = files(name).ifEmpty { return "$name is gone" }.firstNotNullOfOrNull(::fault)
+    fun fault(name: String): String? {
+        val files = files(name)
+        return if (files.isEmpty()) "$name is gone" else files.firstNotNullOfOrNull(::fault)
+    }
 
     /** Copies what was dropped on the page. An older file with the same name goes into the folder `old`. */
     fun take(files: List<Path>): Taken {
@@ -66,10 +73,16 @@ class TrimFolder(val path: Path) {
     class Taken(val name: String?, val fault: String?)
 
     private fun copy(from: Path) {
-        val to = path.resolve(from.name)
+        val to = path.resolve("${from.nameWithoutExtension}.png")
         if (to.exists()) {
             if (to.isSameFileAs(from)) return
-            to.moveTo(path.resolve("old").createDirectories().resolve("${Util.getFilenameFormattedDateTime()} ${to.name}"))
+            to
+                .moveTo(
+                    path
+                        .resolve("old")
+                        .createDirectories()
+                        .resolve("${Util.getFilenameFormattedDateTime()} ${to.name}"),
+                )
         }
         from.copyTo(to)
     }
@@ -77,6 +90,7 @@ class TrimFolder(val path: Path) {
     companion object {
         private const val LEGS = "_legs"
         private const val WIDE = 64
+        private const val WIDEST = 2048
 
         val OWN by lazy { TrimFolder(configDir.resolve("trims")) }
 
@@ -92,8 +106,10 @@ class TrimFolder(val path: Path) {
             }
         }
 
-        /** Twice as wide as high, and as sharp as you like. */
+        /** Twice as wide as high. A sharper picture is fine, until it is too much for a graphics card. */
         fun sizeFault(width: Int, height: Int) =
-            "is ${width}x$height, not 64x32".takeUnless { width % WIDE == 0 && width > 0 && width == 2 * height }
+            "is ${width}x$height, not 64x32".takeUnless {
+                width % WIDE == 0 && width in WIDE..WIDEST && width == 2 * height
+            }
     }
 }

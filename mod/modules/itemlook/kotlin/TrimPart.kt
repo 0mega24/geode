@@ -24,7 +24,7 @@ class TrimPart(private val page: PageWheel, private val stack: () -> ItemStack) 
     private val materials = Wardrobe.materials()
     private val look get() = ItemLooks.of(stack()) ?: ItemLook()
     private val now get() = look.trim?.split(' ').orEmpty()
-    private val pattern get() = now.getOrNull(0) ?: patterns.firstOrNull()?.id
+    private val pattern get() = now.getOrNull(0) ?: patterns.firstOrNull()?.id.orEmpty()
     private val material get() = materials.find { it.id == now.getOrNull(1) } ?: materials.first()
     private val picker = ColorPicker(
         page,
@@ -60,7 +60,7 @@ class TrimPart(private val page: PageWheel, private val stack: () -> ItemStack) 
     }
 
     fun StyledComponents.trims(): Box {
-        if (pattern == null) return text("§7This server has no trims")
+        if (patterns.isEmpty()) return text("§7This server has no trims")
         val file = look.trimFile
         val wrong = file?.let(TrimFolder.OWN::fault)
         val end = folder(fault ?: wrong)

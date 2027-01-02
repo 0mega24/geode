@@ -33,22 +33,40 @@ CREATE TABLE login_words (
   until timestamptz NOT NULL
 );
 
+-- The public half of the key of each PC that a player has used, with the signature that says whose it is.
+CREATE TABLE player_pcs (
+  account uuid NOT NULL,
+  pc      text NOT NULL,
+  card    json NOT NULL,
+  seen_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (account, pc)
+);
+
 -- Goals of several players. A row goes when its goal ends, or when a member wants theirs removed. What is wanted and what
--- a member has are for the games: nothing here reads them.
+-- a member has are locked by the games, and nothing here can open them.
 CREATE TABLE shared_goals (
   id         uuid PRIMARY KEY,
   maker      uuid NOT NULL,
-  wanted     json NOT NULL,
+  wanted     text NOT NULL,
+  round      int NOT NULL DEFAULT 0,
   started_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE shared_goal_members (
   goal    uuid NOT NULL REFERENCES shared_goals (id) ON DELETE CASCADE,
   account uuid NOT NULL,
   state   text NOT NULL CHECK (state IN ('invited', 'joined', 'left')),
-  report  json,
+  report  text,
   PRIMARY KEY (goal, account)
 );
 CREATE INDEX shared_goal_members_account ON shared_goal_members (account);
+-- The keys of a goal, locked for one PC each. All of one round are written anew when somebody has left.
+CREATE TABLE shared_goal_rings (
+  goal    uuid NOT NULL REFERENCES shared_goals (id) ON DELETE CASCADE,
+  account uuid NOT NULL,
+  pc      text NOT NULL,
+  ring    text NOT NULL,
+  PRIMARY KEY (goal, account, pc)
+);
 
 CREATE TABLE sessions (
   id         uuid PRIMARY KEY,
@@ -196,7 +214,8 @@ CREATE VIEW v_drops AS SELECT at, profile, area, name, rarity, magic_find FROM d
 CREATE VIEW v_progress AS SELECT taken_at, profile, name, value FROM progress;
 CREATE VIEW v_prices AS SELECT hour, item, buy, sell, bin FROM price_hours;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON tokens, login_key, login_words, shared_goals, shared_goal_members TO geode_players;
+GRANT SELECT, INSERT, UPDATE, DELETE ON tokens, login_key, login_words, player_pcs, shared_goals, shared_goal_members,
+  shared_goal_rings TO geode_players;
 GRANT SELECT, INSERT, UPDATE, DELETE ON sessions, events, gains, area_minutes, drops, goals, stock, suggestions
   TO geode_owner;
 GRANT SELECT ON prices, progress, v_gains, v_rates, v_state TO geode_owner;

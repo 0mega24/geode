@@ -53,7 +53,14 @@ type line struct {
 	token string
 	heard atomic.Int64 // when, in milliseconds since 1970
 	party party.Hearing
-	goals map[string]map[string][sha256.Size]byte // what the game knows of each goal: the reports by account
+	pc    atomic.Value     // the public key of the PC, a string, once the game has said it
+	goals map[string]known // what the game knows of each goal
+}
+
+// known is what need not be told again.
+type known struct {
+	reports map[string][sha256.Size]byte // by account
+	pcs     [sha256.Size]byte
 }
 
 func (p *Players) line(w http.ResponseWriter, r *http.Request, id string) {
@@ -66,8 +73,9 @@ func (p *Players) line(w http.ResponseWriter, r *http.Request, id string) {
 	defer p.Bus.Close(id, on)
 	l := &line{
 		p: p, on: on, id: id, token: bearer(r), party: party.Hearing{ID: id},
-		goals: map[string]map[string][sha256.Size]byte{},
+		goals: map[string]known{},
 	}
+	l.pc.Store("")
 	alive := func() { l.heard.Store(time.Now().UnixMilli()) }
 	alive()
 	l.conn, err = websocket.Accept(w, r, &websocket.AcceptOptions{
@@ -150,6 +158,8 @@ func (l *line) take(ctx context.Context, e bus.Event) error {
 		return with(e, func(s party.Seen) error { return bad(l.p.Party.See(l.id, s)) })
 	case topic == topicParty && e.Kind == "ping":
 		return with(e, l.ping)
+	case topic == topicMe && e.Kind == "pc":
+		return l.use(ctx, e.Data)
 	case topic+"/" == aGoal:
 		return l.goal(ctx, strings.TrimPrefix(e.Topic, aGoal), e)
 	}
@@ -184,6 +194,29 @@ func (l *line) ping(at party.Ping) error {
 	return nil
 }
 
+// use takes the public key of the PC. The goals of its player are told anew, as now there may be keys for it.
+func (l *line) use(ctx context.Context, card json.RawMessage) error {
+	ctx, stop := context.WithTimeout(ctx, slowest)
+	defer stop()
+	var c struct {
+		PC string `json:"pc"`
+	}
+	if err := json.Unmarshal(card, &c); err != nil {
+		return bad(err)
+	}
+	concerns, err := l.p.Shared.Use(ctx, l.id, c.PC, card)
+	if err != nil {
+		return err
+	}
+	l.pc.Store(c.PC)
+	for id, accounts := range concerns {
+		for _, account := range accounts {
+			l.p.Bus.Changed(account, aGoal+id)
+		}
+	}
+	return nil
+}
+
 func (l *line) goal(ctx context.Context, id string, e bus.Event) error {
 	ctx, stop := context.WithTimeout(ctx, slowest)
 	defer stop()
@@ -203,7 +236,9 @@ func (l *line) goal(ctx context.Context, id string, e bus.Event) error {
 	case "end":
 		concerns, err = goals.End(ctx, id, l.id)
 	case "report":
-		concerns, err = goals.Report(ctx, id, l.id, e.Data)
+		err = with(e, func(r string) (err error) { concerns, err = goals.Report(ctx, id, l.id, r); return err })
+	case "keys":
+		err = with(e, func(k shared.Keys) (err error) { concerns, err = goals.Lock(ctx, id, l.id, k); return err })
 	}
 	if err != nil {
 		return err
@@ -286,7 +321,7 @@ func (l *line) news(ctx context.Context) error {
 func (l *line) goalNow(ctx context.Context, topic string) (bus.Event, error) {
 	ctx, stop := context.WithTimeout(ctx, slowest)
 	defer stop()
-	v, err := l.p.Shared.See(ctx, strings.TrimPrefix(topic, aGoal), l.id)
+	v, err := l.p.Shared.See(ctx, strings.TrimPrefix(topic, aGoal), l.id, l.pc.Load().(string)) //nolint:forcetypeassert // it holds strings only
 	if errors.Is(err, shared.ErrNo) {
 		delete(l.goals, topic)
 		return event(topic, "end", "", nil), nil
@@ -294,11 +329,23 @@ func (l *line) goalNow(ctx context.Context, topic string) (bus.Event, error) {
 	if err != nil {
 		return bus.Event{}, err
 	}
-	before, now := l.goals[topic], map[string][sha256.Size]byte{}
+	before, now := l.goals[topic], known{reports: map[string][sha256.Size]byte{}}
+	pcs, err := json.Marshal(v.PCs)
+	if err != nil {
+		return bus.Event{}, err
+	}
+	now.pcs = sha256.Sum256(pcs)
+	if now.pcs == before.pcs {
+		v.PCs = nil
+	}
 	for account, m := range v.Members {
-		now[account] = sha256.Sum256(m.Report)
-		old, known := before[account]
-		if known && (account == l.id || old == now[account]) {
+		report := ""
+		if m.Report != nil {
+			report = *m.Report
+		}
+		now.reports[account] = sha256.Sum256([]byte(report))
+		old, is := before.reports[account]
+		if is && (account == l.id || old == now.reports[account]) {
 			m.Report = nil
 			v.Members[account] = m
 		}

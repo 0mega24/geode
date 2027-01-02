@@ -194,6 +194,31 @@ func (q *Queries) AddSharedGoalMember(ctx context.Context, arg AddSharedGoalMemb
 	return err
 }
 
+const addSharedGoalRing = `-- name: AddSharedGoalRing :exec
+INSERT INTO shared_goal_rings (goal, account, pc, ring)
+SELECT m.goal, m.account, p.pc, $1 FROM shared_goal_members m JOIN player_pcs p ON p.account = m.account
+WHERE m.goal = $2::text::uuid AND m.account = $3::text::uuid AND m.state <> 'left' AND p.pc = $4
+ON CONFLICT DO NOTHING
+`
+
+type AddSharedGoalRingParams struct {
+	Ring    string `json:"ring"`
+	Goal    string `json:"goal"`
+	Account string `json:"account"`
+	Pc      string `json:"pc"`
+}
+
+// Only for a PC of somebody who is in the goal, and the first one stays.
+func (q *Queries) AddSharedGoalRing(ctx context.Context, arg AddSharedGoalRingParams) error {
+	_, err := q.db.Exec(ctx, addSharedGoalRing,
+		arg.Ring,
+		arg.Goal,
+		arg.Account,
+		arg.Pc,
+	)
+	return err
+}
+
 const answer = `-- name: Answer :execrows
 UPDATE suggestions SET state = $1 WHERE id = $2 AND state = 'open'
 `
@@ -308,6 +333,15 @@ func (q *Queries) DropOldWords(ctx context.Context) error {
 	return err
 }
 
+const dropSharedGoalRings = `-- name: DropSharedGoalRings :exec
+DELETE FROM shared_goal_rings WHERE goal = $1::text::uuid
+`
+
+func (q *Queries) DropSharedGoalRings(ctx context.Context, goal string) error {
+	_, err := q.db.Exec(ctx, dropSharedGoalRings, goal)
+	return err
+}
+
 const endSession = `-- name: EndSession :exec
 UPDATE sessions SET ended_at = $1::timestamptz WHERE id = $2::text::uuid
 `
@@ -400,6 +434,22 @@ WHERE (price_hours.buy, price_hours.sell, price_hours.bin) IS DISTINCT FROM (exc
 
 func (q *Queries) KeepHour(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, keepHour)
+	return err
+}
+
+const keepPlayerPCs = `-- name: KeepPlayerPCs :exec
+DELETE FROM player_pcs p WHERE p.account = $1::text::uuid AND p.pc NOT IN (
+  SELECT n.pc FROM player_pcs n WHERE n.account = $1::text::uuid ORDER BY n.seen_at DESC LIMIT $2::int
+)
+`
+
+type KeepPlayerPCsParams struct {
+	Account string `json:"account"`
+	Most    int32  `json:"most"`
+}
+
+func (q *Queries) KeepPlayerPCs(ctx context.Context, arg KeepPlayerPCsParams) error {
+	_, err := q.db.Exec(ctx, keepPlayerPCs, arg.Account, arg.Most)
 	return err
 }
 
@@ -558,6 +608,23 @@ func (q *Queries) MarkGone(ctx context.Context, items []string) error {
 	return err
 }
 
+const nextSharedGoalRound = `-- name: NextSharedGoalRound :execrows
+UPDATE shared_goals SET round = $1 WHERE id = $2::text::uuid AND round = $1 - 1
+`
+
+type NextSharedGoalRoundParams struct {
+	Round int32  `json:"round"`
+	ID    string `json:"id"`
+}
+
+func (q *Queries) NextSharedGoalRound(ctx context.Context, arg NextSharedGoalRoundParams) (int64, error) {
+	result, err := q.db.Exec(ctx, nextSharedGoalRound, arg.Round, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const patterns = `-- name: Patterns :many
 SELECT profile, what, name, area, count(*)::integer AS sessions,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY per_hour)::double precision AS median,
@@ -606,6 +673,22 @@ func (q *Queries) Patterns(ctx context.Context) ([]PatternsRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const playerPC = `-- name: PlayerPC :one
+SELECT card FROM player_pcs WHERE account = $1::text::uuid AND pc = $2
+`
+
+type PlayerPCParams struct {
+	Account string `json:"account"`
+	Pc      string `json:"pc"`
+}
+
+func (q *Queries) PlayerPC(ctx context.Context, arg PlayerPCParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, playerPC, arg.Account, arg.Pc)
+	var card []byte
+	err := row.Scan(&card)
+	return card, err
 }
 
 const prices = `-- name: Prices :many
@@ -780,6 +863,22 @@ func (q *Queries) SetItems(ctx context.Context, arg SetItemsParams) error {
 	return err
 }
 
+const setPlayerPC = `-- name: SetPlayerPC :exec
+INSERT INTO player_pcs (account, pc, card) VALUES ($1::text::uuid, $2, $3)
+ON CONFLICT (account, pc) DO UPDATE SET card = excluded.card, seen_at = now()
+`
+
+type SetPlayerPCParams struct {
+	Account string `json:"account"`
+	Pc      string `json:"pc"`
+	Card    []byte `json:"card"`
+}
+
+func (q *Queries) SetPlayerPC(ctx context.Context, arg SetPlayerPCParams) error {
+	_, err := q.db.Exec(ctx, setPlayerPC, arg.Account, arg.Pc, arg.Card)
+	return err
+}
+
 const setProfile = `-- name: SetProfile :exec
 INSERT INTO profile_latest (profile, taken_at, member, museum) VALUES ($1, $2, $3, $4)
 ON CONFLICT (profile) DO UPDATE SET taken_at = excluded.taken_at, member = excluded.member,
@@ -811,7 +910,7 @@ ON CONFLICT (id) DO UPDATE SET wanted = excluded.wanted WHERE shared_goals.maker
 type SetSharedGoalParams struct {
 	ID     string `json:"id"`
 	Maker  string `json:"maker"`
-	Wanted []byte `json:"wanted"`
+	Wanted string `json:"wanted"`
 }
 
 // Only its maker changes a goal.
@@ -828,9 +927,9 @@ UPDATE shared_goal_members SET report = $1 WHERE goal = $2::text::uuid AND accou
 `
 
 type SetSharedGoalReportParams struct {
-	Report  []byte `json:"report"`
-	Goal    string `json:"goal"`
-	Account string `json:"account"`
+	Report  *string `json:"report"`
+	Goal    string  `json:"goal"`
+	Account string  `json:"account"`
 }
 
 func (q *Queries) SetSharedGoalReport(ctx context.Context, arg SetSharedGoalReportParams) error {
@@ -887,13 +986,14 @@ func (q *Queries) SetToken(ctx context.Context, arg SetTokenParams) error {
 }
 
 const sharedGoal = `-- name: SharedGoal :one
-SELECT id::text AS id, maker::text AS maker, wanted, started_at FROM shared_goals WHERE id = $1::text::uuid
+SELECT id::text AS id, maker::text AS maker, wanted, round, started_at FROM shared_goals WHERE id = $1::text::uuid
 `
 
 type SharedGoalRow struct {
 	ID        string    `json:"id"`
 	Maker     string    `json:"maker"`
-	Wanted    []byte    `json:"wanted"`
+	Wanted    string    `json:"wanted"`
+	Round     int32     `json:"round"`
 	StartedAt time.Time `json:"started_at"`
 }
 
@@ -904,6 +1004,7 @@ func (q *Queries) SharedGoal(ctx context.Context, id string) (SharedGoalRow, err
 		&i.ID,
 		&i.Maker,
 		&i.Wanted,
+		&i.Round,
 		&i.StartedAt,
 	)
 	return i, err
@@ -915,9 +1016,9 @@ WHERE goal = $1::text::uuid ORDER BY account
 `
 
 type SharedGoalMembersRow struct {
-	Account string `json:"account"`
-	State   string `json:"state"`
-	Report  []byte `json:"report"`
+	Account string  `json:"account"`
+	State   string  `json:"state"`
+	Report  *string `json:"report"`
 }
 
 func (q *Queries) SharedGoalMembers(ctx context.Context, goal string) ([]SharedGoalMembersRow, error) {
@@ -938,6 +1039,78 @@ func (q *Queries) SharedGoalMembers(ctx context.Context, goal string) ([]SharedG
 		return nil, err
 	}
 	return items, nil
+}
+
+const sharedGoalPCs = `-- name: SharedGoalPCs :many
+SELECT p.account::text AS account, p.card FROM player_pcs p
+JOIN shared_goal_members m ON m.account = p.account
+WHERE m.goal = $1::text::uuid ORDER BY p.account, p.pc
+`
+
+type SharedGoalPCsRow struct {
+	Account string `json:"account"`
+	Card    []byte `json:"card"`
+}
+
+func (q *Queries) SharedGoalPCs(ctx context.Context, goal string) ([]SharedGoalPCsRow, error) {
+	rows, err := q.db.Query(ctx, sharedGoalPCs, goal)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SharedGoalPCsRow{}
+	for rows.Next() {
+		var i SharedGoalPCsRow
+		if err := rows.Scan(&i.Account, &i.Card); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const sharedGoalRings = `-- name: SharedGoalRings :many
+SELECT account::text AS account, pc, ring FROM shared_goal_rings WHERE goal = $1::text::uuid ORDER BY account, pc
+`
+
+type SharedGoalRingsRow struct {
+	Account string `json:"account"`
+	Pc      string `json:"pc"`
+	Ring    string `json:"ring"`
+}
+
+func (q *Queries) SharedGoalRings(ctx context.Context, goal string) ([]SharedGoalRingsRow, error) {
+	rows, err := q.db.Query(ctx, sharedGoalRings, goal)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SharedGoalRingsRow{}
+	for rows.Next() {
+		var i SharedGoalRingsRow
+		if err := rows.Scan(&i.Account, &i.Pc, &i.Ring); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const sharedGoalRound = `-- name: SharedGoalRound :one
+SELECT round FROM shared_goals WHERE id = $1::text::uuid
+`
+
+func (q *Queries) SharedGoalRound(ctx context.Context, id string) (int32, error) {
+	row := q.db.QueryRow(ctx, sharedGoalRound, id)
+	var round int32
+	err := row.Scan(&round)
+	return round, err
 }
 
 const sharedGoals = `-- name: SharedGoals :many

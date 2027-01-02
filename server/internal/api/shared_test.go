@@ -38,7 +38,7 @@ func (g *game) goal(want string, n int, kind string, value any) {
 }
 
 func wanting(what string, invite ...int) shared.Goal {
-	g := shared.Goal{Wanted: json.RawMessage(fmt.Sprintf("%q", what)), Invite: []string{}}
+	g := shared.Goal{Wanted: what, Invite: []string{}}
 	for _, n := range invite {
 		g.Invite = append(g.Invite, playerID(n))
 	}
@@ -56,10 +56,14 @@ func (g *game) sees(want string) {
 		v, is := g.goals["goal/"+goalID(1)]
 		got = ""
 		if is {
-			all := []string{v.State + " " + string(v.Wanted)}
+			all := []string{v.State + " " + v.Wanted}
 			for _, account := range slices.Sorted(maps.Keys(v.Members)) {
 				m := v.Members[account]
-				all = append(all, account[len(account)-1:]+" "+m.State+" "+string(m.Report))
+				report := ""
+				if m.Report != nil {
+					report = *m.Report
+				}
+				all = append(all, account[len(account)-1:]+" "+m.State+" "+report)
 			}
 			got = strings.Join(all, ", ")
 		}
@@ -78,35 +82,35 @@ func TestFriendsGather(t *testing.T) {
 	p := players(t, 4)
 	anna, ben, cleo, stranger := p[0], p[1], p[2], p[3]
 	anna.goal("done", 1, "set", wanting("512", 1))
-	anna.sees(`joined "512", 0 joined `)
-	anna.goal("done", 1, "report", 100)
-	ben.sees(`invited "512"`)
-	ben.goal("refused", 1, "report", 9)
+	anna.sees("joined 512, 0 joined ")
+	anna.goal("done", 1, "report", "100")
+	ben.sees("invited 512")
+	ben.goal("refused", 1, "report", "9")
 
 	ben.goal("done", 1, "join", nil)
-	ben.sees(`joined "512", 0 joined 100, 1 joined `)
-	ben.goal("done", 1, "report", 140)
-	anna.sees(`joined "512", 0 joined , 1 joined 140`)
+	ben.sees("joined 512, 0 joined 100, 1 joined ")
+	ben.goal("done", 1, "report", "140")
+	anna.sees("joined 512, 0 joined , 1 joined 140")
 
 	anna.goal("done", 1, "set", wanting("600", 2))
-	cleo.sees(`invited "600"`)
+	cleo.sees("invited 600")
 	cleo.goal("done", 1, "join", nil)
-	cleo.sees(`joined "600", 0 joined 100, 1 joined 140, 2 joined `)
+	cleo.sees("joined 600, 0 joined 100, 1 joined 140, 2 joined ")
 
 	ben.goal("done", 1, "leave", map[string]bool{})
-	ben.sees(`left "600"`)
-	ben.goal("refused", 1, "report", 999)
-	anna.sees(`joined "600", 0 joined , 1 left 140, 2 joined `)
+	ben.sees("left 600")
+	ben.goal("refused", 1, "report", "999")
+	anna.sees("joined 600, 0 joined , 1 left 140, 2 joined ")
 	ben.goal("done", 1, "join", nil)
-	ben.sees(`joined "600", 0 joined 100, 1 joined 140, 2 joined `)
+	ben.sees("joined 600, 0 joined 100, 1 joined 140, 2 joined ")
 
 	ben.goal("done", 1, "leave", map[string]bool{"forget": true})
 	ben.sees("")
-	anna.sees(`joined "600", 0 joined , 2 joined `)
+	anna.sees("joined 600, 0 joined , 2 joined ")
 	ben.goal("refused", 1, "join", nil)
 
 	for kind, value := range map[string]any{
-		"join": nil, "report": 1, "leave": map[string]bool{"forget": true}, "set": wanting("1"), "end": nil,
+		"join": nil, "report": "1", "leave": map[string]bool{"forget": true}, "set": wanting("1"), "end": nil,
 	} {
 		stranger.goal("refused", 1, kind, value)
 	}
@@ -114,12 +118,12 @@ func TestFriendsGather(t *testing.T) {
 	cleo.goal("refused", 1, "set", wanting("1"))
 	cleo.goal("refused", 1, "end", nil)
 	anna.goal("refused", 1, "leave", map[string]bool{})
-	anna.sees(`joined "600", 0 joined , 2 joined `)
+	anna.sees("joined 600, 0 joined , 2 joined ")
 
 	anna.goal("done", 1, "end", nil)
 	anna.sees("")
 	cleo.sees("")
-	cleo.goal("refused", 1, "report", 1)
+	cleo.goal("refused", 1, "report", "1")
 }
 
 // A game that starts anew gets its own report back too: it may be on another PC.
@@ -127,11 +131,11 @@ func TestAGameStartsAnew(t *testing.T) {
 	url := start(t, 2)
 	anna, ben := join(t, url, 0, nil).plays(), join(t, url, 1, nil).plays()
 	anna.goal("done", 1, "set", wanting("512", 1))
-	anna.goal("done", 1, "report", 100)
+	anna.goal("done", 1, "report", "100")
 	ben.goal("done", 1, "join", nil)
-	ben.goal("done", 1, "report", 140)
+	ben.goal("done", 1, "report", "140")
 	again := &game{t: t, url: url, id: anna.id, token: anna.token, client: anna.client, goals: map[string]shared.View{}}
-	again.plays().sees(`joined "512", 0 joined 100, 1 joined 140`)
+	again.plays().sees("joined 512, 0 joined 100, 1 joined 140")
 }
 
 func TestLimitsOfGoals(t *testing.T) {
@@ -141,7 +145,7 @@ func TestLimitsOfGoals(t *testing.T) {
 	anna.goal("done", 1, "set", wanting("1", 91, 92, 93, 94, 95, 96, 97))
 	anna.goal("done", 1, "set", wanting("1", 1, 2, 3, 4, 5, 6, 7))
 	anna.goal("refused", 1, "set", wanting("1", 8))
-	p[7].sees(`invited "1"`)
+	p[7].sees("invited 1")
 	p[8].sees("")
 	for n := 2; n <= 20; n++ {
 		anna.goal("done", n, "set", wanting("1"))
@@ -150,4 +154,93 @@ func TestLimitsOfGoals(t *testing.T) {
 	anna.goal("refused", 1, "set", wanting(strings.Repeat("a", 9<<10)))
 	anna.goal("refused", 1, "report", strings.Repeat("a", 97<<10))
 	anna.goal("done", 1, "report", strings.Repeat("a", 90<<10))
+}
+
+// ring says for which PC the game has keys of goal 1, in which round, and who else has some.
+func (g *game) ring(want string) {
+	g.t.Helper()
+	eventually(g.t, want, func() bool {
+		g.lock.Lock()
+		defer g.lock.Unlock()
+		v := g.goals["goal/"+goalID(1)]
+		got := []string{fmt.Sprintf("%d %q", v.Round, v.Ring)}
+		for _, account := range slices.Sorted(maps.Keys(v.Ringed)) {
+			got = append(got, account[len(account)-1:]+strings.Join(v.Ringed[account], ""))
+		}
+		return strings.Join(got, " ") == want
+	})
+}
+
+func (g *game) uses(want, pc string) {
+	g.t.Helper()
+	g.say(bus.Event{V: 1, ID: "pc", Topic: "me", Kind: "pc", Data: json.RawMessage(fmt.Sprintf(`{"pc":%q}`, pc))})
+	if got := <-g.said; got.Kind != want {
+		g.t.Fatalf("%s: %s %s, want %s", pc, got.Kind, got.Data, want)
+	}
+}
+
+func keys(round int32, rings ...string) shared.Keys {
+	k := shared.Keys{Round: round, Rings: []shared.Ring{}}
+	for _, r := range rings {
+		n, pc, _ := strings.Cut(r, " ")
+		pc, ring, _ := strings.Cut(pc, " ")
+		k.Rings = append(k.Rings, shared.Ring{Account: playerID(int(n[0] - '0')), PC: pc, Ring: ring})
+	}
+	return k
+}
+
+func TestKeysOfAGoal(t *testing.T) {
+	p := players(t, 4)
+	anna, ben, stranger := p[0], p[1], p[3]
+	anna.uses("done", "a")
+	anna.goal("done", 1, "set", wanting("512", 1))
+	anna.goal("done", 1, "keys", keys(1, "0 a one", "1 b early", "3 s stranger"))
+	anna.ring(`1 "one" 0a`)
+
+	// A PC that is new is told to all, and any member locks the keys for it. The first ring stays.
+	ben.uses("done", "b")
+	anna.pcs("0a 1b")
+	ben.goal("refused", 1, "keys", keys(1, "1 b mine"))
+	anna.goal("done", 1, "keys", keys(1, "1 b two", "0 a other"))
+	ben.ring(`1 "two" 0a 1b`)
+	anna.ring(`1 "one" 0a 1b`)
+
+	ben.goal("done", 1, "join", nil)
+	ben.goal("done", 1, "leave", map[string]bool{})
+	ben.ring(`1 "" 0a 1b`)
+	anna.goal("refused", 1, "keys", keys(3, "0 a late"))
+	anna.goal("done", 1, "keys", keys(2, "0 a three", "1 b left"))
+	anna.ring(`2 "three" 0a`)
+	anna.goal("refused", 1, "keys", keys(1, "0 a old"))
+	stranger.uses("done", "s")
+	stranger.goal("refused", 1, "keys", keys(3, "3 s mine"))
+	anna.goal("refused", 1, "keys", keys(3, "0 a "+strings.Repeat("a", 3<<10)))
+	anna.ring(`2 "three" 0a`)
+
+	stranger.uses("refused", "")
+	for _, pc := range []string{"c", "d", "e", "f"} {
+		anna.uses("done", pc)
+	}
+	anna.pcs("0c0d0e0f 1b")
+}
+
+// pcs waits until the game knows these public keys for goal 1.
+func (g *game) pcs(want string) {
+	g.t.Helper()
+	eventually(g.t, want, func() bool {
+		g.lock.Lock()
+		defer g.lock.Unlock()
+		var all []string
+		pcs := g.goals["goal/"+goalID(1)].PCs
+		for _, account := range slices.Sorted(maps.Keys(pcs)) {
+			one := []string{}
+			for _, card := range pcs[account] {
+				var c struct{ PC string }
+				_ = json.Unmarshal(card, &c)
+				one = append(one, account[len(account)-1:]+c.PC)
+			}
+			all = append(all, strings.Join(one, ""))
+		}
+		return strings.Join(all, " ") == want
+	})
 }

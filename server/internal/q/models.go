@@ -63,6 +63,13 @@ type LoginWord struct {
 	Until time.Time `json:"until"`
 }
 
+type PlayerPc struct {
+	Account pgtype.UUID `json:"account"`
+	Pc      string      `json:"pc"`
+	Card    []byte      `json:"card"`
+	SeenAt  time.Time   `json:"seen_at"`
+}
+
 type Price struct {
 	Item      string     `json:"item"`
 	Name      string     `json:"name"`
@@ -107,7 +114,8 @@ type Session struct {
 type SharedGoal struct {
 	ID        pgtype.UUID `json:"id"`
 	Maker     pgtype.UUID `json:"maker"`
-	Wanted    []byte      `json:"wanted"`
+	Wanted    string      `json:"wanted"`
+	Round     int32       `json:"round"`
 	StartedAt time.Time   `json:"started_at"`
 }
 
@@ -115,7 +123,14 @@ type SharedGoalMember struct {
 	Goal    pgtype.UUID `json:"goal"`
 	Account pgtype.UUID `json:"account"`
 	State   string      `json:"state"`
-	Report  []byte      `json:"report"`
+	Report  *string     `json:"report"`
+}
+
+type SharedGoalRing struct {
+	Goal    pgtype.UUID `json:"goal"`
+	Account pgtype.UUID `json:"account"`
+	Pc      string      `json:"pc"`
+	Ring    string      `json:"ring"`
 }
 
 type Stock struct {

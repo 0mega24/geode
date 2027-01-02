@@ -20,7 +20,7 @@ import java.util.Optional
 
 /**
  * How you alone see one item. What is null stays as the server sent it. With [trimColors] the material of the [trim] is
- * the nearest one, which the picture in a slot shows.
+ * the nearest one, which the picture in a slot shows. A [trimFile] of the [TrimFolder] takes the place of its pattern.
  */
 data class ItemLook(
     val name: List<NameLetter>? = null,
@@ -29,6 +29,7 @@ data class ItemLook(
     val glint: Boolean? = null,
     val model: String? = null,
     val trimColors: List<Int>? = null,
+    val trimFile: String? = null,
 ) {
     @Transient private var built: ArmorTrim? = null
 

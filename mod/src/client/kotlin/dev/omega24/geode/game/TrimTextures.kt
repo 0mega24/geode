@@ -12,13 +12,22 @@ import net.minecraft.client.resources.palette.PalettedTextureManager.Handle
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
 import java.io.IOException
+import kotlin.io.path.inputStream
 
 /**
- * Trims in colors that no material has. The game keeps each trim with its colors until the resources load again, so
- * these are not among its own: the wheel gives a new color with each move of the mouse. The last [MOST] are kept.
+ * Trims from your own files, and in colors that no material has. The game keeps each trim with its colors until the
+ * resources load again, so these are not among its own: the wheel gives a new color with each move of the mouse. The
+ * last [MOST] are kept.
  */
 object TrimTextures {
-    private data class Dress(val pattern: Identifier, val layer: LayerType, val colors: List<Int>)
+    /** From the [file] of that name, or else the [pattern]. Without [colors] it has those of the [material]. */
+    private data class Dress(
+        val pattern: Identifier,
+        val file: String?,
+        val layer: LayerType,
+        val colors: List<Int>?,
+        val material: Identifier,
+    )
 
     /** A texture of its own, so a place on it is the same as on the picture. */
     private class WholePicture(private val name: Identifier) : Handle {
@@ -36,14 +45,29 @@ object TrimTextures {
     private val made = LinkedHashMap<Dress, KeptTexture>(MOST, 1f, true)
 
     fun of(look: ItemLook, layer: LayerType): Handle? {
-        val colors = look.trimColors?.ifEmpty { null } ?: return null
-        val pattern = look
-            .trim()
-            ?.pattern
-            ?.value()
-            ?.assetId ?: return null
-        val dress = Dress(pattern, layer, colors)
+        val colors = look.trimColors?.ifEmpty { null }
+        if (colors == null && look.trimFile == null) return null
+        val trim = look.trim() ?: return null
+        if (TrimFolder.OWN.changes != seen) {
+            made.clear()
+            seen = TrimFolder.OWN.changes
+        }
+        val dress = Dress(trim.pattern.value().assetId, look.trimFile, layer, colors, trim.material.value().paletteId)
         return made.getOrPut(dress) { freePlace().let { KeptTexture(it, make(dress, it)) } }.handle
+    }
+
+    /** How often a file had changed when the kept ones were made. */
+    private var seen = 0
+
+    /** Whether the file of [name] is in the grays of the game, so that it takes a color. */
+    fun isGray(name: String): Boolean = try {
+        val grays = grays(BASE)
+        TrimFolder.OWN.files(name).all { file ->
+            file.inputStream().use(NativeImage::read).use { visible(it).all(grays::contains) }
+        }
+    } catch (e: IOException) {
+        log.warn("Could not read the trim {}", name, e)
+        false
     }
 
     /** The game remembers each name of a texture, so a new one takes that of the oldest. */
@@ -54,39 +78,52 @@ object TrimTextures {
         return its.place
     }
 
-    private fun make(dress: Dress, place: Int): Handle? {
-        val game = Minecraft.getInstance()
+    private fun make(dress: Dress, place: Int): Handle? = try {
+        val picture = if (dress.file == null) ofGame(dress) else ofFile(dress.file, dress)
+        val name = Identifier.fromNamespaceAndPath("geode", "trim/$place")
+        Minecraft.getInstance().textureManager.register(name, DynamicTexture({ "$name" }, picture))
+        WholePicture(name)
+    } catch (e: IOException) {
+        log.warn("Could not make the trim {}", dress, e)
+        null
+    }
+
+    private fun ofGame(dress: Dress): NativeImage {
         val path = dress.pattern.withPath { "textures/${dress.layer.trimAssetPrefix()}/$it.png" }
-        return try {
-            val file = game.resourceManager.getResourceOrThrow(path)
-            val gray = file
-                .metadata()
-                .getSection(PaletteMetadataSection.TYPE)
-                .orElse(null)
-                ?.let { palette(it.basePalette) }
-            val picture = file.open().use(NativeImage::read).use { it.mappedCopy(mapping(gray, it, dress.colors)) }
-            val name = Identifier.fromNamespaceAndPath("geode", "trim/$place")
-            game.textureManager.register(name, DynamicTexture({ "$name" }, picture))
-            WholePicture(name)
-        } catch (e: IOException) {
-            log.warn("Could not read {}", path, e)
-            null
+        val file = Minecraft.getInstance().resourceManager.getResourceOrThrow(path)
+        val gray = file.metadata().getSection(PaletteMetadataSection.TYPE).orElse(null)?.basePalette
+        return file.open().use(NativeImage::read).use { painted(it, gray, dress) }
+    }
+
+    /** Nothing of it is seen on the part of the body that has no file, or one of a wrong size. */
+    private fun ofFile(name: String, dress: Dress): NativeImage {
+        val file = TrimFolder.OWN.file(name, dress.layer) ?: return NativeImage(1, 1, true)
+        return file.inputStream().use(NativeImage::read).use { picture ->
+            if (TrimFolder.sizeFault(picture.width, picture.height) != null) return NativeImage(1, 1, true)
+            painted(picture, BASE.takeIf { isGray(name) }, dress)
         }
     }
+
+    /** A picture that is not in the grays of [base] has its own colors, and those stay. */
+    private fun painted(picture: NativeImage, base: Identifier?, dress: Dress): NativeImage {
+        val grays = base?.let(::palette) ?: return picture.mappedCopy(PaletteMapping.NONE)
+        val there = visible(picture).toSet()
+        val isThere = List(grays.size()) { ARGB.opaque(grays.get(it)) in there }
+        val colors = dress.colors
+        val new = when {
+            colors == null -> palette(dress.material)
+            colors.size == 1 -> Palette.of(*shades(colors[0], grays.size()).toIntArray())
+            else -> Palette.of(*spread(colors, isThere).toIntArray())
+        }
+        return picture.mappedCopy(PaletteMapping.create(grays, new))
+    }
+
+    private fun visible(picture: NativeImage) = picture.pixels.filter { ARGB.alpha(it) > 0 }.map(ARGB::opaque)
 
     private fun palette(name: Identifier) =
         Palette.load(Minecraft.getInstance().resourceManager.getResourceOrThrow(Palette.ID_CONVERTER.idToFile(name)))
 
-    /** A pattern of a resource pack can have its colors in the picture; then those stay. */
-    private fun mapping(gray: Palette?, picture: NativeImage, colors: List<Int>): PaletteMapping {
-        val all = gray?.let { List(it.size(), it::get) } ?: return PaletteMapping.NONE
-        val there = picture.pixels
-            .filter { ARGB.alpha(it) > 0 }
-            .map(ARGB::opaque)
-            .toSet()
-        val new = if (colors.size == 1) shades(colors[0], all.size) else spread(colors, all.map { it in there })
-        return PaletteMapping.create(gray, Palette.of(*new.toIntArray()))
-    }
+    private fun grays(name: Identifier) = palette(name).let { all -> (0 until all.size()).map { ARGB.opaque(all.get(it)) }.toSet() }
 
     /** From light to dark, as the game has [count] of them for a material. */
     fun shades(color: Int, count: Int) = List(count) { i ->
@@ -108,6 +145,7 @@ object TrimTextures {
         }
     }
 
+    private val BASE = Identifier.withDefaultNamespace("trim_base")
     private const val MOST = 64
     private const val WHITE = -1
 

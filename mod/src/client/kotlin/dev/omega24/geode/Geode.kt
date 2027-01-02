@@ -32,6 +32,7 @@ import dev.omega24.geode.game.GeodeTextures
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.InventoryChanges
 import dev.omega24.geode.game.ItemLooks
+import dev.omega24.geode.game.TrimFolder
 import dev.omega24.geode.game.KeepMenuUntilLoaded
 import dev.omega24.geode.game.Keys
 import dev.omega24.geode.game.Kills
@@ -195,6 +196,7 @@ class Geode : MixinCalls {
         val values = listOf(dataDir, configDir).map { it.resolve("values").createDirectories() }
         HypixelValues.load(values)
         values.forEach { watcher.watch(it) { HypixelValues.load(values) } }
+        watcher.watch(TrimFolder.OWN.path) { TrimFolder.OWN.changed() }
         Commands.add("values", "hypixel values changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
         OwnPet.start(core, settings)

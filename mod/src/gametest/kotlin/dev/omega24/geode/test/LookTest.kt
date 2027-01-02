@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
+import dev.omega24.geode.game.TrimTemplate
 import dev.omega24.geode.game.TrimTextures
 import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
@@ -15,6 +16,10 @@ import net.minecraft.client.resources.model.EquipmentClientInfo.LayerType
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.equipment.trim.TrimMaterials
+import java.awt.image.BufferedImage
+import java.nio.file.Path
+import javax.imageio.ImageIO
+import kotlin.io.path.createTempDirectory
 
 /** `/geode look` opens a page on which each click changes the item at once, and each change has a way back. */
 class LookTest : FabricClientGameTest {
@@ -102,6 +107,7 @@ class LookTest : FabricClientGameTest {
         check(pictured() == TrimMaterials.AMETHYST) { "the picture has the trim ${pictured()}" }
         context.shot("look-trim")
         painted()
+        files()
         click("Reset trim")
         check(look().trim == null && look().trimColors == null && look().dye != null) {
             "after the reset of the trim: ${look()}"
@@ -157,6 +163,37 @@ class LookTest : FabricClientGameTest {
         click("Gold Ingot")
         check(look().trim == "coast gold" && look().trimColors == null) { "a material again: ${look()}" }
         check(pictured() == TrimMaterials.GOLD) { "the picture has the trim ${pictured()}" }
+    }
+
+    /** Files as they come from the desktop: one in the grays takes the color, one in colors keeps its own. */
+    private fun files() {
+        val from = createTempDirectory("trims")
+        TrimTemplate.write(from)
+        val names = listOf("Template.png", "Template_legs.png")
+        drop(names.map(from::resolve))
+        check(look().trimFile == "Template" && Fits.says(context, "Color wheel")) { "the template: ${look()}" }
+        click("None")
+        click("Sunset")
+        context.shot("look-trim-template")
+        val picture = BufferedImage(FILE, FILE / 2, BufferedImage.TYPE_INT_ARGB)
+        for (i in 0 until FILE * FILE / 2) picture.setRGB(i % FILE, i / FILE, if (i % 3 == 0) STRIPE else 0)
+        ImageIO.write(picture, "png", from.resolve("Stripes.png").toFile())
+        drop(listOf(from.resolve("Stripes.png")))
+        check(look().trimFile == "Stripes" && Fits.says(context, "It has its own colors")) { "the stripes: ${look()}" }
+        context.shot("look-trim-stripes")
+        ImageIO.write(picture.getSubimage(0, 0, FILE / 2, FILE / 2), "png", from.resolve("Square.png").toFile())
+        drop(listOf(from.resolve("Square.png")))
+        check(Fits.says(context, "Square.png is 32x32, not 64x32") && look().trimFile == "Stripes") { "the square: ${look()}" }
+        context.shot("look-trim-fault")
+        click("Stripes")
+        context.shot("look-trim-files")
+        click("Template")
+        check(Fits.says(context, "is 32x32", wanted = false)) { "an old fault stays" }
+    }
+
+    private fun drop(files: List<Path>) {
+        context.on { it.gui.screen()?.onFilesDrop(files) }
+        context.settle()
     }
 
     /** As the keyboard sends it; the keys of a test have no letter, and a field goes by that. */
@@ -241,6 +278,8 @@ class LookTest : FabricClientGameTest {
         const val SLOT = 14
         const val ON_WHEEL = 45
         const val MANY = 100
+        const val FILE = 64
+        const val STRIPE = 0xFF40E0D0.toInt()
         const val HOME = 1_073_741_898
         const val RIGHT = 1_073_741_903
         const val SHIFT = 1

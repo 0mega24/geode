@@ -5,13 +5,16 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
 import dev.omega24.geode.loader.HotReloader;
 
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
+import net.minecraft.util.FormattedCharSequence;
 
 import org.joml.Matrix3x2f;
 import org.jspecify.annotations.Nullable;
@@ -85,6 +88,21 @@ abstract class ChatMixin {
     @ModifyVariable(method = "addMessageToDisplayQueue", at = @At("HEAD"), argsOnly = true)
     private GuiMessage geode$mark(GuiMessage message) {
         return HotReloader.mixinCalls.chatMark(message);
+    }
+
+    @WrapOperation(
+            method = "addMessageToDisplayQueue",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/multiplayer/chat/GuiMessage;splitLines(Lnet/minecraft/client/gui/Font;I)Ljava/util/List;"))
+    private List<FormattedCharSequence> geode$rows(
+            GuiMessage message,
+            Font font,
+            int width,
+            Operation<List<FormattedCharSequence>> split) {
+        return HotReloader.mixinCalls.chatRows(message, one -> split.call(one, font, width));
     }
 
     /**

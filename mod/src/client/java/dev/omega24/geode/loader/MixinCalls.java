@@ -40,6 +40,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 /** All that the game asks Geode. What is not answered stays as in the plain game. */
 public interface MixinCalls {
@@ -379,6 +380,17 @@ public interface MixinCalls {
 
     default boolean changesWords() {
         return false;
+    }
+
+    /** What somebody types shows as it is. */
+    default FormattedCharSequence asWritten(FormattedCharSequence text) {
+        return text;
+    }
+
+    /** The rows of a message in the chat, which [split] makes. */
+    default List<FormattedCharSequence> chatRows(
+            GuiMessage message, Function<GuiMessage, List<FormattedCharSequence>> split) {
+        return split.apply(message);
     }
 
     /**

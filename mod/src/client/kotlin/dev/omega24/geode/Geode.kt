@@ -20,6 +20,7 @@ import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.data.RemoteSwitches
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Ability
+import dev.omega24.geode.game.AsWritten
 import dev.omega24.geode.game.Bags
 import dev.omega24.geode.game.Beams
 import dev.omega24.geode.game.BlockLooks
@@ -49,6 +50,7 @@ import dev.omega24.geode.game.Owned
 import dev.omega24.geode.game.Party
 import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.Phone
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.Session
@@ -69,11 +71,13 @@ import dev.omega24.geode.hud.HudDrawing
 import dev.omega24.geode.hud.Layers
 import dev.omega24.geode.hud.OpenTabs
 import dev.omega24.geode.hud.Space
+import dev.omega24.geode.hud.Style
 import dev.omega24.geode.hud.TallTooltip
 import dev.omega24.geode.hud.Texts
 import dev.omega24.geode.hud.Theme
 import dev.omega24.geode.hud.UseMotion
 import dev.omega24.geode.hud.VanillaHud
+import dev.omega24.geode.hud.rowsOf
 import dev.omega24.geode.loader.MixinCalls
 import dev.omega24.geode.loader.SwappableListener
 import dev.omega24.geode.rei.ListLook
@@ -128,6 +132,7 @@ import net.minecraft.world.item.equipment.EquipmentAsset
 import net.minecraft.world.item.equipment.trim.ArmorTrim
 import net.minecraft.world.phys.Vec3
 import java.util.Optional
+import java.util.function.Function
 import kotlin.io.path.createDirectories
 
 /** Everything of Geode but the loader. A new one takes its place while the game runs. */
@@ -210,6 +215,11 @@ class Geode : MixinCalls {
         Commands.add("values", "hypixel values changed on this PC") { HypixelValues.report() }
         Hud.start(core, settings)
         OwnPet.start(core, settings)
+        RomanLevels.start(core, settings) {
+            Texts.forget()
+            Style.changed()
+            ChatBox.redraw()
+        }
         DropDown.start()
         PartMenu.start()
         ChatButtons.start()
@@ -473,6 +483,11 @@ class Geode : MixinCalls {
     override fun words(text: FormattedCharSequence) = TextReplacements.change(text)
 
     override fun changesWords() = TextReplacements.isOn
+
+    override fun asWritten(text: FormattedCharSequence) = AsWritten(text)
+
+    override fun chatRows(message: GuiMessage, split: Function<GuiMessage, List<FormattedCharSequence>>) =
+        rowsOf(message, split::apply)
 
     override fun letters(manager: ResourceManager, file: Identifier, plain: NativeImage) =
         FontTextureSwap.picture(manager, file, plain)

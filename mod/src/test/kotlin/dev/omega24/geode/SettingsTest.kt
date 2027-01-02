@@ -124,6 +124,15 @@ class SettingsTest {
     }
 
     @TestFactory
+    fun `numbers for Roman numerals stay off for who had them off in menus`() = table(
+        """{"menu.numbers":false}""" gives false,
+        """{"menu":false}""" gives true,
+    ) { before ->
+        file.writeText(before)
+        Settings(file, moved = MovedSettings.ALL).add("theme.roman", "", true, Kind.Switch).value
+    }
+
+    @TestFactory
     fun `each row of an old list is a switch now`() = table(
         Case("both, in any case", "{\"old\":\"chat, f3\"}", "{\"chat\":true,\"debug\":true}"),
         Case("one", "{\"old\":\"F3\"}", "{\"debug\":true}"),

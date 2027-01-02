@@ -8,10 +8,8 @@ import net.minecraft.util.FormattedCharSequence
 object TextReplacements {
     private var find: ((String) -> String?)? = null
     private val known = HashMap<String, String>()
-    private val chars = StringBuilder()
-    private val styles = ArrayList<Style>()
 
-    val isOn get() = find != null
+    val isOn get() = find != null || RomanLevels.isNumber
 
     /** [find] gives what stands for a whole word, or null to leave it. After a change of its mind call [forget]. */
     fun replace(scope: Scope, find: (String) -> String?) {
@@ -41,34 +39,43 @@ object TextReplacements {
         return new
     }
 
+    /** Levels are numbers here too. What has no style, a [String], is what somebody types, or ours. */
     fun change(text: FormattedCharSequence): FormattedCharSequence {
-        val find = find ?: return text
-        chars.setLength(0)
-        styles.clear()
+        val find = find
+        val hasLevel = RomanLevels.isNumber && text !is AsWritten && NumeralSearch().isIn(text)
+        if (find == null && !hasLevel) return text
+        val chars = StringBuilder()
+        val styles = ArrayList<Style>()
         text.accept { _, style, code ->
             chars.appendCodePoint(code)
             repeat(Character.charCount(code)) { styles += style }
             true
         }
-        var out: ArrayList<FormattedCharSequence>? = null
-        var done = 0
-        words(chars) { start, end ->
-            val new = find(chars.substring(start, end)) ?: return@words
-            val parts = out ?: ArrayList<FormattedCharSequence>().also { out = it }
-            copy(parts, done, start)
-            parts += FormattedCharSequence.forward(new, styles[start])
-            done = end
+        val new = mutableListOf<LevelAt>()
+        if (hasLevel) new += RomanLevels.find(chars.toString()).filterNot { styles[it.from].isSpecial() }
+        if (find != null) {
+            words(chars) { start, end -> find(chars.substring(start, end))?.let { new += NewWords(start, end, it) } }
         }
-        val parts = out ?: return text
-        copy(parts, done, chars.length)
+        if (new.isEmpty()) return text
+        val parts = ArrayList<FormattedCharSequence>()
+        var done = 0
+        for (part in new.sortedBy { it.from }) {
+            if (part.from < done) continue
+            copy(chars, styles, parts, done until part.from)
+            parts += FormattedCharSequence.forward(part.words, styles[part.from])
+            done = part.until
+        }
+        copy(chars, styles, parts, done until chars.length)
         return FormattedCharSequence.composite(parts)
     }
 
-    private fun copy(to: MutableList<FormattedCharSequence>, from: Int, until: Int) {
-        var start = from
-        while (start < until) {
+    private fun Style.isSpecial() = isObfuscated || isStrikethrough
+
+    private fun copy(chars: CharSequence, styles: List<Style>, to: MutableList<FormattedCharSequence>, range: IntRange) {
+        var start = range.first
+        while (start <= range.last) {
             var end = start + 1
-            while (end < until && styles[end] == styles[start]) end++
+            while (end <= range.last && styles[end] == styles[start]) end++
             to += FormattedCharSequence.forward(chars.substring(start, end), styles[start])
             start = end
         }

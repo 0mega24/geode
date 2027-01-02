@@ -100,11 +100,11 @@ class PetLevelMenuTest : FabricClientGameTest {
             check(tip.count { it == names[0] } > 1) { "$way: the tooltip has $tip" }
             fake.closeMenu()
         }
-        context.command("menu numbers off")
+        context.command("theme roman off")
         fake.menu("Your Skills", FullMenus.skillsPast())
         texts("skills roman").let { check("Carpentry XL" in it) { "with Roman numerals the skills have $it" } }
         fake.closeMenu()
-        context.command("menu numbers reset")
+        context.command("theme roman reset")
     }
 
     /** The mouse goes to the button once: each pick is at once in the menu, and the button stays where it is. */

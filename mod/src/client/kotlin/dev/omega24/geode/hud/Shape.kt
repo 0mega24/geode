@@ -2,6 +2,7 @@ package dev.omega24.geode.hud
 
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
+import dev.omega24.geode.game.AsWritten
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -223,7 +224,7 @@ object Texts {
         val state = ready[asked]?.takeIf { now in it.made until it.until }?.state ?: run {
             val key = asked.copy(pose = Matrix3x2f(asked.pose))
             val parts = content as? FormattedCharSequence
-                ?: Language.getInstance().getVisualOrder(FormattedText.of(content as String))
+                ?: AsWritten(Language.getInstance().getVisualOrder(FormattedText.of(content as String)))
             GuiTextRenderState(font, parts, key.pose, x, y, color, 0, hasShadow, false, key.scissor).also {
                 if (parts.accept {
                         _,

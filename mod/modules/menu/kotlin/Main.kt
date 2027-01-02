@@ -12,7 +12,6 @@ import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GeodeTextures
 import dev.omega24.geode.game.Menus
 import dev.omega24.geode.game.PetInfo
-import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
@@ -38,9 +37,6 @@ class Main : Module() {
         val look by switch("look")
         Style.menus(this, settings)
         val panes by switch("panes")
-        val numbers = setting("numbers", true, Kind.Switch) { RomanLevels.isNumber = it }
-        RomanLevels.isNumber = numbers.value
-        onStop { RomanLevels.isNumber = false }
         val sky by setting(
             "skyLook",
             "you",

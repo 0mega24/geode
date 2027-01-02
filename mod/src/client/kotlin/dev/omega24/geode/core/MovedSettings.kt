@@ -12,6 +12,7 @@ fun interface MovedSettings {
             RenamedValues.ALL,
             RowsOfSwitches.BOARD,
             SplitSetting("outline.tools", listOf("outline.pickobulus", "outline.logs", "outline.wands")),
+            SplitSetting("menu.numbers", listOf("theme.roman")),
             KeptOn("recorder"),
             FrontView,
             SwitchesOfRows(

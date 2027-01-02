@@ -7,6 +7,7 @@ import dev.omega24.geode.core.configDir
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.ui.SettingsScreen
+import dev.omega24.geode.ui.components.PageFoot
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
@@ -127,7 +128,8 @@ class SettingsListTest : FabricClientGameTest {
             val now = JsonParser.parseString(configDir.resolve("settings.json").readText()).asJsonObject[key]?.asString
             check(now == value) { "$key is $now and not $value" }
         }
-        context.window(1920, 1056, 3)
+        // So low that the topics are icons in the foot, also once the window is lower.
+        context.window(1920, 900, 3)
 
         show("highlights names What?! is this, ghost #FF88CC")
         end()
@@ -212,7 +214,7 @@ class SettingsListTest : FabricClientGameTest {
 
     private companion object {
         /** What the window has below the settings, with a bit of the row, at GUI scale 3. */
-        const val BELOW = 29
+        const val BELOW = 29 + PageFoot.HIGH
 
         /** What a player can have written, also what no reader takes. */
         val LISTS = listOf(

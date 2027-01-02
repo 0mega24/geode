@@ -16,7 +16,6 @@ import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageFit
 import dev.omega24.geode.ui.components.Press
-import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
@@ -55,8 +54,7 @@ class KeysScreen(private val binds: Binds, private val parent: Screen?) :
     }
     private val words get() = binds.words.entries.toList()
     private val page = MenuPage(
-        Rail(),
-        WIDTH..WIDTH,
+        widths = WIDTH..WIDTH,
         still = StillParts(top = { head() }),
         fit = PageFit(isFull = true),
     ) { content() }

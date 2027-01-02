@@ -89,7 +89,8 @@ object OriginalButton {
         val (x, y) = game.mouseHandler.run { getScaledXPos(game.window).toInt() to getScaledYPos(game.window).toInt() }
         val at = place(screen)?.takeIf { it.containsPoint(x, y) } ?: return
         val title = if (screen is StandsFor) "Vanilla menu" else "Back to Geode"
-        Beside(at, Beside.page(screen) ?: at).show(graphics, title)
+        val page = Beside.page(screen) ?: at
+        Beside(at, page, isAbove = page.overlaps(at)).show(graphics, title)
     }
 
     fun isAt(screen: Screen, x: Int, y: Int) = isOn(screen) && place(screen)?.containsPoint(x, y) == true

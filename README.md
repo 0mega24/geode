@@ -96,7 +96,8 @@ Early work. What runs now:
   says what is new on the result; the stash puts the same things together, as lines or as a grid when there are many.
 - **Keys in menus**: `1` to `9` pick a pet, a set or a loadout, the arrows turn the page. `B` on two slots of your
   inventory makes a pair that a shift click swaps.
-- **Rail**: the way back, pages and other buttons of a menu are at its left, so the card has only content.
+- **Buttons in the foot**: the way back, pages and other buttons of a menu are one row of small icons, centered in
+  the foot of the card, in the same order on all pages. Pointing at one shows its name right above it.
   `/geode menu card off` takes the dark card away.
 - **Size of menus**: `/geode menu size 3` makes menus larger or smaller than the rest of the screen.
 - **Own look for items**: another name, dye, trim, shine or model for one item, seen by you alone.

@@ -10,12 +10,12 @@ menu	Dungeoneering	the same list	-	0	Lines.kt:240
 menu	Crystal Nucleus Guide	the same list	-	0	Lines.kt:241
 menu	Gifts - <name>	the same list	-	0	Lines.kt:242
 slot	each thing above the last row	as in the chest; the whole line takes the click	-	0	Lines.kt:142
-slot	the last row of the chest	the buttons at the left, without Close	-	0	Lines.kt:254
-rail	slot 4	what the menu itself is about	-	0	Lines.kt:149
+slot	the last row of the chest	the buttons in the foot, without Close	-	0	Lines.kt:254
+foot	slot 4	what the menu itself is about	-	0	Lines.kt:149
 see	two columns	with more than 9 things	-	0	Lines.kt:111
 see	the chest of the server	with more than 18 things	-	0	Lines.kt:258
 text	percent	how far it is	-	0	Lines.kt:34
 text	done, selected, locked	the state	-	0	Lines.kt:32
-click	the book at the left	the whole text at the side, for this kind of menu	-	0	Lines.kt:185
+click	the book in the foot	the whole text at the side, for this kind of menu	-	0	Lines.kt:185
 hover	a line	its whole text	-	0	Lines.kt:169
 setting	lists	off: the chest of the server	-	0	Main.kt:49

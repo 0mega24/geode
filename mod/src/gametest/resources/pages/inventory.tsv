@@ -20,8 +20,8 @@ command	Stats	stats; run in StyleTest, because the word is there twice	-	0	Quick
 command	the stats beside the slots	stats, or sbmenu while they are not known	-	0	Vitals.kt:69
 command	the four slots of your equipment	equipment	-	0	Bag.kt:160
 hover	a piece of equipment	its tooltip	-	0	Bag.kt:160
-click	the book at the left	folds the side bar (setting bagSide)	-	0	Bag.kt:85
-click	the stone button at the left	folds the buttons below (setting strip)	-	0	Bag.kt:86
+click	the book in the foot	folds the side bar (setting bagSide)	-	0	Bag.kt:85
+click	the lever in the foot	folds the buttons below (setting strip)	-	0	Bag.kt:86
 slot	the slots of the game	items go in and out as in the game	-	0	Bag.kt:133
 slot	the crafting grid	with the setting craft; then no shortcuts	-	0	Bag.kt:67
 hover	a button without a name	its name	-	0	Bag.kt:172

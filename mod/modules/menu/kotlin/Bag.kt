@@ -17,9 +17,9 @@ import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
 import dev.omega24.geode.ui.components.PageButton
 import dev.omega24.geode.ui.components.PageFit
+import dev.omega24.geode.ui.components.PageFoot
 import dev.omega24.geode.ui.components.Placed
 import dev.omega24.geode.ui.components.Press
-import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.SideCard
 import dev.omega24.geode.ui.components.Sides
 import dev.omega24.geode.ui.components.StyledComponents
@@ -75,7 +75,7 @@ class Bag(
     override val isWide get() = width - page.right < LIST
 
     private fun page() = MenuPage(
-        Rail(buttons = folds(), hasSpare = true),
+        PageFoot(folds(), hasSpare = true),
         if (isLight) WIDE..WIDE else CARD..CARD,
         Sides(right = SideCard { with(vitals) { content() } }.takeIf { style.bagSide.value }),
         fit = PageFit(fixed = HIGH + lines.size * PITCH, hasGround = !isLight),
@@ -83,7 +83,7 @@ class Bag(
 
     private fun folds() = listOfNotNull(
         fold(Items.WRITABLE_BOOK, "Side stats", style.bagSide),
-        fold(Items.STONE_BUTTON, "Buttons below", style.strip).takeIf { lines.isNotEmpty() },
+        fold(Items.LEVER, "Buttons below", style.strip).takeIf { lines.isNotEmpty() },
     )
 
     private fun fold(item: Item, title: String, isOpen: Setting<Boolean>) =
@@ -250,8 +250,8 @@ class Bag(
         const val GAME = 166
         const val CARD = 178
 
-        /** All but the buttons, and the page's margin at the top and the bottom. */
-        const val HIGH = 183
+        /** All but the buttons below, and the page's margin at the top and the bottom. */
+        const val HIGH = 183 + PageFoot.HIGH
         const val MARGIN = 8
 
         const val SIDE = 16

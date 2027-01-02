@@ -38,7 +38,7 @@ fun StyledComponents.slot(
         if (isPinned) fill(0, 0, DOT, DOT, Theme.title)
     }
     val side = Picture.SIDE * unit
-    val mark = Frame(side, side, Press(press.tip.takeIf { !stack.isEmpty }, press.slot, press.click), art).mark
+    val mark = Frame(side, side, Press(press.tip.takeIf { !stack.isEmpty }, press.slot, click = press.click), art).mark
     return Box(side) { FinishedLayout(listOf(mark), side, side) }
 }
 

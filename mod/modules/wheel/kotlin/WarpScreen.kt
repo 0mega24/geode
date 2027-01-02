@@ -10,8 +10,8 @@ import dev.omega24.geode.hud.CoversHud
 import dev.omega24.geode.ui.CanvasScreen
 import dev.omega24.geode.ui.components.Box
 import dev.omega24.geode.ui.components.MenuPage
+import dev.omega24.geode.ui.components.PageFoot
 import dev.omega24.geode.ui.components.Press
-import dev.omega24.geode.ui.components.Rail
 import dev.omega24.geode.ui.components.StillParts
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.field
@@ -33,7 +33,7 @@ class WarpScreen(private val memory: Memory, typed: String = "") :
         .often(Warps.entries, GROUPS) { memory.uses(WARPS, it.word) }
         .filter { memory.uses(WARPS, it.word) > 0 }
     private val page = MenuPage(
-        Rail(hasSpare = true),
+        PageFoot(hasSpare = true),
         WIDTH..WIDTH,
         still = StillParts(top = { groups(headline("Warp", "§7${hint()}"), field(search, "Search warps")) }),
     ) { lists() }

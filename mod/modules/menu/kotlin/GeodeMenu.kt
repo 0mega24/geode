@@ -10,7 +10,6 @@ import dev.omega24.geode.game.SlotUse
 import dev.omega24.geode.game.lore
 import dev.omega24.geode.game.plain
 import dev.omega24.geode.game.plainName
-import dev.omega24.geode.hud.Beside
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.Clickable
 import dev.omega24.geode.hud.TallTooltip

@@ -18,7 +18,6 @@ import dev.omega24.geode.ui.components.Tip
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.centred
 import dev.omega24.geode.ui.components.figure
-import dev.omega24.geode.ui.components.itemTip
 import dev.omega24.geode.ui.components.link
 import dev.omega24.geode.ui.components.middle
 import dev.omega24.geode.ui.components.oneOf

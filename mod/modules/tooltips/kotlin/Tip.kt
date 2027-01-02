@@ -151,7 +151,10 @@ class Tip(
         val key = listOf(Menus.pointed ?: card.texts.firstOrNull()?.string, sight?.hasAlt, sight?.hasShift)
         val (at, most) = card.draw(graphics, x, y, key)
         TallTooltip.seen
-            ?.invoke(TallTooltip.Seen(y, y + card.height, room * scale, at, most, x..x + card.width, beside))
+            ?.invoke(
+                TallTooltip
+                    .Seen(y, y + card.height, room * scale, at, most, TallTooltip.Ours(x..x + card.width, beside)),
+            )
     }
 
     private fun atMouse(card: Card, mouseX: Int, mouseY: Int, room: Int): Pair<Int, Int> {

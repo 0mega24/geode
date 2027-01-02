@@ -11,7 +11,6 @@ import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.slot
 import dev.omega24.geode.ui.components.slots
-import net.minecraft.world.item.ItemStack
 import dev.omega24.geode.ui.components.Rail as PageRail
 
 /** A menu of the server as a page of the shared parts, which fits in every window: it can scroll. */

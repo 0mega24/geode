@@ -23,7 +23,6 @@ import dev.omega24.geode.ui.components.counted
 import dev.omega24.geode.ui.components.details
 import dev.omega24.geode.ui.components.exact
 import dev.omega24.geode.ui.components.gap
-import dev.omega24.geode.ui.components.itemTip
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.middle
 import dev.omega24.geode.ui.components.oneOf

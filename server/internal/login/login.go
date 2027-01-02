@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,7 +30,7 @@ import (
 const (
 	wordLasts   = 30 * time.Second
 	tokenLasts  = 30 * 24 * time.Hour
-	asksAMinute = 300      // of Mojang, for all players together; only who is on the list gets this far
+	asksAMinute = 300      // of Mojang, for all players together; only who may play gets this far
 	mostAnswer  = 64 << 10 // bytes from Mojang; a profile with its skin has about 2 KB
 )
 
@@ -42,7 +43,8 @@ var (
 	// ErrSilent means that Mojang gave no answer, so nobody gets in.
 	ErrSilent = errors.New("no answer from Mojang, try again later")
 
-	name = regexp.MustCompile(`^[A-Za-z0-9_]{1,16}$`)
+	name    = regexp.MustCompile(`^[A-Za-z0-9_]{1,16}$`)
+	account = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 )
 
 // Check is what the mod sends after it told Mojang that it joins.
@@ -61,7 +63,7 @@ type Service struct {
 	db      *q.Queries
 	address string
 	mojang  string
-	allowed map[string]bool
+	plays   func(account string) bool
 	client  *http.Client
 	key     []byte
 	asks    *rate.Limiter
@@ -76,19 +78,26 @@ func Key(ctx context.Context, db *q.Queries) ([]byte, error) {
 }
 
 // New takes the address that players dial, from the settings: a Host header can be a lie.
-func New(db *q.Queries, key []byte, address, mojang string, accounts []string) *Service {
-	s := &Service{
-		db: db, address: address, mojang: mojang, allowed: map[string]bool{}, key: key,
+func New(db *q.Queries, key []byte, address, mojang string, plays func(account string) bool) *Service {
+	return &Service{
+		db: db, address: address, mojang: mojang, plays: plays, key: key,
 		asks: rate.NewLimiter(rate.Every(time.Minute/asksAMinute), asksAMinute),
 		client: &http.Client{
 			Timeout:       5 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}
-	for _, id := range accounts {
-		s.allowed[id] = true
+}
+
+// Everybody in place of a list of accounts opens the server to all.
+const Everybody = "all"
+
+// Plays says who may play: who is on the list, or everybody, and never who is banned.
+func Plays(list, banned []string) func(account string) bool {
+	return func(id string) bool {
+		return account.MatchString(id) && !slices.Contains(banned, id) &&
+			(slices.Contains(list, Everybody) || slices.Contains(list, id))
 	}
-	return s
 }
 
 func random(size int) []byte {
@@ -128,10 +137,10 @@ func (s *Service) use(ctx context.Context, word string, end time.Time) (bool, er
 	return rows == 1, err
 }
 
-// SignIn asks Mojang only about accounts on the list, with a word of ours that nobody used before.
+// SignIn asks Mojang only about accounts that may play, with a word of ours that nobody used before.
 func (s *Service) SignIn(ctx context.Context, c Check) (Token, error) {
 	end, good := s.end(c.Word)
-	if !good || !name.MatchString(c.Name) || !s.allowed[c.ID] {
+	if !good || !name.MatchString(c.Name) || !s.plays(c.ID) {
 		return Token{}, ErrNo
 	}
 	if !s.asks.Allow() {
@@ -204,14 +213,11 @@ func hash(token string) []byte {
 // Account says whose token this is. Who is taken off the list is out at once, also with a good token.
 func (s *Service) Account(ctx context.Context, token string) (string, error) {
 	id, err := s.db.TokenAccount(ctx, hash(token))
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && !s.allowed[id] {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !s.plays(id) {
 		return "", ErrNo
 	}
 	return id, err
 }
-
-// Plays says whether the account is on the list.
-func (s *Service) Plays(account string) bool { return s.allowed[account] }
 
 // SignOut takes the token of the account back.
 func (s *Service) SignOut(ctx context.Context, account string) error {

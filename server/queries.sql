@@ -234,6 +234,33 @@ DELETE FROM player_pcs p WHERE p.account = @account::text::uuid AND p.pc NOT IN 
   SELECT n.pc FROM player_pcs n WHERE n.account = @account::text::uuid ORDER BY n.seen_at DESC LIMIT @most::int
 );
 
+-- name: DropPlayerPCs :exec
+DELETE FROM player_pcs WHERE account = @account::text::uuid;
+
+-- name: ForgetSharedGoalRings :exec
+-- A ring of nobody stays in its place, so the next member who plays sees that somebody left and makes new keys.
+UPDATE shared_goal_rings SET account = '00000000-0000-0000-0000-000000000000', pc = gen_random_uuid()::text, ring = ''
+WHERE account = @account::text::uuid;
+
+-- name: OwnData :one
+-- All that is kept of a player. Each new table with an account in it belongs here, and in Forget.
+SELECT json_build_object(
+  'account', @account::text,
+  'signedInUntil', (SELECT until FROM tokens t WHERE t.account = @account::text::uuid),
+  'pcs', (
+    SELECT coalesce(json_agg(json_build_object('card', p.card, 'seenAt', p.seen_at) ORDER BY p.seen_at), '[]')
+    FROM player_pcs p WHERE p.account = @account::text::uuid
+  ),
+  'goals', (
+    SELECT coalesce(json_agg(json_build_object(
+      'id', g.id, 'isMine', g.maker = m.account, 'startedAt', g.started_at, 'wanted', g.wanted, 'state', m.state,
+      'report', m.report,
+      'rings', (SELECT coalesce(json_agg(r.ring), '[]') FROM shared_goal_rings r WHERE r.goal = g.id AND r.account = m.account)
+    ) ORDER BY g.started_at), '[]')
+    FROM shared_goal_members m JOIN shared_goals g ON g.id = m.goal WHERE m.account = @account::text::uuid
+  )
+)::json AS data;
+
 -- name: SharedGoalPCs :many
 SELECT p.account::text AS account, p.card FROM player_pcs p
 JOIN shared_goal_members m ON m.account = p.account

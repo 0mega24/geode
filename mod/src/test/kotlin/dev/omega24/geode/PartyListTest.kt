@@ -4,6 +4,8 @@ import dev.omega24.geode.game.Members
 import dev.omega24.geode.module.tablist.Pace
 import org.junit.jupiter.api.TestFactory
 import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class PartyListTest {
     /** One line after the other, each with who is in the party then. */
@@ -72,6 +74,17 @@ class PartyListTest {
         answer.lines.forEach { party.read(it) }
         party.correct(answer.others.map(::id).toSet(), false, answer.here.mapKeys { id(it.key) })
         party.names.toList() to party.away.size
+    }
+
+    @Test
+    fun `the accounts are of the last answer, and gone with the party`() {
+        val party = Members("Me_1")
+        party.read("One joined the party.")
+        assertEquals(emptySet(), party.accounts)
+        party.correct(setOf(id(1), id(2)), false, mapOf(id(2) to "Two"))
+        assertEquals(setOf(id(1), id(2)), party.accounts)
+        party.read("You left the party.")
+        assertEquals(emptySet(), party.accounts)
     }
 
     /** Each of these is a question to Hypixel, so talk is none. */

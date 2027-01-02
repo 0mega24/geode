@@ -96,6 +96,13 @@ class PartyFacts(private val me: String, private val now: () -> Long = Dates::no
         return maxOf(own[fact.place] ?: 0, told)
     }
 
+    /** How many different ones of this [kind] are done by all together. */
+    @Synchronized
+    fun count(kind: String) = (others.filterKeys { it !in off }.values.flatMap { it.keys } + own.keys)
+        .filter { it.kind == kind }
+        .distinct()
+        .size
+
     @Synchronized
     fun believe(member: String, yes: Boolean) {
         if (yes) off -= member else off += member

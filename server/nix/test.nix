@@ -38,6 +38,11 @@ in
       };
       specialisation = new {
         geode-server.server.package = lib.mkForce (renewed parts.server.package);
+        tables.server.package = lib.mkForce (
+          parts.server.package.overrideAttrs {
+            postPatch = "printf -- '-- +goose Up\nDELETE FROM tokens;\n' > migrations/99999_wrong.sql";
+          }
+        );
         geode-web.web.package = lib.mkForce (renewed parts.web.package);
         grafana.charts.grafana = lib.mkForce (renewed parts.charts.grafana);
       };
@@ -90,5 +95,26 @@ in
             assert anew == [part], f"a new {part} starts anew: {anew}"
             assert machine.succeed(status) == "401", "the server answers after the change"
     machine.fail("test -e /tmp/refused")
+
+    # A version with a wrong change of the tables, and the way back to the copy that it saved.
+    def signed_in():
+        return machine.succeed("sudo -u geode psql -Atc 'SELECT count(*) FROM tokens'").strip()
+
+
+    machine.succeed("sudo -u geode psql -c \"INSERT INTO tokens VALUES (gen_random_uuid(), 'a', now())\"")
+    before = started()["geode-server"].strip()
+    machine.succeed("/run/booted-system/specialisation/tables/bin/switch-to-configuration test")
+    machine.wait_until_fails(f"test -e /proc/{before}", timeout=30)
+    assert signed_in() == "0", "the wrong change is there"
+    machine.succeed(
+        "systemctl stop 'geode-server-*'",
+        "sudo -u postgres dropdb geode",
+        "sudo -u postgres createdb --owner=geode geode",
+        "sudo -u geode pg_restore --exit-on-error --dbname=geode /var/lib/geode/tables-*.dump",
+        "/run/booted-system/bin/switch-to-configuration test",
+    )
+    machine.wait_for_open_port(8077)
+    assert signed_in() == "1", "all is back"
+    machine.fail("sudo -u nobody ls /var/lib/geode")
   '';
 }

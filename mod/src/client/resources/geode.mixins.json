@@ -69,6 +69,7 @@
     "TooltipMixin",
     "TooltipTextAccessor",
     "TrimMixin",
+    "TrimTextureMixin",
     "UnderTooltipMixin",
     "UseMixin",
     "VeilMixin",

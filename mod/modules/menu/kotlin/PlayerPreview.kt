@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.core.Dates
+import dev.omega24.geode.game.Doll
 import dev.omega24.geode.game.ScreenTextReader
 import dev.omega24.geode.game.TabList
 import dev.omega24.geode.hud.Cards

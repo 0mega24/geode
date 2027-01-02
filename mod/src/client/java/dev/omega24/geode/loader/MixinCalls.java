@@ -29,6 +29,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.Nullable;
@@ -347,6 +349,11 @@ public interface MixinCalls {
 
     default @Nullable ArmorTrim trim(ItemStack stack, @Nullable ArmorTrim trim) {
         return trim;
+    }
+
+    default PalettedTextureManager.Handle trimTexture(
+            ItemStack stack, EquipmentClientInfo.LayerType layer, PalettedTextureManager.Handle usual) {
+        return usual;
     }
 
     default boolean isSameItem(ItemStack old, ItemStack now) {

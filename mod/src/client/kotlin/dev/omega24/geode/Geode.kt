@@ -98,6 +98,8 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.client.multiplayer.chat.GuiMessage
 import net.minecraft.client.renderer.entity.state.EntityRenderState
+import net.minecraft.client.resources.model.EquipmentClientInfo
+import net.minecraft.client.resources.palette.PalettedTextureManager
 import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleOptions
@@ -435,6 +437,9 @@ class Geode : MixinCalls {
     override fun itemModel(stack: ItemStack, model: Identifier?) = ItemLooks.model(stack, model)
 
     override fun trim(stack: ItemStack, trim: ArmorTrim?) = ItemLooks.trim(stack, trim)
+
+    override fun trimTexture(stack: ItemStack, layer: EquipmentClientInfo.LayerType, usual: PalettedTextureManager.Handle) =
+        ItemLooks.trimTexture(stack, layer, usual)
 
     override fun isSameItem(old: ItemStack, now: ItemStack) = WorldRenderTweaks.isSame(old, now)
 

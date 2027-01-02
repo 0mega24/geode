@@ -4,11 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
+import dev.omega24.geode.game.TrimTextures
+import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.renderer.item.properties.select.TrimMaterialProperty
+import net.minecraft.client.resources.model.EquipmentClientInfo.LayerType
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.equipment.trim.TrimMaterials
@@ -98,8 +101,11 @@ class LookTest : FabricClientGameTest {
         check(look().trim == "coast amethyst") { "the trim is ${look().trim}" }
         check(pictured() == TrimMaterials.AMETHYST) { "the picture has the trim ${pictured()}" }
         context.shot("look-trim")
+        painted()
         click("Reset trim")
-        check(look().trim == null && look().dye != null) { "after the reset of the trim: ${look()}" }
+        check(look().trim == null && look().trimColors == null && look().dye != null) {
+            "after the reset of the trim: ${look()}"
+        }
         click("Glint")
         click("Off")
         check(look().glint == false) { "the glint is ${look()}" }
@@ -115,6 +121,42 @@ class LookTest : FabricClientGameTest {
         check(look() == ItemLook()) { "after the reset it is ${look()}" }
         check(Fits.says(context, "Coconut Tunic")) { "the old name is not back" }
         click("Name")
+    }
+
+    /** Colors that no material has, on you and not only in the file, and the way back to a material. */
+    private fun painted() {
+        click("Color wheel")
+        below("Color", ON_WHEEL, isHeld = true)
+        val one = look().trimColors.orEmpty()
+        check(one.size == 1 && Fits.says(context, "Custom")) { "the wheel gave the trim $one" }
+        context.shot("look-trim-wheel")
+        click("Color wheel")
+        click("None")
+        click("Sunset")
+        check(look().trimColors == Theme.gradients["Sunset"]) { "the gradient is ${look().trimColors}" }
+        context.shot("look-trim-gradient")
+        click("Coast Armor Trim")
+        click("Silence Armor Trim")
+        check(look().trimColors == Theme.gradients["Sunset"]) { "another pattern lost the colors: ${look()}" }
+        context.shot("look-trim-silence")
+        click("Silence Armor Trim")
+        // The list is longer than the window and begins at the chosen one.
+        context.input.typeChars("coast")
+        context.settle()
+        click("Coast Armor Trim")
+        val names = context.on {
+            (0..MANY).map { color ->
+                val look = look().copy(trimColors = listOf(color))
+                checkNotNull(TrimTextures.of(look, LayerType.HUMANOID)) { "no texture for $look" }.textureLocation()
+            }
+        }
+        check(names.distinct().size in 2..<MANY) { "${names.distinct().size} textures are kept for $MANY colors" }
+        context.settle()
+        context.shot("look-trim-again")
+        click("Custom")
+        click("Gold Ingot")
+        check(look().trim == "coast gold" && look().trimColors == null) { "a material again: ${look()}" }
+        check(pictured() == TrimMaterials.GOLD) { "the picture has the trim ${pictured()}" }
     }
 
     /** As the keyboard sends it; the keys of a test have no letter, and a field goes by that. */
@@ -197,6 +239,8 @@ class LookTest : FabricClientGameTest {
         const val DYES = 20
         const val WHEEL = 60
         const val SLOT = 14
+        const val ON_WHEEL = 45
+        const val MANY = 100
         const val HOME = 1_073_741_898
         const val RIGHT = 1_073_741_903
         const val SHIFT = 1

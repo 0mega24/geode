@@ -710,5 +710,36 @@
     "yes": [
       "Keep exploring the Crystal Hollows to find the rest!"
     ]
+  },
+  "soul": {
+    "match": "^SOUL! You (?:found a|unlocked an) ((?:Fairy|Enigma) Soul)!$",
+    "yes": [
+      "SOUL! You found a Fairy Soul!",
+      "SOUL! You unlocked an Enigma Soul!"
+    ]
+  },
+  "soul_help": {
+    "match": "^Talk to Tia the Fairy in .+ to learn about how souls work!$",
+    "yes": [
+      "Talk to Tia the Fairy in \uE067 Wilderness to learn about how souls work!"
+    ]
+  },
+  "ability_ready": {
+    "match": "^[\\w' ]+ is ready to use! Press DROP to activate it!$",
+    "yes": [
+      "Ragnarok is ready to use! Press DROP to activate it!"
+    ]
+  },
+  "instance_closes": {
+    "match": "^Warning! The instance will close in [\\dms ]+\\.$",
+    "yes": [
+      "Warning! The instance will close in 10s."
+    ]
+  },
+  "party_left": {
+    "match": "^You left the party\\.$",
+    "yes": [
+      "You left the party."
+    ]
   }
 }

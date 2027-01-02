@@ -105,7 +105,27 @@ object ChatBox {
         return if (ofUpper) parts.second else parts.first
     }
 
+    /** Lines in the middle of the list are others now, so what was worked out from all of them is old. */
+    internal fun changed() {
+        from = emptyList()
+        ChatRows.forget()
+    }
+
     fun scroll(lines: Int) = if (hasBoxes && isUpper) 0 else lines
+
+    /** Whether the message of [line] is on the screen now. */
+    internal fun sees(line: GuiMessage.Line): Boolean {
+        fun isInBox() = part(lines.`geode$lines`())
+            .drop(scroll(lines.`geode$scroll`()))
+            .take(chat.linesPerPage)
+            .any { it.parent() === line.parent() }
+        if (!isTall && game.gui.hud.guiTicks - line.parent().addedTime >= ChatMotion.GONE) return false
+        if (isInBox()) return true
+        if (!hasBoxes) return false
+        var isAbove = false
+        upper { isAbove = isInBox() }
+        return isAbove
+    }
 
     /** Whether you stay at the line that you read when this comes: only the lower box can be scrolled. */
     fun pushes(message: GuiMessage) = !hasBoxes || source(message) == Source.PLAYERS
@@ -133,7 +153,7 @@ object ChatBox {
         get() = (width(ChatComponent.getWidth(game.options.chatWidth().get())) / game.options.chatScale().get()).toInt()
 
     /** When a line came that you did not have yet; null for one from before. */
-    internal fun came(line: GuiMessage.Line) = arrived[line.parent().addedTime]
+    internal fun came(line: GuiMessage.Line) = ChatChanges.came(line) ?: arrived[line.parent().addedTime]
 
     /** The last time that one came. */
     internal val newest get() = arrived.lastEntry()?.value ?: 0L
@@ -192,11 +212,8 @@ object ChatBox {
     /** From the bottom of the screen to the lowest line, in screen units. */
     fun bottom() = lowest() + if (hasBoxes && isUpper) (ChatRows.ofPeople(whole()) * scale).toInt() + BETWEEN else 0
 
-    private fun lowest() = when {
-        !isOpen -> ChatRoom.lowBottom
-        OpenTabs.areShown && !OpenTabs.areOnTop -> ChatInput.floor + ChatInput.HIGH + OpenTabs.high
-        else -> ChatInput.floor + ChatInput.HIGH
-    }
+    private fun lowest() =
+        if (isOpen) ChatInput.floor + ChatInput.HIGH + ChatInput.overLine else ChatRoom.lowBottom
 
     /** A part of the open chat, in screen units: where it starts, and its first line, which is lower with few of them. */
     class Lines(val name: String?, val top: Int, val first: Int)
@@ -287,6 +304,7 @@ object ChatBox {
      * SkyBlock. You stay at the message that you read.
      */
     fun wrap() {
+        ChatChanges.settle()
         val vanilla = ChatComponent.getWidth(game.options.chatWidth().get())
         val now = if (isOurs) width(vanilla) else -vanilla
         if (wrapped == now) return
@@ -302,32 +320,6 @@ object ChatBox {
         val start = ends.getOrNull(message) ?: return
         val rows = (ends.getOrNull(message + 1) ?: again.size) - start
         chat.scrollChat(start + (below.size - 1 - below.indexOfLast { it.endOfEntry() }).coerceAtMost(rows - 1))
-    }
-
-    /** Takes the line away that shows [content]. */
-    fun remove(content: Component) = staying {
-        if (lines.`geode$all`().removeIf { it.content() == content }) lines.`geode$refresh`()
-    }
-
-    /** The game goes to the newest line when it makes the list again; you stay at the message that you read. */
-    private fun staying(change: () -> Unit) {
-        val old = part(lines.`geode$lines`(), false)
-        val scroll = lines.`geode$scroll`()
-        val seen = old.drop(scroll).map { it.parent() }
-        val below = old.take(scroll).takeLastWhile { it.parent() === seen.firstOrNull() }.size
-        change()
-        if (scroll == 0) return
-        val now = part(lines.`geode$lines`(), false)
-        for (message in seen) {
-            val start =
-                now.indexOfFirst {
-                    it.parent().addedTime == message.addedTime && it.parent().content == message.content
-                }
-            if (start < 0) continue
-            chat.resetChatScroll()
-            chat.scrollChat(start + if (message === seen[0]) below else 0)
-            return
-        }
     }
 
     private val arrived = LinkedHashMap<Int, Long>()

@@ -63,6 +63,20 @@ abstract class ChatMixin {
         }
     }
 
+    @Inject(
+            method = "addMessage",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/gui/components/ChatComponent;addMessageToDisplayQueue(Lnet/minecraft/client/multiplayer/chat/GuiMessage;)V"),
+            cancellable = true)
+    private void geode$takesPlace(CallbackInfo info, @Local GuiMessage message) {
+        if (HotReloader.mixinCalls.chatTakesPlace(message)) {
+            info.cancel();
+        }
+    }
+
     @ModifyVariable(method = "addMessage", at = @At("HEAD"), argsOnly = true)
     private @Nullable GuiMessageTag geode$tag(@Nullable GuiMessageTag tag) {
         return HotReloader.mixinCalls.chatIsOurs() ? null : tag;

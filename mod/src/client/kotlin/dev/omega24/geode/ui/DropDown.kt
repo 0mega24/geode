@@ -33,8 +33,11 @@ class Pick(val name: Component, stack: ItemStack?) {
     internal val art: (Canvas.() -> Unit)? = stack?.let { { picture.draw(graphics, it, 0, 0) } }
 }
 
-/** What you can pick from: [all] of it, which one is on [now], if any, and what a click on one does. */
-class Picks(val all: List<Pick>, val now: Int, val pick: (Int) -> Unit)
+/**
+ * What you can pick from: [all] of it, which one is on [now], if any, and what a click on one does; a right click does
+ * [other], or the same without it.
+ */
+class Picks(val all: List<Pick>, val now: Int, val other: ((Int) -> Unit)? = null, val pick: (Int) -> Unit)
 
 /**
  * The open list of a control that shows one of many. It hangs on the control, above it where there is no room below, and
@@ -68,6 +71,7 @@ object DropDown {
     }
 
     private var opened: Opened? = null
+    private var isOther = false
     val isOpen get() = opened != null
     internal val clicks = Clicks()
 
@@ -109,7 +113,9 @@ object DropDown {
         ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
             val list = opened ?: return@register true
             val (x, y) = click.x().toInt() to click.y().toInt()
+            isOther = click.button() == InputConstants.MOUSE_BUTTON_RIGHT
             if (!list.box.containsPoint(x, y)) close() else clicks.click(x, y)
+            isOther = false
             false
         }
         ScreenMouseEvents.allowMouseScroll(screen).register { _, _, _, _, by ->
@@ -180,7 +186,7 @@ object DropDown {
 
     private fun pick(list: Opened, index: Int) {
         close()
-        list.picks.pick(index)
+        (list.picks.other?.takeIf { isOther } ?: list.picks.pick)(index)
     }
 
     private fun Canvas.draw(screen: Screen, list: Opened) {
@@ -274,8 +280,12 @@ internal fun Canvas.closed(width: Int, height: Int, now: Component, isLit: Boole
         Component.literal(font.short(now.string, width - 2 * SIDE - ARROW))
     }
     text(shown, SIDE, (height - 8) / 2, Theme.text)
-    val color = if (isLit) Theme.text else Theme.quiet
-    for (i in 0..2) fill(width - SIDE - ARROW + 2 + i, height / 2 - 1 + i, ARROW - 2 - 2 * i, 1, color)
+    arrow(width - SIDE - ARROW + 2, height / 2, if (isLit) Theme.text else Theme.quiet)
+}
+
+/** The sign that a click shows more, from its left end and around [middle]. */
+internal fun Canvas.arrow(x: Int, middle: Int, color: Int) {
+    for (i in 0..2) fill(x + i, middle - 1 + i, ARROW - 2 - 2 * i, 1, color)
 }
 
 private const val SIDE = 5

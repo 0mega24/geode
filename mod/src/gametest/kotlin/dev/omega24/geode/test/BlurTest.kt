@@ -1,6 +1,7 @@
 package dev.omega24.geode.test
 
 import dev.omega24.geode.game.WorldRenderTweaks
+import dev.omega24.geode.hud.ChatBox
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext
@@ -8,6 +9,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.PopupScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.network.chat.Component
+import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import kotlin.math.abs
 
@@ -37,6 +39,7 @@ class BlurTest : FabricClientGameTest {
             context.takeScreenshot("blur-dungeon")
             context.command("dim where everywhere")
             check(isBlurred(context)) { "not everywhere" }
+            chat(context, fake)
             context.window(1280, 720, 2)
             check(isBlurred(context)) { "no blur in a smaller window" }
             context.setScreen { null }
@@ -57,6 +60,40 @@ class BlurTest : FabricClientGameTest {
         val y = picture.height * 2 / 5
         val greens = (picture.width / 10..picture.width / 4).map { picture.getRGB(it, y) shr 8 and 0xFF }
         return greens.zipWithNext { one, next -> abs(one - next) }.max() < STEP
+    }
+
+    /** Only what is behind the open chat is blurred. */
+    private fun chat(context: ClientGameTestContext, fake: FakeSkyBlock) {
+        context.setScreen { null }
+        fake.tab("Area: §bHub")
+        repeat(LINES) { fake.chat("§7$it") }
+        still(context)
+
+        fun picture(strength: Int): BufferedImage {
+            context.command("dim blur $strength")
+            context.input.pressKey { it.keyChat }
+            still(context)
+            return ImageIO.read(context.takeScreenshot("blur-chat-$strength").toFile()).also {
+                context.setScreen { null }
+                context.settle()
+            }
+        }
+        val (clear, blurred) = picture(0) to picture(STRENGTH)
+        val (right, top, scale) = context.on {
+            Triple(ChatBox.right, it.window.guiScaledHeight / 2, it.window.guiScale)
+        }
+
+        fun BufferedImage.row(from: Int, to: Int) =
+            (from * scale until to * scale).map { getRGB(it, (top + BELOW) * scale) shr 8 and 0xFF }
+
+        fun steps(row: List<Int>) = row.zipWithNext { one, next -> abs(one - next) }.max()
+        val (sharp, soft) = listOf(clear, blurred).map { steps(it.row(TEXT, right - TEXT)) }
+        check(sharp > 2 * soft) { "behind the chat the steps are $sharp, and $soft with blur" }
+        val end = clear.width / scale
+        val beside = listOf(clear, blurred).map { it.row(right + 2, end) }
+        val most = beside[0].zip(beside[1]) { one, other -> abs(one - other) }.max()
+        check(most <= DAYLIGHT) { "beside the chat it is another picture by $most" }
+        context.command("dim blur $STRENGTH")
     }
 
     /** The game stops when it has to blur a second time. */
@@ -97,5 +134,17 @@ class BlurTest : FabricClientGameTest {
     private companion object {
         const val STRENGTH = 9
         const val STEP = 15
+
+        /** The sun goes on between two pictures. */
+        const val DAYLIGHT = 3
+
+        /** Messages of one or two letters. */
+        const val LINES = 25
+
+        /** So far the letters and the scroll bar go from both sides. */
+        const val TEXT = 24
+
+        /** From the middle of the screen down to what is looked at. */
+        const val BELOW = 20
     }
 }

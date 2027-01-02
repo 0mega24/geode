@@ -214,6 +214,7 @@ private class Experience : HudPart("experience", Zone.MIDDLE, 1) {
     override val kind get() = PartKind.VALUE
     private val level get() = Minecraft.getInstance().player?.experienceLevel ?: 0
     override val visible get() = level > 0 && !Hud.hasLevel
+    override val givesWayToChat get() = true
     override val width get() = 60
     override val height get() = 8
 

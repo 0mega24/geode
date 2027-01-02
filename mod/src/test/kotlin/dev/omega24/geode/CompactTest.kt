@@ -93,6 +93,18 @@ class CompactTest {
         ),
     ) { lines -> read(*lines.toTypedArray()) }
 
+    @TestFactory
+    fun `lines of a dungeon and the party get small`() = table(
+        Case(
+            "an ability",
+            "§6Ragnarok §ais ready to use! Press §6§lDROP§a to activate it!",
+            "§6Ragnarok §ais ready to use! Press §6DROP§a to activate it!",
+        ),
+        Case("the end", "§cWarning! The instance will close in 10s.", "§cWarning! The instance will close in 10s."),
+        Case("the party", "§eYou left the party.", "§eYou left the party."),
+        Case("of a person", "§b[MVP§c+§b] Stranger§f: You left the party.", null),
+    ) { line -> read(line).single() }
+
     /** From the patterns and examples of SkyHanni (LGPL-2.1) and Skyblocker (LGPL-3.0). */
     @TestFactory
     fun `lines of potions, fights, farming and factory get short`() = table(
@@ -519,6 +531,27 @@ class CompactTest {
         same("a loot share without a thing", "§e§lLOOT SHARE §fYou received loot for assisting §bSomebody§f!"),
         same("a person", "§8[§b201§8] §b[MVP§c+§b] Stranger§f: PRISTINE! You found Flawed Ruby Gemstone x11!"),
     ) { lines -> Compact({ true }).let { chat(it, lines) } }
+
+    /** The count of this island when something knows it, else how many you found. */
+    @TestFactory
+    fun `a found soul is one line with its count once`() = table(
+        Case("one", null to listOf(SOUL, TIA), listOf("§dFairy Soul", TIA)),
+        Case("three", null to listOf(SOUL, TIA, SOUL, TIA, SOUL, TIA), listOf(TIA, "§dFairy Soul §7x3")),
+        Case("the island", "13/80" to listOf(SOUL, TIA, SOUL), listOf(TIA, "§dFairy Soul§8: §f13/80")),
+        Case("another sort", null to listOf(SOUL, SOUL, ENIGMA), listOf("§dFairy Soul §7x2", "§dEnigma Soul")),
+        Case("a person", null to listOf("§b[MVP§c+§b] Stranger§f: SOUL! You found a Fairy Soul!"), null),
+    ) { (count, lines) ->
+        chat(Compact(adds = { true }, souls = { count }), lines).takeIf { it != lines }
+    }
+
+    @Test
+    fun `souls of another island are counted from one`() {
+        val reader = Compact(adds = { true })
+        reader.arrived("Hub")
+        assertEquals(listOf("§dFairy Soul §7x2"), chat(reader, listOf(SOUL, SOUL)))
+        reader.arrived("The End")
+        assertEquals(listOf("§dFairy Soul"), chat(reader, listOf(SOUL)))
+    }
 
     /** Hypixel says it again and again. Items and materials are two stashes. */
     @TestFactory
@@ -968,6 +1001,9 @@ class CompactTest {
         const val HIDE = "hidden"
         const val AGAIN = "again: "
         const val AD = "§6§lHOLIDAYS! §bTemporarily earn §a30% §bmore skill AND dungeon experience!"
+        const val SOUL = "§d§lSOUL! §fYou found a §dFairy Soul§f!"
+        const val ENIGMA = "§5§lSOUL! §fYou unlocked an §5Enigma Soul§f!"
+        const val TIA = "§7Talk to §dTia the Fairy §7in §bWilderness §7to learn about how souls work!"
         const val SACKS = "§6[Sacks] §a+1,345§e items§e, §c-1,280§e items§e.§8 (Last 11s.)"
     }
 }

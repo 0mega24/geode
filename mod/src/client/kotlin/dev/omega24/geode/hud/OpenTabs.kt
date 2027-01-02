@@ -68,10 +68,11 @@ object OpenTabs {
     val rows: Int get() {
         val titles = (listOf(null) + all).map(ChatTab::title) + listOf(ChatTab.SEARCH).filter { ChatBox.canSearch }
         val font = Minecraft.getInstance().font
-        val widths = titles.map { font.width(it) + ChatTab.AROUND + ChatTab.BETWEEN }
-        return (1..3).firstOrNull { rows -> ChatTab.rows(widths, rows).all { it.sum() <= ChatBox.right } } ?: 1
+        val widths = titles.map(font::width)
+        val room = ChatBox.right - 2 * ChatTab.TIGHT
+        return (1..3).firstOrNull { rows -> ChatTab.rows(widths, rows).all { ChatTab.wide(it) <= room } } ?: 1
     }
-    internal val high get() = rows * ChatTab.PITCH
+    internal val high get() = if (areShown) rows * ChatTab.PITCH else 0
 
     /** From the top of the screen to the first row; [line] is where the line that you write starts. */
     fun top(line: Int) = if (areOnTop) ChatInput.top else line - high

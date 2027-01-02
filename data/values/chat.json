@@ -541,6 +541,18 @@
       "+5 Health"
     ]
   },
+  "level_slayer": {
+    "match": "^ *LVL UP! ➜ (\\w+) Slayer LVL (\\d+)$",
+    "yes": [
+      "  LVL UP! ➜ Wolf Slayer LVL 7"
+    ]
+  },
+  "level_chance": {
+    "match": " chance for extra ",
+    "yes": [
+      "+50% chance for extra XP Orbs"
+    ]
+  },
   "contest_claimed": {
     "match": "^ {2}FARMING CONTEST REWARDS CLAIMED *$",
     "yes": [

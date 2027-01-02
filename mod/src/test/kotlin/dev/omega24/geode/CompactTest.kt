@@ -287,11 +287,15 @@ class CompactTest {
         "",
         "§f                                  §6§lREWARDS",
         "§f                      §8+§a3 Flaming Worm §b\ue01a Magic Find",
+        "§f                       §8+§a3 Flaming Worm §c\ue00d Strength",
+        "§f                          §8+§62% §aFlaming Worm §7coins",
+        "§f                    §a+50% §7chance for extra §aXP Orbs",
         "§f                               §8+§b1 SkyBlock XP",
     )
     private val sunflowers =
-        "§bSunflower milestone 20 > 21§8: §f+210 Garden XP§8, §f+50,000 Farming XP§8, §f+1 SkyBlock XP"
-    private val worms = "§bFlaming Worm bestiary 14 > 15§8: §f+3 Flaming Worm Magic Find§8, §f+1 SkyBlock XP"
+        "§b§lSunflower milestone 20 > 21§8: §2+210 Garden XP§8, §3+50,000 Farming XP§8, §b+1 SkyBlock XP"
+    private val worms = "§b§lFlaming Worm bestiary 14 > 15§8: §b+3 Magic Find§8, §c+3 Strength§8, §6+2% coins§8, " +
+        "§a+50% XP Orbs§8, §b+1 SkyBlock XP"
 
     @TestFactory
     fun `a level up is one line with what it gave`() = table(
@@ -309,7 +313,7 @@ class CompactTest {
                 "   §7§8+§b20 SkyBlock XP",
                 line,
             ),
-            listOf("§bCombat 33 > 34§8: §f+0.5% Crit Chance§8, §f+450,000 Coins§8, §f+20 SkyBlock XP"),
+            listOf("§b§lCombat 33 > 34§8: §9+0.5% Crit Chance§8, §6+450,000 Coins§8, §b+20 SkyBlock XP"),
         ),
         Case("a crop, while you were away", listOf(line) + sunflower + line, listOf(sunflowers)),
         Case("a mob, with its text in the middle", listOf(line) + worm + line, listOf(worms)),
@@ -347,17 +351,17 @@ class CompactTest {
                 "    §7§8+§b4 SkyBlock XP",
                 line,
             ),
-            listOf("§bSlimeball collection 7 > 8§8: §fEnchanted Slime Block Recipe§8, §f+4 SkyBlock XP"),
+            listOf("§b§lSlimeball collection 7 > 8§8: §9Enchanted Slime Block Recipe§8, §b+4 SkyBlock XP"),
         ),
         Case(
             "an attribute",
             listOf("  §b§lATTRIBUTE LEVEL UP", "  §6Magic Find §3VI", "  §a§lREWARDS", xp, line),
-            listOf("§bMagic Find attribute 6§8: §f+1 SkyBlock XP"),
+            listOf("§b§lMagic Find attribute 6§8: §b+1 SkyBlock XP"),
         ),
         Case(
             "attributes",
             listOf("  §b§lATTRIBUTE LEVEL UP", "  §6Bayou Hook §8I➜§3III", "  §6Echo of Resistance §3II", line),
-            listOf("§bAttribute§8: §6Bayou Hook 1 > 3§8, §6Echo of Resistance 2"),
+            listOf("§b§lAttribute§8: §6Bayou Hook 1 > 3§8, §6Echo of Resistance 2"),
         ),
         Case(
             "SkyBlock",
@@ -368,7 +372,7 @@ class CompactTest {
                 "§f                                 §8+§c5§c\ue010 Health",
                 line,
             ),
-            listOf("§bSkyBlock level 210 > 211§8: §f+5 Health"),
+            listOf("§b§lSkyBlock level 210 > 211§8: §c+5 Health"),
         ),
         Case(
             "the bestiary",
@@ -379,12 +383,31 @@ class CompactTest {
                 "§f                               §8+§b5 SkyBlock XP",
                 line,
             ),
-            listOf("§bBestiary milestone 119 > 124§8: §f+5 SkyBlock XP"),
+            listOf("§b§lBestiary milestone 119 > 124§8: §b+5 SkyBlock XP"),
         ),
         Case(
             "a family of mobs",
             listOf("  §3§lBESTIARY FAMILY UNLOCKED §bScarecrow", line),
-            listOf("§bBestiary family unlocked§8: §6Scarecrow"),
+            listOf("§b§lBestiary family unlocked§8: §6Scarecrow"),
+        ),
+    ) { lines -> blocks(Compact(), lines) }
+
+    @TestFactory
+    fun `a stat keeps its name, and a slayer is a level too`() = table(
+        Case(
+            "a stat with the name of the skill",
+            listOf(
+                "  §b§lSKILL LEVEL UP §3Farming §8XX➜§3XXI",
+                "  §a§lREWARDS",
+                "   §8+§64 ☘ Farming Fortune",
+                line,
+            ),
+            listOf("§b§lFarming 20 > 21§8: §6+4 ☘ Farming Fortune"),
+        ),
+        Case(
+            "a slayer",
+            listOf("  §a§lLVL UP! §5➜ §aWolf Slayer LVL 7", "  §a§lREWARDS", "    §8+§b25 SkyBlock XP", line),
+            listOf("§b§lWolf slayer 7§8: §b+25 SkyBlock XP"),
         ),
     ) { lines -> blocks(Compact(), lines) }
 
@@ -398,7 +421,7 @@ class CompactTest {
                 "    §7§8+§b4 SkyBlock XP",
                 line,
             )
-        assertEquals(listOf("§bSlimeball collection VII > VIII§8: §f+4 SkyBlock XP"), blocks(Compact(), block))
+        assertEquals(listOf("§b§lSlimeball collection VII > VIII§8: §b+4 SkyBlock XP"), blocks(Compact(), block))
     }
 
     @Test

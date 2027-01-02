@@ -16,7 +16,7 @@ import dev.omega24.geode.hud.Thing
 class Levels(private val now: () -> Long = Dates::now) {
     private var title = ""
     private val subjects = ArrayList<String>()
-    private val rewards = ArrayList<String>()
+    private val rewards = ArrayList<Thing>()
     private var hasRewards = false
     private var isCentered = false
     private var isOpen = false
@@ -24,7 +24,7 @@ class Levels(private val now: () -> Long = Dates::now) {
 
     /** Null when the line is not a part of such a block. One that is not indented may come between its lines. */
     fun read(coded: String): Compact.Result? {
-        val plain = coded.plain.trimEnd()
+        val plain = coded.plain.trimEnd().replace(SLAYER, "  SLAYER LEVEL UP $1 $2")
         val head = TITLE.find(plain)
         if (head != null) {
             val before = if (title.isEmpty()) null else end()
@@ -35,7 +35,7 @@ class Levels(private val now: () -> Long = Dates::now) {
         if (!isOpen) return null
         if (DIVIDER.matches(plain)) return end()
         if (plain.isNotEmpty() && !plain.startsWith(INDENT)) return null
-        if (!add(plain)) {
+        if (!add(coded, plain)) {
             isOpen = false
             return null
         }
@@ -52,7 +52,7 @@ class Levels(private val now: () -> Long = Dates::now) {
     }
 
     /** False when the line is the title of something else. */
-    private fun add(plain: String): Boolean {
+    private fun add(coded: String, plain: String): Boolean {
         val line = RomanLevels.inNumbers(plain.replace(ICON, " ").trim())
         val isSubject = STEP.matches(line)
         when {
@@ -60,9 +60,23 @@ class Levels(private val now: () -> Long = Dates::now) {
             line == REWARDS -> hasRewards = true
             !isSubject && line.all { it.isUpperCase() || it == ' ' } -> return false
             !hasRewards -> if (isSubject) subjects += line
-            line.startsWith("+") || (!isSubject && isReward(plain)) -> rewards += line.replace("Experience", "XP")
+            line.startsWith("+") || (!isSubject && isReward(plain)) -> rewards += reward(coded)
         }
         return true
+    }
+
+    /** In the colour of its stat, and without the name of the family, which has a colour of its own before that. */
+    private fun reward(coded: String): Thing {
+        val family = subjects
+            .singleOrNull()
+            ?.let(STEP::find)
+            ?.groupValues
+            ?.get(1)
+            .orEmpty()
+        val own = if (family.isEmpty()) coded else coded.replace(Regex("(?:§.)*${Regex.escape(family)} ?(?=§)"), "")
+        val color = own.windowed(2).lastOrNull { it[0] == '§' && it[1] in COLORS }?.get(1) ?: 'f'
+        val line = RomanLevels.inNumbers(own.plain.replace(ICON, " ").trim())
+        return Thing(line.replace("Experience", "XP").replace(CHANCE, " "), color)
     }
 
     /** One without a number: what it does stands further to the right, below its name. */
@@ -90,7 +104,7 @@ class Levels(private val now: () -> Long = Dates::now) {
         val about = if (one == null) subjects.map { Thing(steps(it), '6') } else emptyList()
         val head = if (one == null) kind else named(one.groupValues[1], kind) + " " + steps(one.groupValues[2])
         val start = head.replaceFirstChar(Char::uppercase).replace("Skyblock", "SkyBlock")
-        return ChatLine(About.LEVEL, start, about + rewards.map(::Thing))
+        return ChatLine(About.LEVEL, "§l$start", about + rewards)
     }
 
     /** `Farming`, `Sunflower milestone`, `Bestiary milestone` or `SkyBlock level`. */
@@ -110,9 +124,14 @@ class Levels(private val now: () -> Long = Dates::now) {
         private const val REWARDS = "REWARDS"
         private val TITLE by HypixelValues.pattern("chat.level_title")
         private val STEP by HypixelValues.pattern("chat.level_step")
+        private val SLAYER by HypixelValues.pattern("chat.level_slayer")
+        private val CHANCE by HypixelValues.pattern("chat.level_chance")
         private val DIVIDER = Regex("^▬{20,}$")
         private val ICON = Regex(" ?[\\uE000-\\uF8FF] ?")
         private val ARROW = Regex(" ?[➜➡] ?")
+
+        /** Gray and white say nothing about a stat. */
+        private const val COLORS = "1234569abcde"
         private val BRACKETS = Regex("[\\[\\]]")
     }
 }

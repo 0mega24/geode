@@ -2,8 +2,10 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.core.Modules
 import dev.omega24.geode.hud.ChatBox
+import dev.omega24.geode.hud.ChatTab
 import dev.omega24.geode.hud.GameHud
 import dev.omega24.geode.hud.Hud
+import dev.omega24.geode.hud.OpenTabs
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
@@ -11,11 +13,15 @@ import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import kotlin.math.abs
 
-/** The chat is never smaller than that of the game where the window has the room, and its tabs keep their place. */
+/**
+ * The chat is never smaller than that of the game where the window has the room and there are messages for it. Its tabs
+ * stand right above the topmost one, in the same place for each tab.
+ */
 class ChatSizeTest : FabricClientGameTest {
     private lateinit var context: ClientGameTestContext
     private lateinit var fake: FakeSkyBlock
     private val wrong = ArrayList<String>()
+    private var isFew = false
 
     override fun runTest(context: ClientGameTestContext) {
         if (!isWanted(context)) return
@@ -32,8 +38,11 @@ class ChatSizeTest : FabricClientGameTest {
                 it.gui.hud.chat
                     .clearMessages(true)
             }
-            repeat(2) { fake.chat("§7Few, number $it") }
-            val few = all("few")
+            repeat(FEW) { fake.chat("§7Few, number $it") }
+            isFew = true
+            all("few")
+            fewInBoxes()
+            isFew = false
             fake.wait = 0
             repeat(MANY) {
                 fake
@@ -45,9 +54,8 @@ class ChatSizeTest : FabricClientGameTest {
             waitFor(context, { "the lines do not come" }) {
                 context.on { "number ${MANY - 1} of" in "${ChatBox.line(0)}" }
             }
-            for ((name, tabs) in all("many")) {
-                if (few[name] != tabs) wrong += "$name: the tabs go from ${few[name]} to $tabs with more lines"
-            }
+            all("many")
+            counts()
             boxes()
             vanilla()
             check(wrong.isEmpty()) { wrong.joinToString("\n", "The chat is not as it should be:\n") }
@@ -57,11 +65,44 @@ class ChatSizeTest : FabricClientGameTest {
     }
 
     /** With the bottom bar and the item grid of ours, and with the hotbar of the game. */
-    private fun all(lines: String) = BARS
-        .flatMap { (bar, switch) ->
+    private fun all(lines: String) {
+        for ((bar, switch) in BARS) {
             for (part in listOf("strip", "grid")) context.command("$part $switch")
-            SIZES.keys.map { name -> "$name $bar" to looks(name, "$bar-$lines") }
-        }.toMap()
+            for (name in SIZES.keys) looks(name, "$bar-$lines")
+        }
+    }
+
+    /** From the words [above] to the topmost of the few messages there is nothing. */
+    private fun isRightAbove(where: String, above: String) {
+        val scale = context.on { it.window.guiScale }
+        val gap = (Fits.find(context, "Few, number 0").second - Fits.find(context, above).second) / scale
+        if (gap > NEXT) wrong += "$where: $gap from $above to the topmost message"
+    }
+
+    private fun fewInBoxes() {
+        window("user")
+        context.command("chat split boxes")
+        opened {
+            context.takeScreenshot("chat-size-user-boxes-few")
+            isRightAbove("boxes", "Server and mods")
+        }
+        context.command("chat split reset")
+    }
+
+    /** All tabs stay in the row when new messages are counted on them. */
+    private fun counts() {
+        window("user")
+        for (channel in listOf("§9Party", "§2Guild", "§bCo-op")) {
+            repeat(12) { fake.chat("$channel §8> §b[MVP§c+§b] Stranger§f: number $it") }
+        }
+        waitFor(context, { "no counts" }) { context.on { OpenTabs.heard.unseen.size == 3 } }
+        opened {
+            context.takeScreenshot("chat-size-user-counts")
+            val (_, first) = Fits.find(context, "All")
+            val (_, last) = Fits.find(context, "Search")
+            if (first != last) wrong += "counts: the tabs are at $first and $last"
+        }
+    }
 
     /** The names of both boxes start where the tabs do. */
     private fun boxes() {
@@ -100,20 +141,27 @@ class ChatSizeTest : FabricClientGameTest {
         }
     }
 
-    /** Where the tabs are, in pixels of the window, after a look at the closed and at the open chat. */
-    private fun looks(name: String, lines: String): Pair<Double, Double> {
+    /** At the closed and at the open chat. */
+    private fun looks(name: String, lines: String) {
         window(name)
         repeat(2) { context.settle() }
         context.takeScreenshot("chat-size-$name-$lines-closed")
         val closed = context.on { measured(it, name) }
-        return opened {
+        opened {
             context.takeScreenshot("chat-size-$name-$lines-open")
             val open = context.on { measured(it, "$name, open") }
             if (open.width() != closed.width()) wrong += "$name: $closed is not as wide as $open"
-            Fits.find(context, "All").also { (_, y) ->
-                val scale = context.on { it.window.guiScale }
-                if (y / scale > open.top()) wrong += "$name: the tabs at ${y / scale} are not above $open"
-            }
+            val tabs = Fits.find(context, "All")
+            val scale = context.on { it.window.guiScale }
+            if (tabs.second / scale > open.top()) wrong += "$name: the tabs at $tabs are not above $open"
+            if (isFew) isRightAbove("$name, $lines", "All")
+            val last = Fits.find(context, "Search")
+            if (name in ONE_ROW && last.second != tabs.second) wrong += "$name: the tabs take more than one row"
+            context.on { OpenTabs.only = ChatTab.PARTY }
+            context.settle()
+            val other = Fits.find(context, "All")
+            if (other != tabs) wrong += "$name, $lines: the tabs go from $tabs to $other in another tab"
+            context.on { OpenTabs.only = null }
         }
     }
 
@@ -121,7 +169,8 @@ class ChatSizeTest : FabricClientGameTest {
         val options = game.options
         val (wide, high) = game.window.guiScaledWidth to game.window.guiScaledHeight
         val height = if (ChatBox.isOpen) options.chatHeightFocused() else options.chatHeightUnfocused()
-        val usual = ChatComponent.getHeight(height.get())
+        val most = ChatComponent.getHeight(height.get())
+        val usual = if (isFew && ChatBox.isOpen) FEW * LINE else most
         val (width, lines) = ChatComponent.getWidth(options.chatWidth().get()) to ChatBox.height(usual)
         val at = ScreenRectangle(0, high - ChatBox.bottom() - lines, ChatBox.right, lines)
         println(
@@ -173,6 +222,12 @@ class ChatSizeTest : FabricClientGameTest {
         )
         val BARS = mapOf("bar" to "on", "hotbar" to "off")
         const val MANY = 30
+        const val FEW = 2
+        const val LINE = 9
+
+        /** From the words of a tab or of a box to those of the message below it. */
+        const val NEXT = 15
+        val ONE_ROW = setOf("user", "640")
 
         /** From the lowest line of the chat to the end of the screen, as the game has it. */
         const val BOTTOM = 40

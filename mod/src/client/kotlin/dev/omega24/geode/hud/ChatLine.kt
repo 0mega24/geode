@@ -107,7 +107,8 @@ data class ChatLine(
     val picture: String = about.picture,
     val click: String? = null,
 ) {
-    private val sorted = things.sortedWith(Thing.ORDER)
+    /** The colours of a level up are those of stats and no rarities, so it keeps the order of Hypixel. */
+    private val sorted = if (about == About.LEVEL) things else things.sortedWith(Thing.ORDER)
     private val title get() = "§$color$head" + if (times > 1) " §7x$times" else ""
 
     /** With `§` codes. */

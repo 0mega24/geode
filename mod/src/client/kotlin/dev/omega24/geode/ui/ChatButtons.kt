@@ -32,6 +32,7 @@ import net.minecraft.util.ARGB
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.ceil
 
 /** What the open chat has around its lines: who said them, and what to copy after a right click on one. */
 object ChatButtons {
@@ -176,25 +177,38 @@ object ChatButtons {
         return tabs + Tab(ChatTab.SEARCH, search.isOpen, open = search::turn)
     }
 
-    /** With less around the words when there is little room; the last ones go when even that is too wide. */
+    /** With less around the words when there is little room, then smaller; the last ones go when even that is too wide. */
     private fun Canvas.tabs(screen: Screen) = with(clicks) {
         if (!OpenTabs.areShown) return@with
         val all = all()
         val top = OpenTabs.top(screen.height - ChatInput.HIGH) + 1
         val end = minOf(screen.width, ChatBox.right) - LEFT
         ChatTab.rows(all, OpenTabs.rows).forEachIndexed { down, row ->
-            val free = end - LEFT - row.sumOf { font.width(it.title) + ChatTab.BETWEEN }
-            val around = (free / row.size).coerceIn(LEFT, ChatTab.AROUND)
+            val words = row.map { font.width(it.title) }
+            val size = if (ChatTab.wide(words) <= end - LEFT) 1f else MenuTheme.small(guiScale)
+            val widths = words.map { ceil(it * size).toInt() }
+            val free = end - LEFT - ChatTab.wide(widths)
+            val around = (ChatTab.TIGHT + free / row.size).coerceIn(ChatTab.TIGHT, ChatTab.AROUND)
             var x = LEFT
-            for (tab in row) {
-                val width = font.width(tab.title) + around
+            for ((tab, wide) in row.zip(widths)) {
+                val width = wide + around
                 if (x + width > end) break
                 val y = top + down * ChatTab.PITCH
-                button(tab.title, x, y, width, SmallMenu.ROW, tab.isOpen, tab.open)
-                tab.tab?.let { places[it] = ScreenRectangle(x, y, width, SmallMenu.ROW) }
+                val place = ScreenRectangle(x, y, width, SmallMenu.ROW)
+                tab(tab, place, size)
+                tab.tab?.let { places[it] = place }
                 x += width + ChatTab.BETWEEN
             }
         }
+    }
+
+    /** Its words have this [size]. */
+    private fun Canvas.tab(tab: Tab, place: ScreenRectangle, size: Float) = with(clicks) {
+        button("", place.left(), place.top(), place.width(), place.height(), tab.isOpen, tab.open)
+        val isLit = tab.isOpen || over(place.left(), place.top(), place.width(), place.height())
+        val left = place.left() + (place.width() - ceil(font.width(tab.title) * size).toInt() + 1) / 2
+        val top = place.top() + (place.height() - ceil(LETTER * size).toInt()) / 2
+        at(left.toFloat(), top.toFloat(), size) { text(tab.title, 0, 0, if (isLit) Theme.text else Theme.quiet) }
     }
 
     /** Beside the lines and not in them, so what you copy has no time in it and no line gets longer. */
@@ -278,6 +292,7 @@ object ChatButtons {
     }
 
     private const val LEFT = 4
+    private const val LETTER = 8
 
     /** The ground of the line that you write ends so far from both sides and from below. */
     private const val BESIDE = 2

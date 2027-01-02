@@ -6,6 +6,8 @@ import dev.omega24.geode.core.Signal
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.mixin.BossBarsAccessor
+import net.hypixel.data.type.GameType.SKYBLOCK
+import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
@@ -27,7 +29,10 @@ import net.minecraft.world.scores.PlayerTeam
 import java.util.EnumSet
 import java.util.Optional
 
-/** Where you are: the island from the tab list and the area from the sidebar. Both are empty outside SkyBlock. */
+/**
+ * Where you are: the island from Hypixel itself, or from the tab list while it says nothing, and the area from the
+ * sidebar. Both are empty outside SkyBlock.
+ */
 data class Location(val island: String = "", val area: String = "") {
     val inSkyBlock get() = island.isNotEmpty() || area.isNotEmpty()
 
@@ -36,11 +41,21 @@ data class Location(val island: String = "", val area: String = "") {
         private val AREA by HypixelValues.pattern("sidebar.area")
         private val ISLAND by HypixelValues.pattern("tab_list.island")
 
-        fun read(sidebar: List<String>, tab: List<String>) =
+        fun read(sidebar: List<String>, tab: List<String>, told: ClientboundLocationPacket? = null) =
             Location(
-                island = tab.firstNotNullOfOrNull { ISLAND.find(it)?.groupValues?.get(1) }.orEmpty(),
+                island = told?.let(::islandOf)
+                    ?: tab.firstNotNullOfOrNull { ISLAND.find(it)?.groupValues?.get(1) }.orEmpty(),
                 area = sidebar.firstNotNullOfOrNull { AREA.find(it)?.groupValues?.get(1) }.orEmpty(),
             )
+
+        /** By the name of the tab list, as settings and layouts are kept by it. Null when Hypixel does not say it. */
+        private fun islandOf(told: ClientboundLocationPacket): String? {
+            if (told.serverType.orElse(null) != SKYBLOCK) return ""
+            return told.mode
+                .map { Island.ofId(it)?.title }
+                .or(told::getMap)
+                .orElse(null)
+        }
     }
 }
 
@@ -60,6 +75,13 @@ object Boards {
         private set
     var place = Location()
         private set
+
+    /** What Hypixel said of this world. It says it once, so new code gets it from the old. */
+    var told: ClientboundLocationPacket? = null
+        private set
+
+    /** The name of the lobby, such as `mini123AB`; empty when nobody says it. */
+    val lobby get() = told?.serverName ?: ScreenTextReader.tab.info("Server")
 
     private val SKYBLOCK by HypixelValues.pattern("sidebar.title")
     private val LOBBY by HypixelValues.pattern("sidebar.lobby_title")
@@ -123,11 +145,20 @@ object Boards {
             packet<ClientboundPlayerInfoUpdatePacket> { if (it.actions() != PING) tabDirty = true }
             GameEvents.world.listen {
                 since = Dates.now()
+                told = null
                 sidebarDirty = true
                 tabDirty = true
             }
+            GameEvents.hypixel.listen { if (it is ClientboundLocationPacket) hear(it) }
             GameEvents.tick.listen(::update)
         }
+
+    /** A newer version of the packet has nothing in it that we could read. */
+    fun hear(packet: ClientboundLocationPacket) {
+        if (!packet.isExpectedVersion) return
+        told = packet
+        tabDirty = true
+    }
 
     /** The team of a player gives the name in the tab list its rank and place; most teams are lines of the sidebar. */
     private fun isOfPlayers(packet: ClientboundSetPlayerTeamPacket): Boolean {
@@ -157,7 +188,7 @@ object Boards {
                 tabChanged.send(new)
             }
         }
-        val now = Location.read(sidebar.map { it.plain }, tab.map { it.plain })
+        val now = Location.read(sidebar.map { it.plain }, tab.map { it.plain }, told)
         if (now != place) {
             place = now
             placeChanged.send(now)

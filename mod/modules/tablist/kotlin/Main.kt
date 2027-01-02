@@ -140,7 +140,7 @@ private class Panel(private val pace: Pace) : HudPart("tablist", Zone.OVER, 0) {
         val lobby = tab.lobby(island).replace("/", " of ")
         facts =
             Theme.paint(
-                listOf(if (lobby.isEmpty()) "" else "§7$lobby players", ping(), ticks(), "§8${tab.info("Server")}")
+                listOf(if (lobby.isEmpty()) "" else "§7$lobby players", ping(), ticks(), "§8${Boards.lobby}")
                     .filter { it.isNotEmpty() }
                     .joinToString("   "),
             )

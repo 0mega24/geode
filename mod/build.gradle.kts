@@ -9,6 +9,7 @@ plugins {
 }
 
 val minecraft = property("minecraft_version") as String
+val hypixelApi = "1.0.3+build.1+mc26.1"
 // Same limits as the Prism instance, so memory numbers mean something.
 val gameLimits = listOf("-Xmx4G", "-XX:+UseZGC")
 
@@ -71,6 +72,10 @@ repositories {
         forRepository { maven("https://maven.shedaniel.me") }
         filter { includeGroup("me.shedaniel.cloth") }
     }
+    exclusiveContent {
+        forRepository { maven("https://repo.hypixel.net/repository/Hypixel/") }
+        filter { includeGroup("net.hypixel") }
+    }
 }
 
 dependencies {
@@ -82,6 +87,14 @@ dependencies {
     // The newer texts of Skytils are packed with it, and Java has none. It only unpacks (MIT, brotli-LICENSE.txt).
     "clientImplementation"("org.brotli:dec:0.1.2")
     include("org.brotli:dec:0.1.2")
+
+    // Place and party as Hypixel says them (MIT, the licence is in the jar).
+    "clientImplementation"("maven.modrinth:hypixel-mod-api:$hypixelApi")
+    include("maven.modrinth:hypixel-mod-api:$hypixelApi")
+    // Its packets are a jar inside that jar: the game finds them there, the compiler does not.
+    for (use in listOf("clientCompileOnly", "gametestCompileOnly", "testImplementation")) {
+        use("net.hypixel:mod-api:${hypixelApi.substringBefore('+')}")
+    }
 
     // The same files as in the pack. The mod also runs without them.
     for (mod in listOf("rei:26.3.825+fabric", "architectury-api:22.1.9+fabric", "cloth-config:26.3.172+fabric")) {

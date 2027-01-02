@@ -30,6 +30,10 @@
             web.proxy = (from "web" pkgs).caddy;
             database.package = (from "db" pkgs).postgresql_17;
             charts.grafana = (from "charts" pkgs).grafana;
+            charts.plugins = with (from "charts" pkgs).grafanaPlugins; [
+              ((from "charts" pkgs).callPackage ./server/nix/postgres-plugin.nix { inherit grafanaPlugin; })
+              prometheus
+            ];
             charts.prometheus = (from "charts" pkgs).prometheus;
           };
         };

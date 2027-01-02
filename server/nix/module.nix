@@ -126,7 +126,15 @@ in
     charts = {
       enable = part "Grafana and Prometheus with the charts of the owner";
       grafana = package "Grafana";
+      plugins = mkOption {
+        type = types.listOf types.package;
+        description = "The data sources of Grafana.";
+      };
       prometheus = package "Prometheus";
+      keyFile = mkOption {
+        type = types.path;
+        description = "File with a long random text, with which Grafana locks its secrets. It is not in the store.";
+      };
       listen = address "127.0.0.1:3000" "Address and port for Grafana. Its first login is admin, admin: change it at once.";
     };
   };
@@ -257,9 +265,13 @@ in
       services.grafana = {
         enable = true;
         package = cfg.charts.grafana;
-        settings.server = {
-          http_addr = hostOf cfg.charts.listen;
-          http_port = lib.toInt (portOf cfg.charts.listen);
+        declarativePlugins = cfg.charts.plugins;
+        settings = {
+          server = {
+            http_addr = hostOf cfg.charts.listen;
+            http_port = lib.toInt (portOf cfg.charts.listen);
+          };
+          security.secret_key = "$__file{/run/credentials/grafana.service/geode-key}";
         };
         provision = {
           enable = true;
@@ -272,9 +284,12 @@ in
           ];
         };
       };
-      systemd.services.grafana.environment = {
-        GEODE_DB_HOST = "/run/postgresql";
-        GEODE_DB_SSLMODE = "disable";
+      systemd.services.grafana = {
+        environment = {
+          GEODE_DB_HOST = "/run/postgresql";
+          GEODE_DB_SSLMODE = "disable";
+        };
+        serviceConfig.LoadCredential = [ "geode-key:${toString cfg.charts.keyFile}" ];
       };
     })
   ];

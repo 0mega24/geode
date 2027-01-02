@@ -20,10 +20,19 @@ in
     in
     {
       imports = [ self.nixosModules.default ];
-      virtualisation.memorySize = 2048;
+      virtualisation = {
+        memorySize = 3072;
+        cores = 4;
+        # Grafana makes its own database at the first start: a minute on the disk of the test.
+        fileSystems."/var/lib/grafana" = {
+          fsType = "tmpfs";
+          options = [ "mode=0777" ];
+        };
+      };
       services.geode = {
         enable = true;
         tokenFile = "${pkgs.writeText "token" token}";
+        charts.keyFile = "${pkgs.writeText "key" "a random text, but not in a test"}";
       };
       specialisation = new {
         geode-server.server.package = lib.mkForce (renewed parts.server.package);
@@ -39,11 +48,13 @@ in
         machine.wait_for_open_port(port)
 
     machine.succeed("curl -sf 127.0.0.1:8079 | grep '<title>'")
-    status = "curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:8079/v1/prices"
-    assert machine.succeed(status) == "401", "the page passes /v1 on, without a token"
-    assert machine.succeed(status + " -H 'Authorization: Bearer ${token}'") == "200", "and with one"
+    status = "curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:8079/v1/goals"
+    answers = [machine.succeed(status), machine.succeed(status + " -H 'Authorization: Bearer ${token}'")]
+    assert answers == ["401", "200"], f"the page passes /v1 on, without a token and with one: {answers}"
     first = "admin"  # both name and password, until the owner changes them
-    machine.succeed(f"curl -sf -u {first}:{first} 127.0.0.1:3000/api/datasources/uid/geode-postgres/health | grep OK")
+    asked = f"curl -s -u {first}:{first} 127.0.0.1:3000/api/datasources/uid/geode-postgres/health"
+    health = machine.succeed(asked)
+    assert '"OK"' in health, f"Grafana reads the database: {health}"
     machine.wait_until_succeeds("curl -sf '127.0.0.1:9090/api/v1/query?query=up' | grep '\"1\"'", timeout=90)
 
 

@@ -274,6 +274,9 @@ class PathTest : FabricClientGameTest {
         val after = context.command("waypoint").substringAfter("Rubies")
         check(before == after) { "$before\n$after" }
         context.command("waypoint order Rubies")
+        // They are kept for good, so a test after this one would have them too.
+        listOf("My waypoints", "Rubies").forEach { context.command("waypoint delete $it") }
+        waitFor(context, { "left behind: ${Waypoints.names}" }) { Waypoints.names.isEmpty() }
     }
 
     private fun text(at: BlockPos) = "${at.x} ${at.y} ${at.z}"

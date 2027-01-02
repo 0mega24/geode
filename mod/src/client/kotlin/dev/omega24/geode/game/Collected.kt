@@ -1,4 +1,4 @@
-package dev.omega24.geode.module.rates
+package dev.omega24.geode.game
 
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.core.readNumber

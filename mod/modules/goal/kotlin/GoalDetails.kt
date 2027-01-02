@@ -1,6 +1,7 @@
 package dev.omega24.geode.module.goal
 
 import dev.omega24.geode.core.Commands
+import dev.omega24.geode.core.Dates
 import dev.omega24.geode.core.grouped
 import dev.omega24.geode.core.plain
 import dev.omega24.geode.data.Catalog
@@ -8,13 +9,20 @@ import dev.omega24.geode.data.MissingIngredients
 import dev.omega24.geode.data.NamedSpot
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.DungeonRuns
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.GoalKind
+import dev.omega24.geode.game.GoalSource
 import dev.omega24.geode.game.Goals
 import dev.omega24.geode.game.Icons
+import dev.omega24.geode.game.MenuCounts
 import dev.omega24.geode.game.Owned
+import dev.omega24.geode.game.Procs
 import dev.omega24.geode.game.Routes
 import dev.omega24.geode.game.Sacks
+import dev.omega24.geode.game.SeenCounts
+import dev.omega24.geode.game.Slayers
+import dev.omega24.geode.game.Times
 import dev.omega24.geode.game.Waypoints
 import dev.omega24.geode.hud.Cards
 import dev.omega24.geode.ui.components.Box
@@ -36,8 +44,28 @@ internal fun picture(goal: Goal): ItemStack = when (goal.kind) {
     GoalKind.COINS -> ItemStack(Items.GOLD_INGOT)
     GoalKind.POWDER -> Cards.powderIcon(goal.item)
     GoalKind.COMMISSIONS -> Icons.of("hotm")
+    GoalKind.RUNS -> run(goal.item)
+    GoalKind.SKILL -> Icons.of("skills")
+    GoalKind.DUNGEON -> ItemStack(Items.WITHER_SKELETON_SKULL)
+    GoalKind.COLLECTION -> named(goal.item.removeSuffix(MenuCounts.COLLECTION)) ?: Icons.of("collection")
+    GoalKind.SLAYER, GoalKind.SLAYER_BOSS -> boss(goal.item) ?: ItemStack(Items.IRON_SWORD)
     GoalKind.ITEM -> Goals.id(goal)?.let(SkyItems::stack) ?: ItemStack(Items.PAPER)
     GoalKind.NOTE -> SkyItems.catalog?.idOf(goal.item)?.let(SkyItems::stack) ?: ItemStack(Items.PAPER)
+}
+
+private fun named(item: String) = SkyItems.catalog?.idOf(item)?.let(SkyItems::stack)
+
+/** Kuudra has a key for each tier; the first is only a Kuudra Key. */
+private fun run(name: String) = when {
+    name == Procs.NUCLEUS_RUNS -> ItemStack(Items.AMETHYST_CLUSTER)
+    name in DungeonRuns.tiers -> named("$name Key") ?: named("Kuudra Key") ?: ItemStack(Items.MAGMA_CREAM)
+    else -> ItemStack(Items.WITHER_SKELETON_SKULL)
+}
+
+/** The item data has each boss by its tier. */
+private fun boss(name: String): ItemStack? {
+    val id = Slayers.of(name)?.run { "${boss.uppercase().replace(' ', '_')}_1_BOSS" } ?: return null
+    return id.takeIf { SkyItems.catalog?.items?.containsKey(it) == true }?.let(SkyItems::stack)
 }
 
 internal fun share(goal: Goal, have: Long?) = ((have ?: 0).toDouble() / goal.amount).toFloat()
@@ -52,7 +80,9 @@ internal class GoalDetails(
         if (goal == null) return text("§7Type the item above")
         val parts = listOfNotNull(
             pictured(picture(picture(goal)), text("$goal")),
-            pictured(row("§7Amount"), field(amount, "e.g. 2x64")).takeIf { canCount(goal) },
+            pictured(row(if (goal.kind.isLevel) "§7Level" else "§7Amount"), field(amount, "e.g. 2x64")).takeIf {
+                canCount(goal)
+            },
             progress(goal).takeIf { goal.kind != GoalKind.NOTE },
             ways(goal).takeIf { goal.kind == GoalKind.ITEM },
             needed(goal),
@@ -74,16 +104,25 @@ internal class GoalDetails(
                 row(if (goal.isReached) "§aComplete" else time),
             )
         val places = if (goal.got == null) Goals.places(goal) else emptyList()
+        val seen = SeenCounts.of(goal.item)?.let {
+            ends(row("§7Seen", isSmall = true), row("§7${ago(it.at)}", isSmall = true))
+        }
         val percent = "${(share * 100).toInt().coerceAtMost(100)}%"
         return rows(
-            listOf(count, bar(share, percent)) + places.map { (name, count) ->
+            listOfNotNull(count, bar(share, percent), seen) + places.map { (name, count) ->
                 ends(row("§7$name", isSmall = true), row("§7${grouped(count)}", isSmall = true))
             },
         )
     }
 
-    private fun unknown(goal: Goal) =
-        if (goal.kind == GoalKind.POWDER) "Go to the Dwarven Mines once to count" else "Purse not seen yet"
+    private fun unknown(goal: Goal) = when (goal.kind.source) {
+        GoalSource.POWDER -> "Go to the Dwarven Mines once to count"
+        GoalSource.SEEN -> "Open ${goal.kind.menu.ifEmpty { goal.item }} once to count"
+        GoalSource.COINS -> "Purse not seen yet"
+        GoalSource.ITEMS, GoalSource.EVENTS, GoalSource.NONE -> ""
+    }
+
+    private fun ago(at: Long) = (Dates.now() - at).let { if (it < MINUTE) "just now" else "${Times.minutes(it)} ago" }
 
     private fun StyledComponents.ways(goal: Goal) = flow(
         listOf("Count all you have" to null, "Count from now on" to 0.0).map { (title, start) ->
@@ -155,6 +194,8 @@ internal class GoalDetails(
     private fun raw(catalog: Catalog, id: String) = catalog.items[catalog.raw(id).id]?.let(catalog::nameOf)
 
     private companion object {
+        const val MINUTE = 60_000L
+
         /** What the maps call a place where ores and gems are. */
         const val ORES = "grind_ores"
     }

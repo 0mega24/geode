@@ -38,7 +38,7 @@ class RenamedValues(val names: Map<String, Map<String, String>>) : MovedSettings
                 "bars.together" to mapOf("bar and number" to "each bar"),
                 "chat.look" to mapOf("small picture" to "small icon"),
                 "chat.ranks" to mapOf("colour" to "color"),
-                "chat.split" to mapOf("lines" to "tabs"),
+                "chat.split" to mapOf("lines" to "top", "tabs" to "top"),
                 "chat.together" to mapOf("as it fits" to "auto", "a line each" to "separate"),
                 "gamehud.cross" to mapOf("as in the game" to VANILLA),
                 "gamehud.crossColor" to mapOf("as in the game" to VANILLA),

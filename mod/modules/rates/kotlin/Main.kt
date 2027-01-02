@@ -9,6 +9,7 @@ import dev.omega24.geode.data.NpcPrices
 import dev.omega24.geode.data.SkyItems
 import dev.omega24.geode.game.Boards
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Collected
 import dev.omega24.geode.game.GameEvents
 import dev.omega24.geode.game.Kills
 import dev.omega24.geode.game.Menus

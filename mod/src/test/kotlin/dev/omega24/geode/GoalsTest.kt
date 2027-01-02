@@ -6,6 +6,7 @@ import dev.omega24.geode.data.SkyItem
 import dev.omega24.geode.game.Goal
 import dev.omega24.geode.game.GoalKind
 import dev.omega24.geode.game.Goals
+import dev.omega24.geode.game.Procs
 import dev.omega24.geode.game.ProfileFile
 import dev.omega24.geode.game.Tally
 import dev.omega24.geode.module.goal.Pointed
@@ -40,6 +41,23 @@ class GoalsTest {
         "2.5m coins" gives (Goal("coins", 2_500_000) to GoalKind.COINS),
         "100k mithril powder" gives (Goal("mithril powder", 100_000) to GoalKind.POWDER),
         "20 Commissions" gives (Goal("Commissions", 20) to GoalKind.COMMISSIONS),
+        "25 nucleus runs" gives (Goal("nucleus runs", 25) to GoalKind.RUNS),
+        "wolf slayer 7" gives (Goal("wolf slayer", 7) to GoalKind.SLAYER),
+        "Wolf Slayer level 7" gives (Goal("Wolf Slayer", 7) to GoalKind.SLAYER),
+        "7 wolf slayer" gives (Goal("wolf slayer", 7) to GoalKind.SLAYER),
+        "25 wolf slayer" gives (Goal("Sven Packmaster", 25) to GoalKind.SLAYER_BOSS),
+        "6 vampire slayer" gives (Goal("Riftstalker Bloodfiend", 6) to GoalKind.SLAYER_BOSS),
+        "100 sven packmaster" gives (Goal("sven packmaster", 100) to GoalKind.SLAYER_BOSS),
+        "mining 60" gives (Goal("mining", 60) to GoalKind.SKILL),
+        "Combat skill 40" gives (Goal("Combat", 40) to GoalKind.SKILL),
+        "catacombs 30" gives (Goal("catacombs", 30) to GoalKind.DUNGEON),
+        "cobblestone collection 100k" gives (Goal("cobblestone collection", 100_000) to GoalKind.COLLECTION),
+        "1.5m coal collection" gives (Goal("coal collection", 1_500_000) to GoalKind.COLLECTION),
+        "10 catacombs floor 7" gives (Goal("catacombs floor 7", 10) to GoalKind.RUNS),
+        "5 infernal kuudra" gives (Goal("infernal kuudra", 5) to GoalKind.RUNS),
+        "mining 0" gives (Goal("mining 0", 0) to GoalKind.NOTE),
+        "Beat floor 7" gives (Goal("Beat floor 7", 0) to GoalKind.NOTE),
+        "wolf slayer" gives (Goal("wolf slayer", 0) to GoalKind.NOTE),
         "Talk to Jax" gives (Goal("Talk to Jax", 0) to GoalKind.NOTE),
         "1.2.3 is out" gives (Goal("1.2.3 is out", 0) to GoalKind.NOTE),
         " " gives null,
@@ -90,7 +108,7 @@ class GoalsTest {
         reads = 0
 
         fun minute(goals: List<Goal>) = repeat(60) {
-            goals.forEach { Goals.counted(Goals.named(it, counting), Tally(), 0, counting) }
+            goals.forEach { Goals.counted(Goals.named(it, counting), Tally(), counting) }
         }
         minute(notes)
         assertEquals(1, reads, "only the names are read")
@@ -126,17 +144,36 @@ class GoalsTest {
         assertEquals(7, file.json["Purse"].asInt, "what came in wins")
     }
 
-    /** The goal, and how many it has after two hearts and three commissions. */
+    /** The goal, and how many it has after two hearts, three commissions, a nucleus run and a wolf. */
     @TestFactory
     fun `only what came since counts for a goal from now on`() = table(
         Goal("Synthetic Heart", 10, 1.0) gives 3.0,
         Goal("Commissions", 20, 1.0) gives 4.0,
+        Goal("nucleus runs", 25, 4.0) gives 5.0,
+        Goal("nucleus runs", 25) gives 1.0,
+        Goal("Sven Packmaster", 25, 4.0) gives 5.0,
+        Goal("Revenant Horror", 25, 4.0) gives 4.0,
         Goal("Mining Pumpkin", 10, 1.0) gives 1.0,
         Goal("Synthetic Heart", 10) gives null,
     ) { goal ->
-        val news = Tally().apply { add("§9Synthetic Heart", 2.0, 0) }
-        Goals.counted(goal, news, 3, catalog).got
+        val news = Tally().apply {
+            add("§9Synthetic Heart", 2.0, 0)
+            add("Commissions", 3.0, 0)
+            add(Procs.NUCLEUS_RUNS, 1.0, 0)
+            add("Sven Packmaster", 1.0, 0)
+        }
+        Goals.counted(goal, news, catalog).got
     }
+
+    /** What stands in the search beside each name. A pet with the same word is an item, not one of these. */
+    @TestFactory
+    fun `a slayer is found by its name and by its boss`() = table(
+        "wolf" gives listOf("Wolf Slayer" to "Slayer", "Sven Packmaster" to "Slayer boss"),
+        "sven" gives listOf("Wolf Slayer" to "Slayer", "Sven Packmaster" to "Slayer boss"),
+        "nucleus" gives listOf("Nucleus runs" to "Runs"),
+        "floor 7" gives listOf("Catacombs Floor 7" to "Runs", "Master Mode Floor 7" to "Runs"),
+        "gemstone p" gives listOf("Gemstone Powder" to "Powder"),
+    ) { part -> (GoalKind.entries - GoalKind.COLLECTION).flatMap { kind -> kind.find(part).map { it to kind.title } } }
 
     /** The text of a perk in the tree, as Hypixel writes it. */
     @TestFactory

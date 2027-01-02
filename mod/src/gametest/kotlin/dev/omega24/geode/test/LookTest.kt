@@ -90,8 +90,12 @@ class LookTest : FabricClientGameTest {
         check(look().dye !in listOf(null, dye)) { "the wheel gave no color" }
         context.shot("look-dye")
         click("Trim")
-        below("Pattern", SLOT)
-        check(look().trim == "bolt amethyst") { "the trim is ${look().trim}" }
+        click("Vanilla")
+        context.shot("look-trim-list")
+        click("Amethyst Shard")
+        click("Bolt Armor Trim")
+        click("Coast Armor Trim")
+        check(look().trim == "coast amethyst") { "the trim is ${look().trim}" }
         check(pictured() == TrimMaterials.AMETHYST) { "the picture has the trim ${pictured()}" }
         context.shot("look-trim")
         click("Reset trim")
@@ -100,10 +104,11 @@ class LookTest : FabricClientGameTest {
         click("Off")
         check(look().glint == false) { "the glint is ${look()}" }
         click("Model")
-        click("Search")
+        click("Vanilla")
         context.input.typeChars("diamond chest")
         context.settle()
-        below("Name", FOUND)
+        context.shot("look-model-list")
+        click("Diamond Chestplate")
         check(look().model == "diamond_chestplate") { "the model is ${look().model}" }
         context.shot("look-model")
         click("Reset all")
@@ -128,6 +133,8 @@ class LookTest : FabricClientGameTest {
         context.settle()
         check(look().name?.joinToString("") { it.text } == "Coral") { "the name is ${look()}" }
         check(Fits.says(context, "Coral")) { "the new name is not on the page: ${Fits.all(context)}" }
+        click("None")
+        context.shot("look-gradient-list")
         click("Sunset")
         val gradient = colors()
         check(gradient.distinct().size == gradient.size) { "no gradient: $gradient" }
@@ -138,6 +145,14 @@ class LookTest : FabricClientGameTest {
         key('b'.code, CONTROL)
         check(look().name.orEmpty().map { it.formats.size } == listOf(1, 0, 0, 0, 0)) { "bold: ${look().name}" }
         check(Fits.says(context, "Changes 1 letter")) { "the page does not say what is marked" }
+        key('a'.code, CONTROL)
+        click("None")
+        click("Custom")
+        context.shot("look-custom")
+        check(colors() != gradient && Fits.says(context, "Custom")) { "no gradient of your own: ${colors()}" }
+        click("Custom")
+        click("Galaxy")
+        check(Fits.says(context, "Galaxy")) { "the page does not say which gradient it has" }
         click("Animate")
         context.shot("look-name")
         film()
@@ -158,6 +173,12 @@ class LookTest : FabricClientGameTest {
         val faults = Fits.measure(context).faults()
         check(faults.isEmpty()) { "$name: $faults" }
         context.shot("look-$name")
+        click("None")
+        click("Custom")
+        context.shot("look-$name-custom")
+        click("Custom")
+        click("Galaxy")
+        click("Reset name")
     }
 
     /** A sword takes neither a color nor a trim, so the page does not offer them. */
@@ -180,6 +201,5 @@ class LookTest : FabricClientGameTest {
         const val RIGHT = 1_073_741_903
         const val SHIFT = 1
         const val CONTROL = 64
-        const val FOUND = 38
     }
 }

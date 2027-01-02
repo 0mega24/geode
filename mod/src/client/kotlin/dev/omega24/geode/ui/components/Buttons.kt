@@ -106,18 +106,20 @@ fun StyledComponents.button(
 /** A [setting] on the page that it is about, which says what is on now and opens the list of all; then [changed]. */
 fun StyledComponents.choice(setting: Setting<String>, changed: () -> Unit): Box {
     val kind = setting.kind as Kind.Choice
-    val picks = Picks(kind.choices.map { Pick(Theme.paint(kind.name(it))) }, kind.choices.indexOf(setting.value)) {
-        setting.value = kind.choices[it]
-        changed()
+    val names = kind.choices.map { Theme.paint(kind.name(it)) }
+    val (now, tip) = kind.choices.indexOf(setting.value) to PageTip(SettingPlaces.title(setting))
+    return dropDown(Theme.paint(kind.name(setting.value)), dropDownWidth(names), tip) {
+        Picks(names.map(::Pick), now) {
+            setting.value = kind.choices[it]
+            changed()
+        }
     }
-    return dropDown(picks, Theme.paint(kind.name(setting.value)), PageTip(SettingPlaces.title(setting)))
 }
 
-/** What is on [now] of [picks], which a click opens. It is as wide as the longest one needs. */
-fun StyledComponents.dropDown(picks: Picks, now: Component, tip: Tip? = null): Box {
-    val wide = dropDownWidth(picks.all.map { it.name })
+/** What is on [now], so [wide] in pixels of the game. A click opens the list of all [picks]. */
+fun StyledComponents.dropDown(now: Component, wide: Int, tip: Tip? = null, picks: () -> Picks): Box {
     var at = ScreenRectangle.empty()
-    val frame = Frame(wide * unit, BUTTON * unit, Press(tip) { DropDown.open(at, picks) }) { width, height, isLit ->
+    val frame = Frame(wide * unit, BUTTON * unit, Press(tip) { DropDown.open(at, picks()) }) { width, height, isLit ->
         at = ScreenRectangle(0, 0, width, height).transformMaxBounds(graphics.pose())
         closed(width, height, now, isLit)
     }

@@ -28,6 +28,7 @@ class NamePart(wheel: PageWheel) {
             set = { color -> field.change { colored(it, color) } },
             blend = Blended(
                 set = { colors -> field.change { gradient(it, colors) } },
+                isNow = { colors -> field.letters.run { this == gradient(field.range, colors) } },
                 isMoving = { marked().any { it.isMoving } },
                 move = { isMoving -> field.change { changed(it) { copy(isMoving = isMoving) } } },
                 told = "Colors run through the letters",
@@ -51,7 +52,7 @@ class NamePart(wheel: PageWheel) {
             row("§7${told()}", isSmall = true),
         ),
         rows(
-            ends(row("§eStyle"), button("Plain") { field.change { changed(it) { NameLetter(text) } } }),
+            headed("Style", button("Plain") { field.change { changed(it) { NameLetter(text) } } }),
             slots(formats(), FORMATS.size),
         ),
         with(picker) { colors() },

@@ -20,7 +20,8 @@ object Wardrobe {
     private val WORN = listOf(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)
     private const val HOTBAR = 9
 
-    private val models by lazy {
+    /** All items of the game. */
+    val models by lazy {
         BuiltInRegistries.ITEM.keySet().filter { it.path != "air" }.sortedBy { it.path }.map { id ->
             val stack = ItemStack(BuiltInRegistries.ITEM.getValue(id))
             Choice(id.path, stack.hoverName.string, stack)
@@ -33,12 +34,6 @@ object Wardrobe {
         val all = listOf(player.mainHandItem) + WORN.map(player::getItemBySlot) +
             List(HOTBAR, player.inventory::getItem)
         return all.filter { it.uuid.isNotEmpty() }.distinctBy { it.uuid }
-    }
-
-    /** All items of the game with each word of [text] in their name. */
-    fun models(text: String): List<Choice> {
-        val words = text.trim().split(' ')
-        return models.filter { one -> words.all { one.title.contains(it, ignoreCase = true) } }
     }
 
     private fun item(id: String): Item? = Identifier

@@ -23,7 +23,12 @@ import java.awt.Color as AwtColor
  * What a [ColorWheel] changes. [now] is the color as it is written, which may be a word that is no color; then it
  * looks as [usual]. [set] takes the name of a color of the theme, a hex, or `reset`.
  */
-class WheelColor(val now: () -> String, val usual: () -> Int, val set: (String) -> Unit)
+class WheelColor(
+    val now: () -> String,
+    val usual: () -> Int,
+    val hasDefault: Boolean = true,
+    val set: (String) -> Unit,
+)
 
 /**
  * A wheel for a color, a bar for how bright it is, its hex and the colors of the theme. Black has no other color at any
@@ -122,6 +127,7 @@ class ColorWheel {
             spot(left + 1, top + 1, SWATCH - 4, SWATCH - 4, Theme.named(name) ?: Theme.text)
             clicks.spot(left, top, SWATCH, SWATCH) { target.set(name) }
         }
+        if (!target.hasDefault) return
         with(clicks) { button("Default", x, y + SIZE - TALL, HEX + 2 * Space.APART, TALL) { target.set("reset") } }
     }
 

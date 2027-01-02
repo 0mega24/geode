@@ -22,7 +22,9 @@ import net.minecraft.world.item.ItemStack
 import kotlin.math.sign
 
 /** One thing to pick, with a picture of [stack] where the look of it matters. */
-class Pick(val name: Component, stack: ItemStack? = null) {
+class Pick(val name: Component, stack: ItemStack?) {
+    constructor(name: Component) : this(name, null)
+
     private val picture = ItemPicture()
 
     /** Null without a picture. */
@@ -187,7 +189,7 @@ object DropDown {
         val most = ((if (isBelow) below else above) - head - 2 * EDGE) / high
         list.seen = minOf(count, most).coerceAtLeast(1)
         val width = minOf(maxOf(list.at.width() - 2 * EDGE, list.width + BAR), screen.width - 2 * AWAY)
-        val tall = list.seen * high + head + 2 * EDGE
+        val tall = rowCount(list, isBelow) * high + head + 2 * EDGE
         val x = minOf(list.at.left(), screen.width - width - 2 * EDGE - AWAY).coerceAtLeast(AWAY)
         val y = if (isBelow) list.at.bottom() + 1 else list.at.top() - 1 - tall
         list.box = ScreenRectangle(x, y, width + 2 * EDGE, tall)
@@ -197,6 +199,10 @@ object DropDown {
         if (list.hasSearch) search(x + EDGE, y + EDGE, width)
         rows(list, x + EDGE, y + EDGE + head, width)
     }
+
+    /** It ends with what is found. Above the control it keeps its height, or the search would move away. */
+    private fun rowCount(list: Opened, isBelow: Boolean) =
+        if (isBelow) list.found.size.coerceIn(1, list.seen) else list.seen
 
     private fun Canvas.search(x: Int, y: Int, width: Int) {
         fill(x, y, width, SEARCH - 2, Theme.meter)

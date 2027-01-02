@@ -13,6 +13,7 @@ class Run(val floor: Floor) {
     /** Found and all of the room that you stand in; null where there are none. */
     var secrets: ActionBar.NowAndMax? = null
         private set
+    val isRoomDone get() = secrets?.let { it.now >= it.max } == true
     private var secretsAt = 0L
     private var extras = Extras()
 

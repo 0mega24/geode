@@ -1,5 +1,6 @@
 package dev.omega24.geode.ui.components
 
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.hud.Canvas
 import dev.omega24.geode.hud.MenuTheme
 import dev.omega24.geode.hud.Space
@@ -32,12 +33,12 @@ class StyledComponents(private val font: StringSplitter, internal val unit: Int,
 
     /** As much text as you like, in rows; [isSmall] for what you read second. */
     fun text(coded: String, isSmall: Boolean = false) =
-        builder.text(Ink(Theme.paint(coded)), if (isSmall) small else unit)
+        builder.text(Ink(Theme.paint(RomanLevels.inNumbers(coded))), if (isSmall) small else unit)
 
     /** One row, which ends with two dots where there is no room for all of it. */
     fun row(coded: String, isSmall: Boolean = false): Box {
         val size = if (isSmall) small else unit
-        val ink = Ink(Theme.paint(coded))
+        val ink = Ink(Theme.paint(RomanLevels.inNumbers(coded)))
         val need = builder.width(ink) * size
         return Box(need) { room -> builder.line(if (need <= room) ink else cut(ink, room / size), size).lay(room) }
     }

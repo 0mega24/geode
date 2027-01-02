@@ -1,9 +1,13 @@
 package dev.omega24.geode.hud
 
 import dev.omega24.geode.data.HypixelValues
+import dev.omega24.geode.game.AsWritten
+import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.replace
 import dev.omega24.geode.game.without
+import net.minecraft.client.multiplayer.chat.GuiMessage
 import net.minecraft.network.chat.Component
+import net.minecraft.util.FormattedCharSequence
 
 /**
  * Hypixel puts spaces before a text in the middle, and letters in a divider, for the full width of the chat and the font
@@ -22,6 +26,19 @@ fun fit(text: Component, room: Int, width: (Component) -> Int): Component {
         start += row.length + 1
     }
     return if (parts.isEmpty()) text else text.replace(parts)
+}
+
+/**
+ * The rows of [message] as [split] makes them. A level of the server is a number before that, or its name could end one
+ * row and the numeral begin the next. What a player wrote stays.
+ */
+internal fun rowsOf(
+    message: GuiMessage,
+    split: (GuiMessage) -> List<FormattedCharSequence>,
+): List<FormattedCharSequence> {
+    if (ChatBox.source(message) == ChatBox.Source.PLAYERS) return split(message).map(::AsWritten)
+    val text = RomanLevels.inNumbers(message.content)
+    return split(GuiMessage(message.addedTime, text, message.signature, message.source, message.tag))
 }
 
 /** One [row] of the [whole], from its letter [start] on; [wide] is the width between two letters of the whole. */

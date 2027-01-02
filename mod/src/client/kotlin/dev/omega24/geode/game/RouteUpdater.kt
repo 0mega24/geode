@@ -1,5 +1,6 @@
 package dev.omega24.geode.game
 
+import dev.omega24.geode.data.Tools
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
@@ -29,7 +30,8 @@ class RouteUpdater {
         goal = null
     }
 
-    fun tick(game: Minecraft, to: BlockPos?, ahead: Int) {
+    /** With [tools] the way may need them, and there is no map of the island in it. */
+    fun tick(game: Minecraft, to: BlockPos?, ahead: Int, tools: Tools? = null) {
         val player = game.player
         val level = game.level
         if (to == null || player == null || level == null) return forget()
@@ -53,14 +55,18 @@ class RouteUpdater {
         }
         if (!isDue || isBusy) return
         isBusy = true
-        Routes.find(level, feet, to, ahead) { found ->
+        val done = { found: Route? ->
             isBusy = false
-            if (goal != to || game.level !== level) return@find
-            route = found
-            next = 1
-            here = found?.points?.firstOrNull() ?: feet
-            walked = 0.0
+            if (goal == to && game.level === level) begin(found, feet)
         }
+        if (tools == null) Routes.find(level, feet, to, ahead, done) else Routes.find(level, feet, to, tools, done)
+    }
+
+    private fun begin(found: Route?, feet: Vec3) {
+        route = found
+        next = 1
+        here = found?.points?.firstOrNull() ?: feet
+        walked = 0.0
     }
 
     /** Moves along the line, never back, and tells how far you are from it. */

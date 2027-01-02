@@ -20,6 +20,9 @@ object Cell {
 
     /** You walk up without a jump. */
     const val STAIRS = 1 shl 19
+
+    /** No tool breaks it, such as bedrock or a chest. */
+    const val HARD = 1 shl 20
     val FULL = solid(0.0, 1.0)
 
     fun solid(bottom: Double, top: Double) = ((bottom * 16).toInt() shl 8) or ceil(top * 16).toInt()
@@ -65,6 +68,11 @@ class Footing(private val ground: Ground) {
         return cell and Cell.NEVER == 0 && Cell.top(cell) / 16f <= height + STEP && free(x, y + 1, z) &&
             (Cell.top(cell) == 0 || free(x, y + 2, z))
     }
+
+    /** Whether a tool that breaks blocks gets you through here: nothing in it stays, and nothing of it is lava. */
+    fun breaks(x: Int, y: Int, z: Int) = ground.at(x, y, z) and (Cell.NEVER or Cell.HARD or Cell.WATER) == 0
+
+    fun isSolid(x: Int, y: Int, z: Int) = Cell.top(ground.at(x, y, z)) > 0
 
     /** Whether you see through [at], or it is in the block [to] itself. */
     fun isOpen(at: Vec3, to: BlockPos): Boolean {

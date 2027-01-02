@@ -7,6 +7,7 @@ import dev.omega24.geode.data.Footing.Companion.LEAPING
 import dev.omega24.geode.data.Footing.Companion.SAFE
 import dev.omega24.geode.data.Footing.Companion.STEP
 import dev.omega24.geode.data.Footing.Companion.SWIM
+import it.unimi.dsi.fastutil.bytes.ByteArrayList
 import it.unimi.dsi.fastutil.floats.FloatArrayList
 import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap
@@ -22,26 +23,42 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
-/** A line on the ground over these [places]. Without [reached] it ends at the place nearest to the goal. */
-class Walk(val places: List<BlockPos>, val points: List<Vec3>, val reached: Boolean) {
+/**
+ * A line on the ground over these [places]. Without [reached] it ends at the place nearest to the goal. [hops] are the
+ * pieces that you do not walk, by the point where you land, and [breaks] the blocks in the way.
+ */
+class Walk(
+    val places: List<BlockPos>,
+    val points: List<Vec3>,
+    val reached: Boolean,
+    val hops: Map<Int, Hop> = emptyMap(),
+    val breaks: List<BlockPos> = emptyList(),
+) {
     val length = points.zipWithNext { a, b -> a.distanceTo(b) }.sum().toFloat()
 }
 
-/** Finds a way on foot over blocks (A*): walk, step up, drop, jump over a gap, climb, swim. Only looks. */
+/**
+ * Finds a way on foot over blocks (A*): walk, step up, drop, jump over a gap, climb, swim. With [Tools] also by teleport
+ * and through blocks. Only looks.
+ */
 class Pathfinder(ground: Ground) {
     private val footing = Footing(ground)
     private val line = PathLine(footing)
+    private val hops = Hops(footing)
     private val index = Long2IntOpenHashMap().apply { defaultReturnValue(-1) }
     private val places = LongArrayList()
     private val costs = FloatArrayList()
     private val before = IntArrayList()
+
+    /** How you get to each place: 0 on foot, else one more than the place of its [Hop]. */
+    private val how = ByteArrayList()
     private val done = BitSet()
     private val open = LongHeapPriorityQueue()
     private var begin = BlockPos.ZERO
     private var goal = BlockPos.ZERO
 
     /** From where your feet are to where they should be. [most] places are looked at. */
-    fun find(from: BlockPos, to: BlockPos, most: Int = 40_000): Walk? {
+    fun find(from: BlockPos, to: BlockPos, most: Int = 40_000, tools: Tools = Tools.NONE): Walk? {
         val start = settle(from) ?: return null
         val exact = settle(to, 1)
         goal = exact ?: to
@@ -49,9 +66,11 @@ class Pathfinder(ground: Ground) {
         places.clear()
         costs.clear()
         before.clear()
+        how.clear()
         done.clear()
         open.clear()
         begin = start
+        hops.prepare(goal, tools)
         add(start.x, start.y, start.z, 0f, -1)
         var best = 0
         var least = Float.MAX_VALUE
@@ -73,6 +92,9 @@ class Pathfinder(ground: Ground) {
                 best = spot
             }
             spread(spot, x, y, z)
+            hops.from(x, y, z) { place, cost, hop ->
+                add(place.asLong(), costs.getFloat(spot) + cost, spot, hop)
+            }
         }
         return walk(best, false)
     }
@@ -95,9 +117,10 @@ class Pathfinder(ground: Ground) {
         return (1..down).firstOrNull { footing.stands(at.x, at.y - it, at.z) }?.let(at::below)
     }
 
+    /** To all places beside it. Where you broke the blocks there is no floor yet, and it is as high as a full one. */
     private fun spread(spot: Int, x: Int, y: Int, z: Int) {
         val cost = costs.getFloat(spot)
-        val floor = footing.floor(x, y, z)
+        val floor = footing.floor(x, y, z).let { if (it.isNaN()) 0f else it }
         if (footing.carries(x, y, z)) {
             for (to in intArrayOf(y + 1, y - 1)) if (footing.stands(x, to, z)) add(x, to, z, cost + CLIMB, spot)
         }
@@ -152,8 +175,12 @@ class Pathfinder(ground: Ground) {
         }
     }
 
-    private fun add(x: Int, y: Int, z: Int, cost: Float, from: Int) {
-        val at = BlockPos.asLong(x, y, z)
+    private fun add(x: Int, y: Int, z: Int, cost: Float, from: Int) = add(BlockPos.asLong(x, y, z), cost, from, null)
+
+    private fun add(at: Long, cost: Float, from: Int, hop: Hop?) {
+        val x = BlockPos.getX(at)
+        val y = BlockPos.getY(at)
+        val z = BlockPos.getZ(at)
         val real = if (footing.isWater(x, y, z)) cost + SWIM else cost
         var spot = index.get(at)
         if (spot < 0) {
@@ -162,14 +189,18 @@ class Pathfinder(ground: Ground) {
             places.add(at)
             costs.add(real)
             before.add(from)
+            how.add(byte(hop))
         } else {
             if (done[spot] || real >= costs.getFloat(spot)) return
             costs.set(spot, real)
             before.set(spot, from)
+            how.set(spot, byte(hop))
         }
         val guess = real + rest(x, y, z) * PULL + min(aside(x, z), MOST_ASIDE) * ASIDE
         open.enqueue((guess.toRawBits().toLong() shl 32) or spot.toLong())
     }
+
+    private fun byte(hop: Hop?) = if (hop == null) 0.toByte() else (hop.ordinal + 1).toByte()
 
     private fun rest(x: Int, y: Int, z: Int): Float {
         val dx = abs(x - goal.x)
@@ -190,11 +221,28 @@ class Pathfinder(ground: Ground) {
     fun line(places: List<BlockPos>) = line.over(places)
 
     private fun walk(end: Int, reached: Boolean): Walk {
-        val steps = generateSequence(end) { before.getInt(it).takeIf { from -> from >= 0 } }
-            .map { BlockPos.of(places.getLong(it)) }
-            .toList()
-            .asReversed()
-        return Walk(steps, line(steps), reached)
+        val spots = generateSequence(end) { before.getInt(it).takeIf { from -> from >= 0 } }.toList().asReversed()
+        val steps = spots.map { BlockPos.of(places.getLong(it)) }
+        if (spots.all { how.getByte(it) == 0.toByte() }) return Walk(steps, line(steps), reached)
+        val points = ArrayList<Vec3>()
+        val jumps = HashMap<Int, Hop>()
+        val breaks = ArrayList<BlockPos>()
+        var start = 0
+        for (i in 1..steps.size) {
+            val hop = if (i < steps.size) how.getByte(spots[i]) - 1 else Hop.BREAK.ordinal
+            if (i < steps.size && hop < 0) continue
+            points += line(steps.subList(start, i))
+            start = i
+            if (i == steps.size) break
+            if (hop ==
+                Hop.BREAK.ordinal
+            ) {
+                breaks += hops.blocks(steps[i - 1], steps[i])
+            } else {
+                jumps[points.size] = Hop.entries[hop]
+            }
+        }
+        return Walk(steps, points, reached, jumps, breaks)
     }
 
     private companion object {

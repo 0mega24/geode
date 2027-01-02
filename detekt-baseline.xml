@@ -61,13 +61,12 @@
     <ID>ExplicitItLambdaParameter:TooltipItems.kt$TooltipItems${ it -&gt; it.extension == "jsonl" }</ID>
     <ID>ForbiddenImport:Packets.kt$import java.lang.reflect.Modifier</ID>
     <ID>LargeClass:CompactTest.kt$CompactTest</ID>
-    <ID>LargeClass:EditorTest.kt$EditorTest : FabricClientGameTest</ID>
+    <ID>LargeClass:EditorTest.kt$EditorTest : EditorStage</ID>
     <ID>LargeClass:StorageTest.kt$StorageTest : FabricClientGameTest</ID>
     <ID>LargeClass:TooltipRules.kt$TooltipRules</ID>
     <ID>LongMethod:CompactTest.kt$CompactTest$@TestFactory fun `rewards add up in one line for each word`()</ID>
     <ID>LongMethod:CompactTest.kt$CompactTest$@TestFactory fun `the end of an event is one line with what you got`()</ID>
     <ID>LongMethod:EditorTest.kt$EditorTest$private fun edits(scale: Int)</ID>
-    <ID>LongMethod:EditorTest.kt$EditorTest$private fun everyPart()</ID>
     <ID>LongMethod:GainsTest.kt$GainsTest$override fun runTest(context: ClientGameTestContext)</ID>
     <ID>LongMethod:Geode.kt$Geode$override fun start(keptAcrossReload: MutableMap&lt;String, Any&gt;)</ID>
     <ID>LongMethod:Hands.kt$Hands$override fun invoke(task: String): Any</ID>

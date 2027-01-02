@@ -2,13 +2,16 @@ package dev.omega24.geode.module.dungeons
 
 /** What the run needs now, in one line, for somebody who does not know it. Only from what the game has told. */
 object NextStep {
-    /** Null when there is nothing to say: in the boss fight and after it. The first that fits counts. */
-    fun of(run: Run): String? = when {
+    /**
+     * Null when there is nothing to say: in the boss fight and after it. The first that fits counts. [secret] is the row
+     * to the next secret of the room, where its places are known.
+     */
+    fun of(run: Run, secret: String? = null): String? = when {
         run.isOver || run.isInBoss || run.isStarting -> null
         run.facts.seconds == null -> "Talk to Mort to get ready"
         run.facts.keys.hasBlood -> "Open the red Blood door"
         run.facts.keys.wither > 0 -> "Open the black Wither door"
-        else -> room(run) ?: run.door() ?: dungeon(run)
+        else -> secret ?: room(run) ?: run.door() ?: dungeon(run)
     }
 
     private fun room(run: Run): String? {

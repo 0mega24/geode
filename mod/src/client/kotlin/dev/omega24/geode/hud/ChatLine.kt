@@ -36,7 +36,13 @@ enum class About(val color: Char, val picture: String) {
 data class Thing(val name: String, val color: Char = 'f', val count: Long = 1, val amount: String = grouped(count)) {
     /** The rarest and then the most of it come first. */
     private val rank get() = RARITIES.indexOf(color)
-    val text get() = "§$color$name" + if (amount == "1") "" else " §7x$amount"
+
+    /** XP is one amount, and not so many of a thing. */
+    val text get() = when {
+        name.endsWith(" XP") && !name.startsWith("+") -> "§$color+$amount $name"
+        amount == "1" -> "§$color$name"
+        else -> "§$color$name §7x$amount"
+    }
 
     /** One and more of a thing have the same key: `1 North Star` and `5 North Stars`. */
     val key get() = if (name.endsWith("s") && !name.endsWith("ss")) name.dropLast(1) else name

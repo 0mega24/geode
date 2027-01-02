@@ -44,10 +44,10 @@ class ItemListTest : FabricClientGameTest {
         do {
             check(tries++ < TRIES) { "the reload was never cut off" }
             context.on { Rei.reload() }
-            while (!isAtEnd() && ReloadManagerImpl.countRunningReloadTasks() > 0) Thread.sleep(1)
+            waitFor(context, { "the reload never got to its end" }) { isAtEnd() || !isRunning() }
             world.server.runOnServer<RuntimeException> { it.playerList.players.first().connection.switchToConfig() }
             waitFor(context, { "still in the world" }) { isBetween() }
-            waitFor(context, { "the reload goes on without a world" }) { ReloadManagerImpl.countRunningReloadTasks() == 0 }
+            waitFor(context, { "the reload goes on without a world" }) { !isRunning() }
             val isCut = context.on { notice().isNotEmpty() }
             world.server.runOnServer<RuntimeException> { server ->
                 server.connection.connections
@@ -108,7 +108,9 @@ class ItemListTest : FabricClientGameTest {
         it.isReloading && ReloadStage.END in it.observedStages
     }
 
-    private fun isWhole() = ReloadManagerImpl.countRunningReloadTasks() == 0 && notice().isEmpty() &&
+    private fun isRunning() = ReloadManagerImpl.countRunningReloadTasks() > 0
+
+    private fun isWhole() = !isRunning() && notice().isEmpty() &&
         EntryRegistry.getInstance().size() > 0
 
     private fun notice() = REIRuntimeImpl

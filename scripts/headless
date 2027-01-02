@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Run a command with its own hidden, silent display on the 4070 Ti, so a game under test never takes
-# the mouse, the keyboard, a window or the speakers of the person at the PC.
+# Run a command with its own hidden, silent display on the second graphics card, so a game under test never takes
+# the mouse, the keyboard, a window, the speakers or the card of the person at the PC.
 # usage: scripts/headless SECONDS COMMAND...
 set -euo pipefail
 limit=$1
 shift
-card=${GEODE_GPU:-10de:2782}
+# The RTX 5060 (also in scripts/game). GEODE_GPU=10de:2782 measures on the card that the person plays on.
+card=${GEODE_GPU:-10de:2d05}
 # The same rule as `is_kept_free` in scripts/game: another machine has the tests, so this PC stays free of them.
 if [ "${GEODE_HERE:-}" != 1 ] && { [ -n "${GEODE_TESTS_HOST:-}" ] || [ -e "$HOME/.config/geode/tests-host" ]; }; then
   echo "No test game starts on this PC, another machine has them: scripts/game-tests NAME"

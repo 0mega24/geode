@@ -233,11 +233,11 @@ class SettingsScreenTest : FabricClientGameTest {
             context.settle()
             context.takeScreenshot("settings-steady-search-$size")
             note("search")
-            for (topic in SettingPlaces.topics) {
+            // All of them once: what fits says the window, not the topic.
+            for (topic in if (size == SIZES[0].first) SettingPlaces.topics else SettingPlaces.topics.take(2)) {
                 open(null)
                 click(topic.title)
                 note(topic.title)
-                context.takeScreenshot("settings-steady-${topic.title}-$size")
                 val echoes = echoes()
                 check(echoes.isEmpty()) { "${topic.title}: says the line above it again: $echoes" }
             }

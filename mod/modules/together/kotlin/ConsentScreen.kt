@@ -71,6 +71,7 @@ class ConsentScreen(private val main: Main, server: URI, private val parent: Scr
             "How long it stays" to listOf(
                 "Secrets and pings are never saved",
                 "The sign-in lasts 30 days. Goals and the keys of your last 4 PCs stay until you delete them",
+                "Before an update the server saves a copy of all it has. What you delete stays in it for up to 30 days",
                 "§f/geode party-share§7 shows what is there, saves a copy, deletes all of it and stops. Off in the settings stops it too",
             ),
         )

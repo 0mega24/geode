@@ -48,7 +48,7 @@ func New(tb testing.TB) string {
 	if newer := os.Getenv("GEODE_TEST_TABLES"); newer != "" {
 		tables = os.DirFS(newer)
 	}
-	must(tb, pg.MigrateTo(ctx, own.String(), tables))
+	must(tb, pg.MigrateTo(ctx, own.String(), "", tables))
 	_, err = admin.Exec(ctx, "SELECT pg_advisory_unlock(1)")
 	must(tb, err)
 	return own.String()

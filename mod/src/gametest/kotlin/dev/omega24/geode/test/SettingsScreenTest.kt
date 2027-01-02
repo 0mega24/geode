@@ -198,13 +198,13 @@ class SettingsScreenTest : FabricClientGameTest {
 
     /** The lines right below another one that have no word of their own, such as "All fish" below "Fish". */
     private fun echoes(): List<String> {
-        fun words(line: Thing) = line.words.lowercase().split(Regex("\\W+")).toSet() - "all"
+        fun words(line: Thing) = line.words.split(' ', ',').map(String::lowercase) - setOf("all", "")
         val lines = Fits.measure(context).things.filter { it.words.isNotBlank() }
         return lines
             .filter { line ->
                 lines.any { above ->
                     abs(line.at.left - above.at.left) < above.at.height && line.at.top > above.at.top &&
-                        line.at.top < above.at.bottom + above.at.height / 2 && (words(line) - words(above)).isEmpty()
+                        line.at.top < above.at.bottom + above.at.height / 2 && (words(line) - words(above).toSet()).isEmpty()
                 }
             }.map { it.words }
     }

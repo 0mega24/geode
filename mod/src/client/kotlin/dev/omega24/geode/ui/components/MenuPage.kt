@@ -49,11 +49,23 @@ class PageFit(
 ) {
     internal fun edge(unit: Int) = if (hasGround) Space.EDGE * unit else 0
 
+    /** How wide a card must be that wants [wish], and that says less than it should with less than [need]. */
+    internal fun least(wish: Int, need: Int, unit: Int) =
+        if (isSteady) STEADY * unit else minOf(wish, maxOf(LEAST * unit, need))
+
     /** As much of [room] as it may be high. */
     internal fun within(room: Int, unit: Int) = minOf(room, most?.times(unit) ?: room)
 
     /** How high it stands in the window, with [all] of its cards. */
     internal fun high(all: Int, unit: Int) = fixed?.times(unit) ?: all
+
+    private companion object {
+        /** The narrowest card that is worth having one beside it. */
+        const val LEAST = 160
+
+        /** The same for a page that stands in one place: its lines have room in it. */
+        const val STEADY = 340
+    }
 }
 
 /**
@@ -304,8 +316,7 @@ class MenuPage(
         val y = (margin + (high - fit.high(tall, unit)) / 2) / unit * unit
         val placed =
             beside.zip(listOf(x - first, x + wide + gap)) { one, start -> one?.moved(start, y) }.filterNotNull()
-        val least = if (fit.isSteady) STEADY * unit else minOf(wish, maxOf(LEAST * unit, inside.least + 2 * edge))
-        val fits = wide >= least && tall <= high
+        val fits = wide >= fit.least(wish, inside.least + 2 * edge, unit) && tall <= high
         return Whole(unit, left?.moved(x - before, y)?.marks.orEmpty(), card.moved(x, y), placed) to fits
     }
 
@@ -314,11 +325,6 @@ class MenuPage(
     private val Rail.isEmpty get() = back == null && pages.isEmpty() && buttons.isEmpty() && !hasSpare
 
     private companion object {
-        /** The narrowest card that is worth having one beside it. */
-        const val LEAST = 160
-
-        /** The same for a page that stands in one place: its lines have room in it. */
-        const val STEADY = 340
         const val NOTCH = 20
         const val FADE = 10
     }

@@ -26,8 +26,11 @@ object MenuCounts {
     /** The Catacombs and the classes. */
     val dungeonLevels get() = CLASSES
 
-    /** Those that came with Geode, and each that a menu had since. */
-    val collections get() = (COLLECTIONS + SeenCounts.names.filter { it.endsWith(COLLECTION) }).distinct()
+    /** Those that came with Geode, and then each that a menu had since. */
+    val collections get() = sequence {
+        yieldAll(COLLECTIONS)
+        yieldAll(SeenCounts.names.filter { it.endsWith(COLLECTION) })
+    }.distinct()
 
     fun follow(scope: Scope) = with(scope) {
         Menus.filled.listen { menu ->

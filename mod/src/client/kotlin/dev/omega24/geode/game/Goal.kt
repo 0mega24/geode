@@ -30,19 +30,33 @@ enum class GoalKind(
     val menu: String = "",
     /** Its number is a level, and that is written behind the name. */
     val isLevel: Boolean = false,
-    private val known: () -> List<String> = ::emptyList,
+    private val known: () -> Sequence<String> = ::emptySequence,
 ) {
     ITEM("Item", GoalSource.ITEMS, 1),
-    COINS("Coins", GoalSource.COINS, 1_000_000, known = { listOf("Coins") }),
+    COINS("Coins", GoalSource.COINS, 1_000_000, known = { sequenceOf("Coins") }),
     POWDER("Powder", GoalSource.POWDER, 100_000, known = {
-        listOf("Mithril", "Gemstone", "Glacite").map { "$it Powder" }
+        sequenceOf("Mithril", "Gemstone", "Glacite").map { "$it Powder" }
     }),
-    COMMISSIONS("Commissions", GoalSource.EVENTS, 10, known = { listOf("Commissions") }),
-    RUNS("Runs", GoalSource.EVENTS, 10, known = { listOf(Procs.NUCLEUS_RUNS) + DungeonRuns.names }),
-    SKILL("Skill", GoalSource.SEEN, 1, "the Skills menu", isLevel = true, { Skills.names }),
-    DUNGEON("Dungeon level", GoalSource.SEEN, 1, "Dungeoneering", isLevel = true, { MenuCounts.dungeonLevels }),
-    SLAYER("Slayer", GoalSource.SEEN, 1, "the Slayer menu", isLevel = true, { Slayers.all.map { it.name } }),
-    SLAYER_BOSS("Slayer boss", GoalSource.EVENTS, 10, known = { Slayers.all.map { it.boss } }),
+    COMMISSIONS("Commissions", GoalSource.EVENTS, 10, known = { sequenceOf("Commissions") }),
+    RUNS("Runs", GoalSource.EVENTS, 10, known = { sequenceOf(Procs.NUCLEUS_RUNS) + DungeonRuns.names }),
+    SKILL("Skill", GoalSource.SEEN, 1, "the Skills menu", isLevel = true, { Skills.names.asSequence() }),
+    DUNGEON(
+        "Dungeon level",
+        GoalSource.SEEN,
+        1,
+        "Dungeoneering",
+        isLevel = true,
+        { MenuCounts.dungeonLevels.asSequence() },
+    ),
+    SLAYER(
+        "Slayer",
+        GoalSource.SEEN,
+        1,
+        "the Slayer menu",
+        isLevel = true,
+        { Slayers.all.asSequence().map { it.name } },
+    ),
+    SLAYER_BOSS("Slayer boss", GoalSource.EVENTS, 10, known = { Slayers.all.asSequence().map { it.boss } }),
     COLLECTION("Collection", GoalSource.SEEN, 10_000, known = { MenuCounts.collections }),
     NOTE("Note", GoalSource.NONE, 0),
     ;
@@ -59,10 +73,11 @@ enum class GoalKind(
     }
 
     /** What has [part] in its name. A slayer is also found by its boss, and a boss by its slayer. */
-    fun find(part: String) = names.filter { name ->
-        val slayer = Slayers.of(name)
-        listOfNotNull(name, slayer?.name, slayer?.boss).any { it.contains(part, ignoreCase = true) }
-    }
+    fun find(part: String): List<String> = names
+        .filter { name ->
+            val slayer = Slayers.of(name)
+            listOfNotNull(name, slayer?.name, slayer?.boss).any { it.contains(part, ignoreCase = true) }
+        }.toList()
 
     companion object {
         fun of(name: String, amount: Long) =

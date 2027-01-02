@@ -9,6 +9,7 @@ import dev.omega24.geode.game.SeenCounts
 import dev.omega24.geode.test.FakeSkyBlock.Companion.item
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.Minecraft
 import net.minecraft.world.item.Items
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
@@ -134,6 +135,13 @@ class GoalsTest : FabricClientGameTest {
         context.setScreen { null }
     }
 
+    /** What changes just after a menu was open is not gathered, and only what is gathered comes on top of the menu. */
+    private fun afterMenu() {
+        fun now() = Minecraft.getInstance().level?.gameTime ?: 0
+        val quiet = context.on { now() } + 30
+        waitFor(context, { "the time stands still" }) { now() > quiet }
+    }
+
     /** One goal of each family beside the others, with what the menus and lines of Hypixel say. */
     private fun families() {
         val goals =
@@ -168,7 +176,7 @@ class GoalsTest : FabricClientGameTest {
         fake.menu("Mining Collections", mapOf(13 to diamond))
         have("Diamond Collection", 123_456)
         fake.closeMenu()
-        // What you gather comes on top, until the next look.
+        afterMenu()
         fake.give(10, item(Items.DIAMOND, "DIAMOND", "§fDiamond").copyWithCount(40))
         have("Diamond Collection", 123_496)
         fake.chat("  §b§lSKILL LEVEL UP §3Mining §8LVIII➜§359")

@@ -167,7 +167,8 @@ class ItemListTest : FabricClientGameTest {
         context.window(960, 720, 3)
         val lore = arrayOf("§7Cost", "§6100 Coins", "") + Array(LINES) { "§7Line $it of a long text" }
         val offer = FakeSkyBlock.item(Items.DIAMOND, "OFFER", "§aOffer", *lore)
-        fake.menu("Lumber Merchant", (0 until OFFERS).associateWith { offer } + (49 to FakeSkyBlock.item(Items.HOPPER, "", "§aSell Item")))
+        val sell = FakeSkyBlock.item(Items.HOPPER, "", "§aSell Item")
+        fake.menu("Lumber Merchant", (0 until OFFERS).associateWith { offer } + (49 to sell))
         context.hover(OFFER)
         val top = top(context)
         check(turn() == 0 && top(context) < top) { "over a page of ours that scrolls the tooltip has the wheel" }

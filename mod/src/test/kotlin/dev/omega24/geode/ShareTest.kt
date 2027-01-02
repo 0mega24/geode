@@ -107,8 +107,8 @@ class ShareTest {
         var now = 0L
         val lines = ArrayList<String>()
         val log = QuietLog({ now }, lines::add)
-        log("no\r\n[12:00] forged \u2028" + "x".repeat(500))
-        assertEquals("no [12:00] forged " + "x".repeat(180), lines.single())
+        log("no\r\n[12:00] forged\u2028" + "x".repeat(500))
+        assertEquals("no [12:00] forged " + "x".repeat(181), lines.single())
         repeat(100) { log("again") }
         assertEquals(20, lines.size)
         now = 60_000

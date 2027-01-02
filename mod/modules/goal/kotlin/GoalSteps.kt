@@ -15,7 +15,6 @@ import dev.omega24.geode.ui.components.Press
 import dev.omega24.geode.ui.components.StyledComponents
 import dev.omega24.geode.ui.components.button
 import dev.omega24.geode.ui.components.field
-import dev.omega24.geode.ui.components.gap
 import dev.omega24.geode.ui.components.line
 import dev.omega24.geode.ui.components.picture
 import dev.omega24.geode.ui.components.wanted
@@ -166,8 +165,7 @@ internal class GoalSteps(
     fun StyledComponents.title(): Box {
         val family = family
         val title = row(family?.title ?: "Add goal")
-        val canLeave = family != null || Goals.all.isNotEmpty()
-        val head = headline(title, if (canLeave) button("Back", click = ::back).new() else gap())
+        val head = headline(title, button("Back", click = ::back).new())
         if (family == null || goal != null) return head
         val hint = if (family.kind == GoalKind.NOTE) "e.g. ${family.example}" else "Search"
         return groups(head, field(search, hint))

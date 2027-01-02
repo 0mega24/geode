@@ -107,8 +107,9 @@ class GoalsScreen(private val parent: Screen?) :
         page.renew()
     }
 
-    /** Another step. What you write goes into its line, or into the one on top. */
+    /** Another step. What you write goes into its line, or into the one on top. Before the first one is the list, if any. */
     private fun moved() {
+        if (!steps.isOpen && goal == null) return onClose()
         shown?.let(amount::show)
         focused = steps.box ?: search
         page.renew()

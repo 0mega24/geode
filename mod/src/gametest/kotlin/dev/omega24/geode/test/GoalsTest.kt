@@ -238,7 +238,9 @@ class GoalsTest : FabricClientGameTest {
         context.on { Goals.change { emptyList() } }
         open()
         says("Slayer levels")
-        check(Fits.says(context, "Back", wanted = false)) { "there is nothing to go back to" }
+        click("Back")
+        check(context.on { it.gui.screen() } == null) { "without a goal there is nothing else to go back to" }
+        open()
         picture("goals-step-kind")
         click("Slayer levels")
         says("Wolf Slayer 7/8")
@@ -299,10 +301,12 @@ class GoalsTest : FabricClientGameTest {
         check(first("Nucleus runs") == Goal("Nucleus runs", 30, 7.0)) { "added ${Goals.all}" }
     }
 
-    /** An item is looked for, and a note is what you write. */
+    /** What you carry stands first, any other item is looked for, and a note is what you write. */
     private fun ownName() {
         click("Add")
         click("Items")
+        says("Diamond 40/64")
+        picture("goals-step-gathered")
         context.input.typeChars("aspect of the end")
         says("Aspect of the End")
         picture("goals-step-item")

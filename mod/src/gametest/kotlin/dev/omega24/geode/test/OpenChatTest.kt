@@ -93,6 +93,7 @@ class OpenChatTest : FabricClientGameTest {
             .associate { it.key.name to it.value }
     }
 
+    /** The line above the hotbar has to go where it has no room beside the chat. */
     private fun opens(where: String, picture: String) {
         context.setScreen { null }
         context.settle()
@@ -111,7 +112,10 @@ class OpenChatTest : FabricClientGameTest {
         val under =
             context.on { game -> before.filterValues { isOnBar && it.bottom() > game.window.guiScaledHeight - low } }
         check(after.keys.none { it in under }) { "$where: the line that you write is on $under" }
-        val moved = (before - under.keys).keys.filter { before[it] != after[it] }
+        val line = before["actionbar"]?.takeIf {
+            it.width() > context.on { game -> game.window.guiScaledWidth - ChatBox.right }
+        }
+        val moved = before.filterValues { it !in under.values && it != line }.keys.filter { before[it] != after[it] }
         check(moved.isEmpty()) { "$where: opening the chat moves $moved: $before to $after" }
         context.on { game ->
             val (width, height) = game.window.guiScaledWidth to game.window.guiScaledHeight

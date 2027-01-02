@@ -2,8 +2,10 @@ package dev.omega24.geode.test
 
 import dev.omega24.geode.hud.ChatBox
 import dev.omega24.geode.hud.ChatMotion
+import dev.omega24.geode.mixin.ChatAccessor
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
+import net.minecraft.client.Minecraft
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 
@@ -92,7 +94,7 @@ class ChatChangeTest : FabricClientGameTest {
     /** A line that has faded comes again below all others, or nobody would see that it counts up. */
     private fun gone() {
         waitFor(context, { "it does not fade" }) {
-            context.on { it.gui.hud.guiTicks - ChatBox.all.first().parent().addedTime > FADED }
+            context.on { game -> rows(game).all { game.gui.hud.guiTicks - it.parent().addedTime > FADED } }
         }
         fake.chat("§7Another one")
         fake.chat(BLOCKS)
@@ -115,5 +117,7 @@ class ChatChangeTest : FabricClientGameTest {
 
 /** Until no line of the chat slides any more. */
 fun still(context: ClientGameTestContext) = waitFor(context, { "the chat moves" }) {
-    context.on { ChatBox.all.all { ChatMotion.slide(it) == 0f } }
+    context.on { game -> rows(game).all { ChatMotion.slide(it) == 0f } }
 }
+
+private fun rows(game: Minecraft) = (game.gui.hud.chat as ChatAccessor).`geode$lines`()

@@ -87,13 +87,34 @@ object ChatButtons {
             if (!ChatBox.isOurs) return@register
             val game = Minecraft.getInstance()
             clicks.draw(mouseX, mouseY) { Canvas(graphics, game.font, game.window.guiScale, 0f).draw(screen) }
+            val words = written(screen)
+            hold(screen, mouseX, mouseY, isWriting = words != wrote)
+            wrote = words
         }
-        ScreenMouseEvents.allowMouseClick(screen).register { _, click -> !ChatBox.isOurs || !takes(screen, click) }
+        ScreenMouseEvents.allowMouseClick(screen).register { _, click ->
+            if (!ChatBox.isOurs) return@register true
+            hold(screen, click.x().toInt(), click.y().toInt(), isWriting = false)
+            !takes(screen, click)
+        }
         ScreenEvents.remove(screen).register {
             OpenTabs.closed()
             ChatInput.hint = 0
+            ChatInput.hold(false)
             ChatBox.words = emptyList()
         }
+    }
+
+    /** What stood in the line and in the search in the last frame. */
+    private var wrote: Any? = null
+
+    private fun written(screen: Screen) =
+        screen.children().firstNotNullOf { it as? EditBox }.value to ChatBox.words
+
+    /** The tabs stay below the mouse while you click through them or choose from their list. */
+    private fun hold(screen: Screen, x: Int, y: Int, isWriting: Boolean) {
+        val top = OpenTabs.top(screen.height - ChatInput.HIGH)
+        val isOnTabs = OpenTabs.areShown && x < ChatBox.right && y in top until top + ChatTab.PITCH
+        ChatInput.hold(!isWriting && (isOnTabs || DropDown.isOpen))
     }
 
     /** The game puts all that belongs to the line at the end of the screen, so the screen ends where the line does. */

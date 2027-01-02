@@ -108,7 +108,6 @@ object ChatBox {
     /** Lines in the middle of the list are others now, so what was worked out from all of them is old. */
     internal fun changed() {
         from = emptyList()
-        ChatRows.forget()
     }
 
     fun scroll(lines: Int) = if (hasBoxes && isUpper) 0 else lines
@@ -301,7 +300,6 @@ object ChatBox {
     /** The next [wrap] breaks all lines anew, for letters that are not as wide as before. */
     fun newLetters() {
         wrapped = 0
-        ChatRows.forget()
     }
 
     /**

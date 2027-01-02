@@ -93,10 +93,17 @@ object ChatInput {
         return ChatComponent.getHeight(options.chatHeightFocused().get()) + names
     }
 
+    private var held: Int? = null
+
+    /** While you are on the tabs the lines keep their height, or the tabs would go away from the mouse. */
+    fun hold(isOnTabs: Boolean) {
+        held = if (isOnTabs) held ?: linesHeight else null
+    }
+
     /** No higher than the messages need, so nothing is empty between them and the tabs. */
     internal val linesHeight: Int get() {
-        val room = (bottom - HudPositions.GAP - HIGH - OpenTabs.high - hintBesideTabs) / ChatBox.scale
-        return ChatRows.height(minOf(heightOfGame, room.toInt()))
+        val room = ((bottom - HudPositions.GAP - HIGH - OpenTabs.high - hintBesideTabs) / ChatBox.scale).toInt()
+        return held?.coerceAtMost(room) ?: ChatRows.height(minOf(heightOfGame, room))
     }
 
     /** Where the lines of the open chat start: below the tabs, when those are on top. */

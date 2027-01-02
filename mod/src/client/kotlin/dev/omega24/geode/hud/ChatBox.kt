@@ -35,9 +35,12 @@ object ChatBox {
         if (game.isGameLoadFinished) chat.rescaleChat()
     }
 
+    internal val messages: List<GuiMessage> get() = lines.`geode$all`()
+
+    internal fun rows(ofUpper: Boolean) = part(lines.`geode$lines`(), ofUpper).size
+
     /** Every message that can still be scrolled to. */
-    val all: List<Component> get() =
-        if (game.isGameLoadFinished) lines.`geode$all`().map { it.content } else emptyList()
+    val all: List<Component> get() = if (game.isGameLoadFinished) messages.map { it.content } else emptyList()
 
     val isOpen get() = game.gui.screen() is ChatScreen
 
@@ -165,7 +168,7 @@ object ChatBox {
     fun shows(message: GuiMessage) = OpenTabs.shows(message) && !hides(message) &&
         (words.isEmpty() || message.content.string.let { text -> words.all { text.contains(it, ignoreCase = true) } })
 
-    private fun hides(message: GuiMessage) = hidden.isNotEmpty() && source(message) == Source.MODS &&
+    internal fun hides(message: GuiMessage) = hidden.isNotEmpty() && source(message) == Source.MODS &&
         hidden.any { it == "*" || message.content.string.contains(it, ignoreCase = true) }
 
     internal fun source(message: GuiMessage) = when {
@@ -187,18 +190,12 @@ object ChatBox {
     }
 
     /** From the bottom of the screen to the lowest line, in screen units. */
-    fun bottom() = lowest() + if (hasBoxes && isUpper) (lower(whole()) * scale).toInt() + BETWEEN else 0
+    fun bottom() = lowest() + if (hasBoxes && isUpper) (ChatRows.ofPeople(whole()) * scale).toInt() + BETWEEN else 0
 
     private fun lowest() = when {
         !isOpen -> ChatRoom.lowBottom
         OpenTabs.areShown && !OpenTabs.areOnTop -> ChatInput.floor + ChatInput.HIGH + OpenTabs.high
         else -> ChatInput.floor + ChatInput.HIGH
-    }
-
-    /** People get two of five lines. Over the game the other box must not jump when a line of theirs fades. */
-    private fun lower(all: Int): Int {
-        val most = maxOf(2 * LINE, all * 2 / 5 / LINE * LINE)
-        return if (isOpen) minOf(most, maxOf(1, part(lines.`geode$lines`(), false).size) * LINE) else most
     }
 
     /** A part of the open chat, in screen units: where it starts, and its first line, which is lower with few of them. */
@@ -216,7 +213,8 @@ object ChatBox {
     private fun firstLine() = game.window.guiScaledHeight - bottom() -
         (minOf(chat.linesPerPage, part(lines.`geode$lines`()).size) * lineHeight).toInt()
 
-    private val rowHeight get() = (9 * (game.options.chatLineSpacing().get() + 1)).toInt()
+    internal val names get() = if (hasBoxes) (2 * BETWEEN / scale).toInt() else 0
+    internal val rowHeight get() = (9 * (game.options.chatLineSpacing().get() + 1)).toInt()
     internal val scale get() = game.options.chatScale().get()
     private val lineHeight get() = rowHeight * scale
     private val closedHeight get() = ChatComponent.getHeight(game.options.chatHeightUnfocused().get())
@@ -249,8 +247,8 @@ object ChatBox {
         if (!hasBoxes) return all
         // Without room for both there is one, for people.
         if (ChatRoom.isTight && !isTall && all < LEAST + 2 * BETWEEN + LINE) return if (isUpper) 0 else all
-        val lower = lower(all)
-        return if (isUpper) (all - lower - (2 * BETWEEN / scale).toInt()).coerceAtLeast(LINE) else lower
+        val lower = ChatRows.ofPeople(all)
+        return if (isUpper) (all - lower - names).coerceAtLeast(LINE) else lower
     }
 
     private fun whole(vanilla: Int): Int {
@@ -264,7 +262,8 @@ object ChatBox {
         val free = ((screen - lowest() - top) / scale).toInt()
         // What you put at this side goes before the chat, which has all of the side again when you open it.
         if (ChatRoom.isTight && !isTall) return free.coerceIn(0, vanilla.coerceAtLeast(LEAST))
-        return free.coerceIn(LEAST, maxOf(LEAST, if (isTall) ChatInput.linesHeight else vanilla))
+        if (isOpen) return free.coerceIn(rowHeight, maxOf(rowHeight, ChatInput.linesHeight))
+        return free.coerceIn(LEAST, maxOf(LEAST, if (isTall) ChatInput.heightOfGame else vanilla))
     }
 
     /** As in the game, open and closed, but for what stands at the right in a narrow window. */
@@ -280,6 +279,7 @@ object ChatBox {
     /** The next [wrap] breaks all lines anew, for letters that are not as wide as before. */
     fun newLetters() {
         wrapped = 0
+        ChatRows.forget()
     }
 
     /**
@@ -387,7 +387,7 @@ object ChatBox {
 
     /** The game keeps 100, which a busy hub fills in a minute. */
     const val KEPT = 500
-    private const val LINE = 9
+    internal const val LINE = 9
     private const val APART = 6
 
     /** A window without room for this is smaller than the game allows. */

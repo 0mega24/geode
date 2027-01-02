@@ -40,8 +40,9 @@ class ChatTab(
         /** Without the module of the tabs. */
         val PLAIN = entries.filter { it.source != null }
 
-        /** Around the words of a tab, and from one to the next. */
+        /** Around the words of a tab, at least so much of it, and from one to the next. */
         const val AROUND = 12
+        const val TIGHT = 4
         const val BETWEEN = 3
 
         /** From one row of tabs to the next. */
@@ -52,6 +53,9 @@ class ChatTab(
 
         /** [all] in so many [rows], the first ones above. */
         fun <T> rows(all: List<T>, rows: Int) = all.chunked((all.size + rows - 1) / rows)
+
+        /** What a row takes at least, for the widths of its [words]. */
+        fun wide(words: List<Int>) = words.sumOf { it + TIGHT + BETWEEN } - BETWEEN
 
         /** Null is the tab for all. */
         fun title(tab: ChatTab?) = tab?.title ?: "All"

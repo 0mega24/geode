@@ -219,6 +219,13 @@ object Fits {
         return (found.left() + found.right()) / 2.0 * scale to (found.top() + found.bottom()) / 2.0 * scale
     }
 
+    fun press(context: ClientGameTestContext, words: String, button: Int) {
+        val (x, y) = find(context, words)
+        context.input.setCursorPos(x, y)
+        context.input.pressMouse(button)
+        context.settle()
+    }
+
     /** All that stands on the screen, in the order in which it is drawn. */
     fun all(context: ClientGameTestContext): String {
         val out = LinkedHashSet<String>()

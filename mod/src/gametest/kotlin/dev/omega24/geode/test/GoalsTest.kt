@@ -311,10 +311,20 @@ class GoalsTest : FabricClientGameTest {
         enter()
         check(first("Aspect of the End") == Goal("Aspect of the End", 3)) { "added ${Goals.all}" }
         click("Add")
-        click("Notes")
+        kind("Notes")
         context.input.typeChars("ask Jax about bows")
         click("Add goal")
         check(first("ask Jax about bows")?.amount == 0L) { "added ${Goals.all}" }
+    }
+
+    /** One that is further down comes with the wheel. */
+    private fun kind(name: String) {
+        val (x, y) = Fits.find(context, "Items")
+        context.input.setCursorPos(x, y)
+        repeat(KINDS) { if (name !in Fits.all(context)) context.input.scroll(-1.0) }
+        context.input.scroll(-1.0)
+        context.settle()
+        click(name)
     }
 
     private fun says(words: String, wanted: Boolean = true) =
@@ -411,7 +421,7 @@ class GoalsTest : FabricClientGameTest {
     private fun steps(window: String) {
         click("Add")
         fits("the kinds in $window")
-        click("Skills")
+        kind("Skills")
         fits("the names in $window")
         picture("goals-step-${window.filter(Char::isDigit)}")
         click("Mining")
@@ -464,6 +474,9 @@ class GoalsTest : FabricClientGameTest {
     }
 
     private companion object {
+        /** More turns of the wheel than it takes to the last kind in the smallest window. */
+        const val KINDS = 30
+
         /** As version 0.1 wrote it. */
         const val OLD = """{"goals":[{"item":"enchanted diamond","amount":3},{"item":"Talk to Jax","amount":0}]}"""
     }

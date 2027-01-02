@@ -7,6 +7,7 @@ import dev.omega24.geode.core.MovedSettings
 import dev.omega24.geode.core.OldDefaults
 import dev.omega24.geode.core.RenamedValues
 import dev.omega24.geode.core.SafeFile
+import dev.omega24.geode.core.Scope
 import dev.omega24.geode.core.Settings
 import dev.omega24.geode.core.SplitSetting
 import dev.omega24.geode.core.SwitchesOfRows
@@ -64,6 +65,22 @@ class SettingsTest {
 
         bars.value = false
         assertEquals("{\n  \"bars\": false,\n  \"of.a.module.that.is.gone\": 3\n}\n", file.readText())
+    }
+
+    /** All parts are drawn anew after it, and some are gone until they have their text again. */
+    @Test
+    fun `what we saved ourselves is not loaded again`() {
+        val settings = Settings(file)
+        val wide = settings.add("wide", "Wide", 100, Kind.Number(0..200))
+        var loads = 0
+        with(Scope("test")) { settings.loaded.listen { loads++ } }
+        wide.value = 120
+        settings.load()
+        assertEquals(0, loads)
+
+        file.writeText("""{"wide": 130}""")
+        settings.load()
+        assertEquals(1 to 130, loads to wide.value)
     }
 
     /** What the player typed while the default was off, and what counts once it is on. */

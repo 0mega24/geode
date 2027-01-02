@@ -14,6 +14,7 @@ import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
+import kotlin.io.path.listDirectoryEntries
 
 /** The server as a player writes it; `https://` may be left out. Null for what is none, or would send all of it open. */
 fun serverOf(text: String): URI? {
@@ -61,11 +62,22 @@ class Kept(folder: Path, server: URI) {
 
     val token: String? @Synchronized get() = all[TOKEN]?.asString
 
+    /** The company before the server that the window named. */
+    val behind: String @Synchronized get() = all[BEHIND]?.asString.orEmpty()
+
+    /** What [forget] leaves here: your copy, and what could not be read and was moved aside. */
+    fun rest(): List<Path> = path.parent
+        .listDirectoryEntries("$name-{copy,broken-*}.json")
+        .sorted()
+
     @Synchronized
     operator fun get(name: String): JsonElement? = all[name]
 
     @Synchronized
     fun allow(now: Long) = set(mapOf(YES to JsonPrimitive(QUESTION), "at" to JsonPrimitive(now)))
+
+    /** Your yes was for less. */
+    fun askAgain(behind: String) = set(mapOf(YES to JsonPrimitive(0), BEHIND to JsonPrimitive(behind)))
 
     fun keep(token: String) = set(mapOf(TOKEN to JsonPrimitive(token)))
 
@@ -76,7 +88,7 @@ class Kept(folder: Path, server: URI) {
         file.write("$all\n")
     }
 
-    /** Nothing of it is left on this PC but the copy that you wanted, and a thread that is late brings nothing back. */
+    /** Nothing of it is left on this PC but the [rest], and a thread that is late brings nothing back. */
     @Synchronized
     fun forget() {
         isGone = true
@@ -87,6 +99,7 @@ class Kept(folder: Path, server: URI) {
     private companion object {
         const val YES = "yes"
         const val TOKEN = "token"
+        const val BEHIND = "behind"
 
         /** Higher when the window asks for more than before. */
         const val QUESTION = 1

@@ -49,7 +49,7 @@ class SecretGuide {
     fun Scope.listen() {
         dungeonRooms { room ->
             here = room
-            val secrets = room?.let { RoomSecrets.all[it.id] }
+            val secrets = room?.takeIf { it.plan.kind != PUZZLE }?.let { RoomSecrets.all[it.id] }
             if (secrets != null && room !in hunts) hunts[room] = SecretHunt(secrets)
             hunts[room]?.retry()
         }
@@ -191,6 +191,9 @@ class SecretGuide {
 
         /** Blocks of the line that you see, and ticks between two looks at the places. */
         const val FAR = 64
+
+        /** There [PuzzleRooms] says what to do. */
+        const val PUZZLE = "puzzle"
         const val OFTEN = 5
         val SEARCHED by HypixelValues.pattern("dungeon.searched")
         val ITEMS by HypixelValues.pattern("dungeon.secret_items")

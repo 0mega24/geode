@@ -57,7 +57,9 @@ Early work. What runs now:
   when you can see them, and your slayer boss a bar with its health and time.
 - **Dungeons**: how many secrets the room has and you found, your score with what is missing for the next letter, one line
   with what to do next, and the end of the run as one line in the chat. It leads you to each secret of the room step by
-  step (`Lever > Chest`), on foot or with the tools that you say you have, and shows where the TNT goes.
+  step (`Lever > Chest`), on foot or with the tools that you say you have, and shows where the TNT goes. In each puzzle
+  room of the Catacombs you see what to do: the next step is bright green, later steps are dim, numbers show the order,
+  and the word Click marks where to click.
 - **Island events**: the raffle, the goblin raid or the festival of now with its time and place, and the one that is about to
   start, in one small card in place of boss bars and lines of the scoreboard.
 - **Fishing hotspots**: a ring that turns green when your bobber is inside, a waypoint from the Hotspot Radar, and

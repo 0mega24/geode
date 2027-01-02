@@ -21,6 +21,7 @@ import net.minecraft.gizmos.Gizmos
 import net.minecraft.gizmos.LineGizmo
 import net.minecraft.gizmos.SimpleGizmoCollector
 import net.minecraft.util.ARGB
+import net.minecraft.world.phys.Vec3
 
 /** The way to a waypoint: around walls over real blocks, and over the map of an island to a soul or a commission. */
 class PathTest : FabricClientGameTest {
@@ -38,6 +39,7 @@ class PathTest : FabricClientGameTest {
             blocks()
             nearYou()
             ends()
+            marks()
             souls()
             rift()
             mines()
@@ -115,6 +117,33 @@ class PathTest : FabricClientGameTest {
         waitFor(context, { "no way to the wall" }) { Waypoints.walk != null }
         context.settle()
         context.shot("path-end-$name")
+    }
+
+    /** The square of a mark stands on the side that you see of a block in a wall, in the floor and in the ceiling. */
+    private fun marks() {
+        fill("20 -61 60 20 -61 60 gold_block")
+        fill("32 -56 50 48 -56 66 stone_bricks")
+        fill("40 -56 60 40 -56 60 gold_block")
+        val wall = Vec3(2.5, -57.5, 60.0)
+        mark("wall", BlockPos(2, -58, 60), wall, 0.0)
+        mark("wall-side", BlockPos(2, -58, 60), wall, 1.3)
+        mark("floor", BlockPos(20, -61, 60), Vec3(20.5, -60.0, 60.5), 0.5)
+        mark("ceiling", BlockPos(40, -56, 60), Vec3(40.5, -56.0, 60.5), 0.5)
+        context.on { Waypoints.clear() }
+    }
+
+    /** From 10, 4 and 2 blocks before [side], and [beside] times as far to the side. */
+    private fun mark(name: String, goal: BlockPos, side: Vec3, beside: Double) {
+        for (far in listOf(10, 4, 2)) {
+            world.server.runCommand(
+                "tp @p ${side.x - far * beside} -60 ${side.z - far} facing ${side.x} ${side.y - 1.62} ${side.z}",
+            )
+            context.on { Waypoints.mark("Chest", goal) }
+            repeat(2) { context.settle() }
+            context.shot("mark-$name-$far")
+            val spot = context.on { Waypoints.spot(Waypoints.goal!!, it.gameRenderer.mainCamera().position()) }
+            check(far == 10 || spot.distanceTo(side) < 0.01) { "$name from $far: the mark is at $spot, not $side" }
+        }
     }
 
     private fun souls() {

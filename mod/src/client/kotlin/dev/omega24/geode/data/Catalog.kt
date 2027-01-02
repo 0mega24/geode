@@ -54,6 +54,10 @@ class Catalog(
     /** The families by their names. */
     var bestiary: Set<String> = emptySet()
         private set
+
+    /** What levels take, by a name such as `Catacombs`; a crop has its id. */
+    var levels: Map<String, LevelSteps> = emptyMap()
+        private set
     private val made = HashMap<String, MutableList<Recipe>>()
     private val used = HashMap<String, MutableList<Recipe>>()
     private val shards = items.values
@@ -207,7 +211,10 @@ class Catalog(
                     constants("gemstones", ::gems).orEmpty(),
                     constants("dyes", ::dyes).orEmpty(),
                     constants("pets", ::PetLevels),
-                ).apply { bestiary = constants("bestiary", NameLists::bestiary).orEmpty() }
+                ).apply {
+                    bestiary = constants("bestiary", NameLists::bestiary).orEmpty()
+                    levels = constants("leveling", ::levelSteps).orEmpty() + constants("garden", ::cropSteps).orEmpty()
+                }
             }
 
         /** One thing in a form that we do not know must not cost all the others. */

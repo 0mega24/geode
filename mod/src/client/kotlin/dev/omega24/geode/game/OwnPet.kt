@@ -48,7 +48,7 @@ object OwnPet {
     fun level(written: String, name: String): String {
         val fitting = pets().filter { it.key == key(name) && "${it.past.highest}" == written }
         val one = fitting.distinctBy { it.past.level }.singleOrNull() ?: fitting.singleOrNull { it.isOut }
-        return PetInfo.level(written, one?.past?.level, PetInfo.menuWay(settings))
+        return LevelWay.write(written, one?.past?.level, PetInfo.menuWay(settings))
     }
 
     private fun pets(): List<KnownPet> {

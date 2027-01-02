@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -300,6 +301,10 @@ func (s *Service) Put(ctx context.Context, id, me string, g Goal) ([]string, err
 		if err := db.AddSharedGoalMember(ctx, q.AddSharedGoalMemberParams{Goal: id, Account: me, State: joined}); err != nil {
 			return err
 		}
+		before, err := db.SharedGoalMembers(ctx, id)
+		if err != nil {
+			return err
+		}
 		if err := s.outAndIn(ctx, db, id, me, g); err != nil {
 			return err
 		}
@@ -310,7 +315,12 @@ func (s *Service) Put(ctx context.Context, id, me string, g Goal) ([]string, err
 		if len(members) > mostMembers {
 			return ErrMany
 		}
-		all = append(accounts(members), g.Out...)
+		all = accounts(members)
+		for _, account := range accounts(before) {
+			if slices.Contains(g.Out, account) { // who is named and was no member hears nothing
+				all = append(all, account)
+			}
+		}
 		return few(ctx, db, me)
 	})
 	return all, err

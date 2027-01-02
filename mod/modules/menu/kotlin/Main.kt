@@ -8,12 +8,14 @@ import dev.omega24.geode.core.Setting
 import dev.omega24.geode.core.VANILLA
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Boards
+import dev.omega24.geode.game.Capped
 import dev.omega24.geode.game.Chats
 import dev.omega24.geode.game.GeodeTextures
+import dev.omega24.geode.game.LevelWay
 import dev.omega24.geode.game.Menus
-import dev.omega24.geode.game.PetInfo
 import dev.omega24.geode.game.RomanLevels
 import dev.omega24.geode.game.ScreenTextReader
+import dev.omega24.geode.game.TrueLevels
 import dev.omega24.geode.game.WorldRenderTweaks
 import dev.omega24.geode.game.WorldRenderTweaks.look
 import dev.omega24.geode.hud.ChatLines
@@ -74,7 +76,12 @@ class Main : Module() {
             "grid",
             Kind.Choice(listOf("grid", "list", VANILLA)),
         )
-        val petLevel = setting("petLevel", PetInfo.TRUE, PetInfo.LEVEL)
+        val petLevel = setting("petLevel", LevelWay.TRUE, LevelWay.KIND) { TrueLevels.changed.send(Unit) }
+        Capped.entries.forEach { kind ->
+            setting(kind.setting.substringAfter('.'), "", Kind.Own(LevelWay.KIND) { TrueLevels.way(kind) }) {
+                TrueLevels.changed.send(Unit)
+            }
+        }
         val trees by switch("trees")
         val perks by setting(
             "perks",
@@ -162,10 +169,8 @@ class Main : Module() {
         ScreenTextReader.tabRead.listen(SeenStats::read)
         Menus.key.listen { if (claimKeys) Tasks.press(it) }
         Menus.tooltip.listen { tip ->
-            if (Menus.title == PastSkill.MENU && tip.lines.isNotEmpty()) {
-                PastSkill.of(tip.stack, petLevel.value)?.let {
-                    tip.lines[0] = Component.literal(it.title(petLevel.value))
-                }
+            if (tip.lines.isNotEmpty()) {
+                PastLevel.of(Menus.title, tip.stack)?.let { tip.lines[0] = Component.literal(it.title) }
             }
             if (tips && Menus.title == Tasks.MENU) Tasks.tip(tip.stack)?.let { tip.lines += Theme.paint("§b$it") }
         }

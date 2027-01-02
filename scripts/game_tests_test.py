@@ -133,7 +133,7 @@ class GameTestsTest(unittest.TestCase):
 
 
 class CardsTest(unittest.TestCase):
-    """Two cards with 9.6 and 5.6 GB free: the games share them, and 2 GB stay free on each."""
+    """Two cards with 9.6 and 5.6 GB free: the games take the second one only, and 2 GB stay free on it."""
 
     def setUp(self):
         said = mock.Mock(stdout="0x278210DE, 9600\n0x2D0510DE, 5600\n")
@@ -147,16 +147,16 @@ class CardsTest(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def test_games_that_begin_at_once_share_the_cards(self):
+    def test_games_leave_the_card_of_the_person_alone(self):
         games = []
-        for _ in range(tests.MOST_GAMES):
+        for _ in range(tests.room(tests.cards())):
             free = tests.cards(games)
             games.append(mock.Mock(card=max(free, key=free.get), started=tests.time.monotonic()))
-        self.assertGreater(min(tests.cards(games).values()), tests.CARD_FREE_MB)
-        self.assertEqual({"10de:2782", "10de:2d05"}, {it.card for it in games})
+        self.assertGreaterEqual(min(tests.cards(games).values()), tests.CARD_FREE_MB)
+        self.assertEqual(["10de:2d05"] * 4, [it.card for it in games])
         for game in games:
             game.started -= tests.FILLS_S
-        self.assertEqual({"10de:2782": 9600, "10de:2d05": 5600}, tests.cards(games))
+        self.assertEqual({"10de:2d05": 5600}, tests.cards(games))
 
     def test_a_full_card_takes_no_game(self):
         self.assertEqual(2, tests.room({"a": tests.CARD_FREE_MB + 2 * tests.CARD_NEEDS_MB, "b": 1000}))

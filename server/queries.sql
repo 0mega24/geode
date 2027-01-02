@@ -176,6 +176,15 @@ SELECT account::text FROM tokens WHERE hash = @hash AND until > now();
 -- name: EndToken :exec
 DELETE FROM tokens WHERE account = @account::text::uuid;
 
+-- name: DropOldTokens :exec
+DELETE FROM tokens WHERE until < now();
+
+-- name: IsKnown :one
+-- What others say of the account does not count: somebody may ask it to join a goal at any time.
+SELECT (EXISTS (SELECT FROM tokens t WHERE t.account = @account::text::uuid)
+  OR EXISTS (SELECT FROM player_pcs p WHERE p.account = @account::text::uuid)
+  OR EXISTS (SELECT FROM shared_goal_members m WHERE m.account = @account::text::uuid AND m.state <> 'asked'))::bool;
+
 -- name: AddLoginKey :exec
 INSERT INTO login_key (key) VALUES (@key) ON CONFLICT DO NOTHING;
 

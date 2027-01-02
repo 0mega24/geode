@@ -4,7 +4,7 @@
 scripts/game-tests PagesTest HudTest   these, for a merge
 scripts/game-tests all                 all but those of OTHERS and RED, once at the end of a batch
 
-They run on this PC, each on the graphics card with the most free memory. When GEODE_TESTS_HOST or the file
+They run on this PC, on its second graphics card (CARD in scripts/game). When GEODE_TESTS_HOST or the file
 ~/.config/geode/tests-host names another machine (as for ssh), all of them run there, with the pushed commit, and no
 test game starts here: `--here`, `make test game` and all else with scripts/headless stop with one line. That machine
 needs no graphics card. GEODE_HERE=1 allows it for one call, when the person at this PC said yes; `--there` before the
@@ -107,14 +107,16 @@ def groups(tests):
 
 
 def cards(games=()):
-    """The free memory of each graphics card in MB, less what the games that just began on it will take."""
+    """The free memory of the card for the tests in MB, less what the games that just began on it will take."""
     if not shutil.which("nvidia-smi"):
         return {}
     ask = ["nvidia-smi", "--query-gpu=pci.device_id,memory.free", "--format=csv,noheader,nounits"]
     free = {}
     for line in subprocess.run(ask, check=False, capture_output=True, text=True).stdout.splitlines():
         number, memory = line.removeprefix("0x").split(", ")
-        free[f"{number[4:]}:{number[:4]}".lower()] = int(memory)
+        card = f"{number[4:]}:{number[:4]}".lower()
+        if card == shared.CARD:
+            free[card] = int(memory)
     for game in games:
         if time.monotonic() - game.started < FILLS_S:
             free[game.card] -= CARD_NEEDS_MB
@@ -289,7 +291,7 @@ def play(tests, run, base):
     free = cards()
     most = room(free)
     ahead, games, running = groups(tests), [], []
-    print(f"{len(tests)} tests in {len(ahead)} games, {most} at once, {len(free)} cards: {run}")
+    print(f"{len(tests)} tests in {len(ahead)} games, {most} at once, {'one' if free else 'no'} card: {run}")
     try:
         while ahead or running:
             if free and shared.plays(shared.processes()):

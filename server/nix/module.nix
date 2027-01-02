@@ -86,6 +86,7 @@ let
     }
     // lib.optionalAttrs (cfg.server.players.address != null) {
       GEODE_ADDRESS = cfg.server.players.address;
+      GEODE_BEHIND = cfg.server.players.behind;
     }
     // lib.optionalAttrs (cfg.server.hypixel.keyFile != null) {
       GEODE_HYPIXEL_KEY_FILE = "%d/hypixel-key";
@@ -146,7 +147,13 @@ in
           type = types.listOf types.str;
           default = [ ];
           example = [ "127.0.0.1/32" ];
-          description = "Networks of the proxies before it. Only they are believed when they say who calls.";
+          description = "Networks of the proxies before it. Only they are believed when they say who calls. With a company such as Cloudflare before yours, its networks belong here too.";
+        };
+        behind = mkOption {
+          type = types.strMatching "[A-Za-z0-9 .-]{0,40}";
+          default = "";
+          example = "Cloudflare";
+          description = "The company that stands before it and can read all that the games send. The mod names it and asks the player before it says who they are.";
         };
       };
       hypixel = {
@@ -212,6 +219,12 @@ in
     })
 
     (mkIf cfg.server.enable {
+      assertions = [
+        {
+          assertion = cfg.server.players.address == null || cfg.server.players.proxies != [ ];
+          message = "services.geode.server.players.proxies must name the proxy before the server, or all players count as one address and share its limits";
+        }
+      ];
       users.users.${user} = {
         isSystemUser = true;
         group = user;
@@ -286,6 +299,7 @@ in
         package = cfg.charts.grafana;
         declarativePlugins = cfg.charts.plugins;
         settings = {
+          analytics.reporting_enabled = false; # it would tell its maker how it is used
           server = {
             http_addr = hostOf cfg.charts.listen;
             http_port = lib.toInt (portOf cfg.charts.listen);

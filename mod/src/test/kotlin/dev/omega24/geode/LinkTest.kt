@@ -15,7 +15,9 @@ import dev.omega24.geode.together.Ping
 import dev.omega24.geode.together.Player
 import dev.omega24.geode.together.Say
 import dev.omega24.geode.together.ServerConnection
+import dev.omega24.geode.together.ServerConnection.ConnectionState
 import dev.omega24.geode.together.SharedGoals
+import dev.omega24.geode.together.Signed
 import dev.omega24.geode.together.Told
 import dev.omega24.geode.together.Waits
 import org.junit.jupiter.api.AfterEach
@@ -228,6 +230,31 @@ class LinkTest {
         return URI("http://127.0.0.1:${server.localPort}")
     }
 
+    @TestFactory
+    fun `who stands before the server has to be read first`() = table(
+        Case("nobody", Triple("", "", null), ConnectionState.REFUSED),
+        Case("a company", Triple("Cloudflare", "", null), ConnectionState.BEHIND),
+        Case("another one than before", Triple("Cloudflare", "Fastly", null), ConnectionState.BEHIND),
+        Case("as the player has read", Triple("Cloudflare", "Cloudflare", null), ConnectionState.REFUSED),
+    ) { (says, read, token) ->
+        val asked = CopyOnWriteArrayList<String>()
+        val address = serve { exchange ->
+            asked += exchange.requestURI.path
+            val word = """{"word":"${"w".repeat(43)}","behind":"$says"}""".toByteArray()
+            val isWord = exchange.requestURI.path == "/v1/login"
+            exchange.sendResponseHeaders(if (isWord) 200 else 401, if (isWord) word.size.toLong() else -1)
+            if (isWord) exchange.responseBody.write(word)
+            exchange.close()
+        }
+        val link =
+            ServerConnection(address, Player("P1", account(1)) {}, Signed(token, read), waits = waits).also(open::add)
+        link.enter(PartyRun("m1", setOf()))
+        eventually("it stops") { link.state != ConnectionState.APART }
+        LockSupport.parkNanos(waits.longest.toNanos() * 2)
+        assertEquals(if (link.state == ConnectionState.BEHIND) 1 else 2, asked.size, "$asked")
+        link.state
+    }
+
     private fun askedAgainAfter(seconds: Long, joins: AtomicInteger, player: Player, token: String? = null): Boolean {
         val address = serve { exchange ->
             val answer = when (exchange.requestURI.path) {
@@ -307,7 +334,7 @@ class LinkTest {
         allKnow(all.take(4), "at first")
 
         server.kill()
-        eventually("all notice") { games.all { it.state == ServerConnection.ConnectionState.APART } }
+        eventually("all notice") { games.all { it.state == ConnectionState.APART } }
         see(all.subList(4, 8))
         assertTrue(all.take(4).all { games[0].facts.value(it) == 1 }, "without the server the marks go on")
         server.start()
@@ -331,7 +358,7 @@ class LinkTest {
         }
         assertEquals(listOf(), stranger.facts.pings, "the stranger sees no ping")
         assertEquals(0, all.sumOf { stranger.facts.value(it) }, "the stranger knows nothing")
-        assertEquals(ServerConnection.ConnectionState.TOGETHER, stranger.state)
+        assertEquals(ConnectionState.TOGETHER, stranger.state)
         assertEquals(listOf(), logs.filter { "Skipped" in it || "Unreadable" in it })
     }
 
@@ -342,7 +369,7 @@ class LinkTest {
         val server = Server(mojang.address, listOf(account(1))).also(open::add)
         val stranger = link(server.address, 4, mojang.player(4))
         stranger.enter(PartyRun("m1", setOf()))
-        eventually("refused") { stranger.state == ServerConnection.ConnectionState.REFUSED }
+        eventually("refused") { stranger.state == ConnectionState.REFUSED }
         LockSupport.parkNanos(waits.longest.toNanos() * 2)
         assertEquals(1, mojang.joined.size)
         clock.pass(Duration.ofMinutes(1))
@@ -391,7 +418,7 @@ class LinkTest {
         knows(2, 240, 140, "at first")
 
         server.kill()
-        eventually("it is noticed") { games.all { it.state == ServerConnection.ConnectionState.APART } }
+        eventually("it is noticed") { games.all { it.state == ConnectionState.APART } }
         goals[0].gained("LEATHER", 5)
         knows(1, 245, 105, "without the server")
         server.start()
@@ -462,6 +489,32 @@ class LinkTest {
         assertTrue("Shared goals: §f0" in OwnData.words(seen(8)).joinToString())
     }
 
+    /** One PC is off while the player deletes all on another, and one has a line. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "GEODE_TEST_SERVER", matches = ".+")
+    fun `a delete on one PC ends the yes of the others`() {
+        val mojang = Mojang().also(open::add)
+        val server = Server(mojang.address, listOf(account(9))).also(open::add)
+        lateinit var token: String
+
+        fun pc(signed: Signed = Signed()) =
+            ServerConnection(server.address, mojang.player(9), signed, { token = it }, waits = waits, now = clock::now)
+                .also(open::add)
+                .also { it.enter(PartyRun("m1", setOf())) }
+
+        fun isDeleted(pc: ServerConnection) = eventually("it hears of the delete") {
+            pc.state == ConnectionState.DELETED
+        }
+        val second = pc()
+        eventually("it is there") { second.state == ConnectionState.TOGETHER }
+        OwnData(server.address, token).delete()
+        isDeleted(second)
+        isDeleted(pc(Signed(token)))
+        assertEquals(1, mojang.joined.size - 1, "each asked Mojang once")
+        val anew = pc()
+        eventually("a new yes counts") { anew.state == ConnectionState.TOGETHER }
+    }
+
     private fun link(
         address: URI,
         n: Int,
@@ -473,7 +526,7 @@ class LinkTest {
     ) = ServerConnection(
         address,
         player,
-        token,
+        Signed(token),
         log = { logs += "P$n: $it" },
         waits = waits,
         now = clock::now,

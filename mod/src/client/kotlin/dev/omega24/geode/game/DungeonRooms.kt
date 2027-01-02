@@ -19,8 +19,7 @@ object DungeonRooms {
     private val changed = Signal<DungeonRoom?>()
     private val known = HashMap<RoomCell, DungeonRoom>()
     private var askers = 0
-    private var plans: CompletableFuture<RoomPlans>? = null
-    private var isSearching = false
+    private var search: RoomSearch<RoomPlans>? = null
     private var cell: RoomCell? = null
     private val kinds by lazy {
         Reference2ByteOpenHashMap<Block>().apply {
@@ -49,7 +48,7 @@ object DungeonRooms {
             val level = game.level
             val player = game.player
             if (askers == 0 || level == null || player == null || Boards.place.island != Island.DUNGEON.title) {
-                if (plans != null) forget()
+                if (search != null) forget()
             } else if (level.gameTime % EVERY == 0L) {
                 look(level, player.blockPosition())
             }
@@ -58,8 +57,7 @@ object DungeonRooms {
 
     private fun forget() {
         known.clear()
-        plans = null
-        isSearching = false
+        search = null
         cell = null
         enter(null)
     }
@@ -72,32 +70,19 @@ object DungeonRooms {
 
     /** In a door you are still in the room that you came from. */
     private fun look(level: ClientLevel, feet: BlockPos) {
-        val plans = plans ?: load().also { plans = it }
+        val search = search ?: load().also { search = it }
         if (!RoomCell.isBetween(feet.x, feet.z)) cell = RoomCell.of(feet.x, feet.z)
         val cell = cell?.takeIf { it.isInside } ?: return enter(null)
         enter(known[cell])
-        if (here == null && !isSearching) search(plans) { it.find(cell, near(level, feet, cell)) }
+        if (here != null) return
+        search.look({ it.find(cell, near(level, feet, cell)) }) { if (search === this.search) found(it) }
     }
 
-    private fun load() = CompletableFuture.supplyAsync(
-        { Perf.work("Loading dungeon rooms", RoomPlans::read) },
-        Util.backgroundExecutor(),
-    )
-
-    /**
-     * Reads the blocks and compares them beside the game: that takes up to 5 ms. A file that cannot be read stays so,
-     * so after a fault there is no second try in this dungeon.
-     */
-    private fun search(from: CompletableFuture<RoomPlans>, find: (RoomPlans) -> DungeonRoom?) {
-        isSearching = true
-        from
-            .thenApplyAsync(find, Util.backgroundExecutor())
-            .whenCompleteAsync({ room: DungeonRoom?, error: Throwable? ->
-                if (from !== plans) return@whenCompleteAsync
-                isSearching = error != null
-                if (error != null) log.error("The room of the dungeon was not found", error)
-                if (room != null) found(room)
-            }, Minecraft.getInstance())
+    /** All of it is beside the game: a look takes up to 5 ms. */
+    private fun load(): RoomSearch<RoomPlans> {
+        val beside = Util.backgroundExecutor()
+        val file = CompletableFuture.supplyAsync({ Perf.work("Loading dungeon rooms", RoomPlans::read) }, beside)
+        return RoomSearch(file, beside, Minecraft.getInstance())
     }
 
     private fun found(room: DungeonRoom) {

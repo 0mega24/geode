@@ -161,7 +161,7 @@ class LockedGoalsTest {
         ben.signsIn()
         server.take(ANNA, "set", make(anna))
         talk(anna, ben)
-        server.take(BEN, "join", JsonObject())
+        ben.goals.join(GOAL)
         talk(anna, ben)
         anna.goals.gained(ITEM, 100)
         ben.goals.gained(ITEM, 40)

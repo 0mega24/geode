@@ -70,7 +70,7 @@ func startOn(t *testing.T, pool *pgxpool.Pool, players int) (url, short string) 
 	in := login.New(q.New(pool), []byte("key"), "geode.example", mojang.URL, login.Plays(list, nil))
 	lines := bus.New()
 	h := (&Players{
-		Pool: pool, Login: in, Bus: lines, Party: party.New(lines.Wake), Shared: &shared.Service{Pool: pool, Plays: login.Plays(list, nil)}, Closing: closing, Moving: closing,
+		Pool: pool, Login: in, Proxies: []string{"127.0.0.1/32"}, Bus: lines, Party: party.New(lines.Wake), Shared: &shared.Service{Pool: pool, Plays: login.Plays(list, nil)}, Closing: closing, Moving: closing,
 	}).Handler()
 	at := func(limit time.Duration) string {
 		s := httptest.NewUnstartedServer(h)
@@ -102,12 +102,21 @@ type game struct {
 	breaks atomic.Int32           // how often the line was lost
 }
 
+// header has an address for each account, as each player calls from a home of their own.
+func (g *game) header() http.Header {
+	home := "192.0.2.1"
+	if g.id != "" {
+		home = "2001:db8:" + g.id[len(g.id)-4:] + "::1"
+	}
+	return http.Header{"Authorization": {"Bearer " + g.token}, "X-Forwarded-For": {home}}
+}
+
 func (g *game) ask(method, path, body string) (int, string) {
 	r, err := http.NewRequestWithContext(g.t.Context(), method, g.url+path, strings.NewReader(body))
 	if err != nil {
 		g.t.Fatal(err)
 	}
-	r.Header.Set("Authorization", "Bearer "+g.token)
+	r.Header = g.header()
 	answer, err := g.client.Do(r)
 	if err != nil {
 		return 0, err.Error()
@@ -120,7 +129,7 @@ func (g *game) ask(method, path, body string) (int, string) {
 
 func (g *game) dial(ctx context.Context) (*websocket.Conn, *http.Response, error) {
 	conn, answer, err := websocket.Dial(ctx, g.url+"/v1/bus", &websocket.DialOptions{
-		HTTPClient: g.client, HTTPHeader: http.Header{"Authorization": {"Bearer " + g.token}},
+		HTTPClient: g.client, HTTPHeader: g.header(),
 	})
 	if err == nil {
 		conn.SetReadLimit(1 << 20)
@@ -375,6 +384,63 @@ func TestFakeParty(t *testing.T) {
 		t.Errorf("the stranger heard %v", slices.Collect(maps.Keys(stranger.from)))
 	}
 	t.Logf("stranger: heard %d players", len(stranger.from))
+}
+
+// A stranger has a limit before anything asks the database, and so has who is signed in.
+func TestLimitBeforeTheDatabase(t *testing.T) {
+	url := start(t, 2)
+	stranger, anna, ben := &game{t: t, url: url, client: &http.Client{}}, join(t, url, 0, nil), join(t, url, 1, nil)
+	passed := func(g *game, path string, want int) (n int) {
+		for range 2 * asksAMinute {
+			if got, _ := g.ask("GET", path, ""); got == want {
+				n++
+			}
+		}
+		return n
+	}
+	if n := passed(stranger, "/v1/me", http.StatusUnauthorized); n > mineAMinute {
+		t.Error("without a token:", n)
+	}
+	if n := passed(anna, "/v1/me", http.StatusOK); n != mineAMinute {
+		t.Error("with one:", n)
+	}
+	if n := passed(anna, "/healthz", http.StatusNotFound); n != 0 {
+		t.Error("the address as a whole:", n)
+	}
+	if got, _ := ben.ask("GET", "/healthz", ""); got != http.StatusNotFound {
+		t.Error("who asks that is for the owner alone:", got)
+	}
+	if got, _ := ben.ask("GET", "/v1/me", ""); got != http.StatusOK {
+		t.Error("another player:", got)
+	}
+}
+
+func TestCost(t *testing.T) {
+	for name, c := range map[string]struct {
+		e    bus.Event
+		want int
+	}{
+		"two facts":      {e: saw(t, party.Fact{}, party.Fact{}), want: 2},
+		"a small report": {e: bus.Event{Topic: aGoal, Kind: "report", Data: data(t, "his 7")}, want: heavy},
+		"a large report": {e: bus.Event{Topic: aGoal, Kind: "report", Data: data(t, strings.Repeat("x", 90<<10))}, want: heavy + 90},
+	} {
+		if got := cost(c.e); got != c.want {
+			t.Errorf("%s: %d, want %d", name, got, c.want)
+		}
+	}
+}
+
+// The id comes back to the game, and may wait for a slow one.
+func TestLongID(t *testing.T) {
+	g := join(t, start(t, 1), 0, nil).plays()
+	for size, want := range map[int]int32{mostID: 0, mostID + 1: 1} {
+		g.say(bus.Event{V: 1, ID: strings.Repeat("i", size), Topic: "goal/" + goalID(1), Kind: "join"})
+		if want == 0 {
+			<-g.said
+			continue
+		}
+		eventually(t, "the line ends", func() bool { return g.breaks.Load() > 0 })
+	}
 }
 
 // What is the owner's is not at the address of the players, also not with the owner's token. Their own needs theirs.

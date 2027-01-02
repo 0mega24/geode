@@ -97,7 +97,7 @@ func TestHoldWaitsForTheLastWord(t *testing.T) {
 		ctx, line, _ := b.Open(t.Context(), me)
 		held := make(chan func())
 		go func() {
-			release, err := b.Hold(t.Context(), me)
+			release, err := b.Hold(t.Context(), me, Event{Kind: "last"})
 			if err != nil {
 				t.Error(err)
 			}

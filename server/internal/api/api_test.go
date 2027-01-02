@@ -68,8 +68,11 @@ func TestLimitForEachAddress(t *testing.T) {
 	for name, c := range map[string]struct {
 		first, second string // the peer, then what it says for whom it asks
 		proxies       []string
+		who           func(*http.Request) string // home, when it is nil
 		same          bool
 	}{
+		"two homes of one site":          {first: "2001:db8::1", second: "2001:db8:0:1::1", who: site, same: true},
+		"two sites":                      {first: "2001:db8::1", second: "2001:db8:1::1", who: site},
 		"two players":                    {first: "192.0.2.1", second: "192.0.2.2"},
 		"one player":                     {first: "192.0.2.1", second: "192.0.2.1", same: true},
 		"two of one home, with IPv6":     {first: "2001:db8::1", second: "2001:db8::2", same: true},
@@ -80,7 +83,11 @@ func TestLimitForEachAddress(t *testing.T) {
 		"a player beside the proxy lies": {first: "192.0.2.1 203.0.113.1", second: "192.0.2.1 203.0.113.2", proxies: []string{"198.51.100.0/24"}, same: true},
 	} {
 		p := &Players{Proxies: c.proxies}
-		h := p.caller()(perMinute(most, home)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})))
+		who := home
+		if c.who != nil {
+			who = c.who
+		}
+		h := p.caller()(perMinute(most, who)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})))
 		from := func(who string) int {
 			peer, says, _ := strings.Cut(who, " ")
 			r := httptest.NewRequest(http.MethodGet, "/", nil)

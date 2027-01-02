@@ -389,6 +389,9 @@ func TestOwnData(t *testing.T) {
 	if status, text := ben.ask("DELETE", "/v1/me", ""); status != http.StatusNoContent {
 		t.Fatal(status, text)
 	}
+	if got := <-ben.said; got.Kind != "deleted" {
+		t.Errorf("his other PC hears %s", got.Kind)
+	}
 	if status, _ := ben.ask("GET", "/v1/me", ""); status != http.StatusUnauthorized {
 		t.Errorf("his token is still good: %d", status)
 	}

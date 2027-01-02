@@ -16,7 +16,8 @@ const (
 	// Version is the one of all messages.
 	Version = 1
 
-	perSecond   = 20.0 // messages of one player, or facts in them
+	toSayIt     = 2 * time.Second // the last word to a line, which ends by itself after it
+	perSecond   = 20.0            // messages of one player, or facts in them
 	atOnce      = 40.0
 	mostLines   = 2000
 	mostMoments = 32
@@ -114,8 +115,9 @@ func (b *Bus) Close(id string, l *Line) {
 	}
 }
 
-// Hold ends the line of a player and waits until nothing of it is being done any more. There is no new one before release.
-func (b *Bus) Hold(ctx context.Context, id string) (release func(), err error) {
+// Hold tells the line of a player the last there is, ends it and waits until nothing of it is being done any more. There is
+// no new one before release.
+func (b *Bus) Hold(ctx context.Context, id string, last Event) (release func(), err error) {
 	b.lock.Lock()
 	p := b.player(id, time.Now())
 	if p.ended != nil {
@@ -124,13 +126,14 @@ func (b *Bus) Hold(ctx context.Context, id string) (release func(), err error) {
 	}
 	ended := make(chan struct{})
 	p.ended = ended
-	if p.line != nil {
-		p.line.stop(ErrHeld)
+	if l := p.line; l != nil {
+		time.AfterFunc(toSayIt, func() { l.stop(ErrHeld) })
 	}
 	if p.open == 0 {
 		close(ended)
 	}
 	b.lock.Unlock()
+	b.Tell(id, last)
 	release = func() {
 		b.lock.Lock()
 		defer b.lock.Unlock()

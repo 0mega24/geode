@@ -2,6 +2,7 @@ package dev.omega24.geode.module.menu
 
 import dev.omega24.geode.data.HypixelValues
 import dev.omega24.geode.game.Chats
+import dev.omega24.geode.game.Doll
 import dev.omega24.geode.game.MenuItemState
 import dev.omega24.geode.game.MenuTips
 import dev.omega24.geode.game.Menus

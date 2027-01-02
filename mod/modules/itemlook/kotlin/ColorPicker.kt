@@ -33,16 +33,19 @@ class PageWheel(val renew: () -> Unit) {
 }
 
 /** What a [ColorPicker] changes. Colors are `RRGGBB`; null is the one it has without you. */
-class Colored(val now: () -> Int?, val usual: () -> Int, val set: (Int?) -> Unit, val blend: Blended? = null)
-
-/** A thing that can have a gradient, from its first part to its last, and whether that moves, which [told] explains. */
-class Blended(
-    val set: (List<Int>) -> Unit,
-    val isNow: (List<Int>) -> Boolean,
-    val isMoving: () -> Boolean,
-    val move: (Boolean) -> Unit,
-    val told: String,
+class Colored(
+    val now: () -> Int?,
+    val usual: () -> Int,
+    val set: (Int?) -> Unit,
+    val blend: Blended? = null,
+    val hasDefault: Boolean = false,
 )
+
+/** A thing that can have a gradient, from its first part to its last, which may also move. */
+class Blended(val set: (List<Int>) -> Unit, val isNow: (List<Int>) -> Boolean, val moves: Moves? = null)
+
+/** Whether the colors of a thing move, which [told] explains. */
+class Moves(val isOn: () -> Boolean, val turn: (Boolean) -> Unit, val told: String)
 
 /** The [title] of what stands below, with a [button] for it. */
 fun StyledComponents.headed(title: String, button: Box) = headed(row("§e$title"), button)
@@ -62,7 +65,14 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
     fun StyledComponents.colors(): Box {
         val blend = thing.blend ?: return groups(single(), wheel(color()))
         val color = headed("Color", toggle("Color wheel", Shown.WHEEL))
-        val gradient = headed("Gradient", beside(animate(blend), gradients(blend), gap = Space.APART))
+        val gradient =
+            headed(
+                "Gradient",
+                beside(
+                    *listOfNotNull(blend.moves?.let { animate(it) }, gradients(blend)).toTypedArray(),
+                    gap = Space.APART,
+                ),
+            )
         return when (shown) {
             Shown.READY -> groups(rows(color, single()), gradient)
             Shown.WHEEL -> rows(color, wheel(color()))
@@ -71,12 +81,12 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
     }
 
     /** Its own letters do what it does. */
-    private fun StyledComponents.animate(blend: Blended): Box {
+    private fun StyledComponents.animate(moves: Moves): Box {
         val name = Component.literal("Animate").letters.run {
             DrawnName(gradient(indices, Theme.gradients.values.first()).map { it.copy(isMoving = true) })
         }
-        val isMoving = blend.isMoving()
-        return button(ANIMATE, TALL, Press(wordTip(blend.told)) { blend.move(!isMoving) }, isMoving) {
+        val isMoving = moves.isOn()
+        return button(ANIMATE, TALL, Press(wordTip(moves.told)) { moves.turn(!isMoving) }, isMoving) {
             val text = name.now()
             text(text, (ANIMATE - font.width(text) + 1) / 2, (TALL - font.lineHeight) / 2 + 1)
         }
@@ -146,7 +156,7 @@ class ColorPicker(private val page: PageWheel, private val thing: Colored) {
     private fun color() = WheelColor(
         { thing.now()?.let { Theme.write(ARGB.opaque(it)) }.orEmpty() },
         { ARGB.opaque(thing.usual()) },
-        hasDefault = thing.blend != null,
+        hasDefault = thing.hasDefault,
     ) { text -> thing.set(Theme.named(text)?.let(ARGB::transparent)) }
 
     private fun stopColor(blend: Blended) = WheelColor({ Theme.write(own[stop]) }, { own[stop] }, false) { text ->

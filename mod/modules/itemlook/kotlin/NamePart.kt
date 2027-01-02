@@ -26,12 +26,15 @@ class NamePart(wheel: PageWheel) {
             now = { marked().firstOrNull()?.color },
             usual = { Theme.text },
             set = { color -> field.change { colored(it, color) } },
+            hasDefault = true,
             blend = Blended(
                 set = { colors -> field.change { gradient(it, colors) } },
                 isNow = { colors -> field.letters.run { this == gradient(field.range, colors) } },
-                isMoving = { marked().any { it.isMoving } },
-                move = { isMoving -> field.change { changed(it) { copy(isMoving = isMoving) } } },
-                told = "Colors run through the letters",
+                moves = Moves(
+                    isOn = { marked().any { it.isMoving } },
+                    turn = { isMoving -> field.change { changed(it) { copy(isMoving = isMoving) } } },
+                    told = "Colors run through the letters",
+                ),
             ),
         ),
     )

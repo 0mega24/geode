@@ -74,9 +74,10 @@ class Settings(
         save()
     }
 
-    /** Reads the file again. A broken file changes nothing. */
+    /** Reads the file again. A broken file changes nothing, and neither does one that we just wrote ourselves. */
     fun load() {
-        if (!read()) return
+        val before = values
+        if (!read() || values == before) return
         if (move()) save()
         known.values.toList().forEach { it.reload() }
         loaded.send(Unit)

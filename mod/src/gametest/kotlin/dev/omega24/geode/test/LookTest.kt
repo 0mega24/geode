@@ -4,14 +4,22 @@ import com.mojang.blaze3d.platform.InputConstants
 import dev.omega24.geode.core.Commands
 import dev.omega24.geode.game.ItemLook
 import dev.omega24.geode.game.ItemLooks
+import dev.omega24.geode.game.TrimTemplate
+import dev.omega24.geode.game.TrimTextures
+import dev.omega24.geode.hud.Theme
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.renderer.item.properties.select.TrimMaterialProperty
+import net.minecraft.client.resources.model.EquipmentClientInfo.LayerType
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.equipment.trim.TrimMaterials
+import java.awt.image.BufferedImage
+import java.nio.file.Path
+import javax.imageio.ImageIO
+import kotlin.io.path.createTempDirectory
 
 /** `/geode look` opens a page on which each click changes the item at once, and each change has a way back. */
 class LookTest : FabricClientGameTest {
@@ -98,8 +106,12 @@ class LookTest : FabricClientGameTest {
         check(look().trim == "coast amethyst") { "the trim is ${look().trim}" }
         check(pictured() == TrimMaterials.AMETHYST) { "the picture has the trim ${pictured()}" }
         context.shot("look-trim")
+        painted()
+        files()
         click("Reset trim")
-        check(look().trim == null && look().dye != null) { "after the reset of the trim: ${look()}" }
+        check(look().trim == null && look().trimColors == null && look().dye != null) {
+            "after the reset of the trim: ${look()}"
+        }
         click("Glint")
         click("Off")
         check(look().glint == false) { "the glint is ${look()}" }
@@ -115,6 +127,87 @@ class LookTest : FabricClientGameTest {
         check(look() == ItemLook()) { "after the reset it is ${look()}" }
         check(Fits.says(context, "Coconut Tunic")) { "the old name is not back" }
         click("Name")
+    }
+
+    /** Colors that no material has, on you and not only in the file, and the way back to a material. */
+    private fun painted() {
+        click("Color wheel")
+        below("Color", ON_WHEEL, isHeld = true)
+        val one = look().trimColors.orEmpty()
+        check(one.size == 1 && Fits.says(context, "Custom")) { "the wheel gave the trim $one" }
+        context.shot("look-trim-wheel")
+        click("Color wheel")
+        click("None")
+        click("Sunset")
+        check(look().trimColors == Theme.gradients["Sunset"]) { "the gradient is ${look().trimColors}" }
+        context.shot("look-trim-gradient")
+        click("Coast Armor Trim")
+        click("Silence Armor Trim")
+        check(look().trimColors == Theme.gradients["Sunset"]) { "another pattern lost the colors: ${look()}" }
+        context.shot("look-trim-silence")
+        click("Silence Armor Trim")
+        // The list is longer than the window and begins at the chosen one.
+        context.input.typeChars("coast")
+        context.settle()
+        click("Coast Armor Trim")
+        val names = context.on {
+            (0..MANY).map { color ->
+                val look = look().copy(trimColors = listOf(color))
+                checkNotNull(TrimTextures.of(look, LayerType.HUMANOID)) { "no texture for $look" }.textureLocation()
+            }
+        }
+        check(names.distinct().size in 2..<MANY) { "${names.distinct().size} textures are kept for $MANY colors" }
+        context.settle()
+        context.shot("look-trim-again")
+        click("Custom")
+        click("Gold Ingot")
+        check(look().trim == "coast gold" && look().trimColors == null) { "a material again: ${look()}" }
+        check(pictured() == TrimMaterials.GOLD) { "the picture has the trim ${pictured()}" }
+    }
+
+    /** Files as they come from the desktop: one in the grays takes the color, one in colors keeps its own. */
+    private fun files() {
+        check(Fits.says(context, "Get template")) { "no way to the template: ${Fits.all(context)}" }
+        val from = createTempDirectory("trims")
+        TrimTemplate.write(from)
+        val names = listOf("Template.png", "Template_legs.png")
+        drop(names.map(from::resolve))
+        check(look().trimFile == "Template" && Fits.says(context, "Color wheel")) { "the template: ${look()}" }
+        click("None")
+        click("Sunset")
+        context.shot("look-trim-template")
+        val picture = BufferedImage(FILE, FILE / 2, BufferedImage.TYPE_INT_ARGB)
+        for (i in 0 until FILE * FILE / 2) picture.setRGB(i % FILE, i / FILE, if (i % 3 == 0) STRIPE else 0)
+        ImageIO.write(picture, "png", from.resolve("Stripes.png").toFile())
+        drop(listOf(from.resolve("Stripes.png")))
+        check(look().trimFile == "Stripes" && Fits.says(context, "It has its own colors")) { "the stripes: ${look()}" }
+        context.shot("look-trim-stripes")
+        ImageIO.write(picture.getSubimage(0, 0, FILE / 2, FILE / 2), "png", from.resolve("Square.png").toFile())
+        drop(listOf(from.resolve("Square.png")))
+        check(Fits.says(context, "Square.png is 32x32, not 64x32") && look().trimFile == "Stripes") {
+            "the square: ${look()}"
+        }
+        context.shot("look-trim-fault")
+        click("Stripes")
+        context.shot("look-trim-files")
+        click("Template")
+        check(Fits.says(context, "is 32x32", wanted = false)) { "an old fault stays" }
+        click("Custom")
+        click("Gold Ingot")
+        click("None")
+        click("Custom")
+        context.window(1920, 1056, SCALE)
+        context.settle()
+        val faults = Fits.measure(context).faults()
+        check(faults.isEmpty() && Fits.says(context, "Open folder")) { "the small screen: $faults" }
+        context.shot("look-trim-480")
+        context.window(2576, 1415, SCALE)
+        context.settle()
+    }
+
+    private fun drop(files: List<Path>) {
+        context.on { it.gui.screen()?.onFilesDrop(files) }
+        context.settle()
     }
 
     /** As the keyboard sends it; the keys of a test have no letter, and a field goes by that. */
@@ -197,6 +290,10 @@ class LookTest : FabricClientGameTest {
         const val DYES = 20
         const val WHEEL = 60
         const val SLOT = 14
+        const val ON_WHEEL = 45
+        const val MANY = 100
+        const val FILE = 64
+        const val STRIPE = 0xFF40E0D0.toInt()
         const val HOME = 1_073_741_898
         const val RIGHT = 1_073_741_903
         const val SHIFT = 1
